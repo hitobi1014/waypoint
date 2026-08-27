@@ -1,0 +1,74 @@
+# CLAUDE.md — Backend (PMS)
+
+이 프로젝트는 개인용 PMS(Project Management System)의 백엔드입니다.
+1인 개발/운영 서비스이며, 모노레포의 `backend/` 디렉토리입니다.
+
+## 절대 규칙
+
+- **`../frontend/` 디렉토리는 절대 읽거나 수정하지 않는다.** 백엔드 작업 중에는 frontend 코드/설정에 관여하지 않는다.
+- API 스펙 변경 시 프론트엔드 코드를 직접 고치지 말고, 변경 사항을 응답 요약에 명시한다. (프론트 작업은 별도 세션에서 진행)
+- 새 라이브러리를 추가하기 전에 `build.gradle.kts`에 이미 있는지 먼저 확인한다.
+
+## 기술 스택
+
+- Kotlin + Spring Boot 4.1.x
+- Gradle (Kotlin DSL)
+- JPA + (복잡한 조회 시) QueryDSL
+- PostgreSQL (Supabase 호스팅), Flyway로 마이그레이션 관리
+- Spring Security + OAuth2 Client (GitHub 로그인)
+- springdoc-openapi (API 문서 자동 생성)
+- Jakarta Bean Validation
+
+## 패키지 구조 (도메인 중심)
+
+```
+src/main/kotlin/com/pms/
+ ├─ project/       # Project 도메인 (Entity, Controller, Service, Repository, dto/)
+ ├─ ticket/        # Ticket 도메인
+ ├─ milestone/     # Milestone 도메인
+ ├─ subtask/       # SubTask 도메인
+ ├─ label/         # Label, TicketLabel 도메인
+ ├─ auth/          # GitHub OAuth, Spring Security 설정
+ └─ common/        # BaseEntity(soft delete 포함), 전역 예외처리, 공통 config
+```
+
+새 도메인을 추가할 때도 이 구조(Entity/Controller/Service/Repository/dto)를 따른다.
+레이어를 가로지르는 공용 로직은 `common/`에 둔다.
+
+## 코딩 컨벤션
+
+- Controller는 요청/응답 검증과 위임만 담당한다. 비즈니스 로직은 Service에 둔다.
+- Entity에 setter를 열어두지 않는다. 상태 변경은 도메인 메서드로 캡슐화한다 (예: `ticket.changeStatus(newStatus)`).
+- DTO와 Entity를 분리한다. Controller/Service 경계를 Entity가 직접 넘지 않게 한다.
+- Repository 커스텀 쿼리가 복잡해지면 QueryDSL을 사용한다.
+
+## Soft Delete 규칙
+
+- `projects`, `milestones`, `tickets`는 soft delete 대상이다 (`deleted_at` 컬럼).
+- `@SQLDelete` + `@Where(clause = "deleted_at IS NULL")` 패턴을 따른다.
+- `subtasks`, `labels`, `activity_logs`는 hard delete로 유지한다 (soft delete 적용하지 않음).
+- 복구 API는 별도 엔드포인트로 분리한다 (`PATCH /{resource}/{id}/restore` 형태).
+
+## DB 마이그레이션
+
+- 스키마 변경은 반드시 Flyway 마이그레이션 파일로 작성한다 (`src/main/resources/db/migration/`).
+- 파일명 규칙: `V{n}__{snake_case_description}.sql`
+- 기존에 적용된 마이그레이션 파일은 절대 수정하지 않는다. 변경이 필요하면 새 버전 파일을 추가한다.
+- 엔티티 필드를 바꿀 때는 JPA `ddl-auto`에 의존하지 말고 항상 마이그레이션 파일을 같이 작성한다.
+
+## 인증
+
+- GitHub OAuth 로그인만 지원한다. 별도 회원가입/비밀번호 로그인 없음.
+- 로그인 성공 시 화이트리스트된 GitHub username 1개만 접근 허용한다 (1인 서비스이므로).
+- Supabase Auth는 사용하지 않는다. Supabase는 PostgreSQL 호스팅 용도로만 사용한다.
+
+## 테스트
+
+- Service 레이어는 단위 테스트를 작성한다.
+- Repository/Controller는 필요 시에만 통합 테스트를 작성한다 (1인 프로젝트이므로 과도한 테스트 커버리지 강요하지 않음).
+
+## 하지 말아야 할 것
+
+- 사용하지 않는 의존성을 미리 추가하지 않는다 (YAGNI).
+- 인증/DB 커넥션 정보를 코드에 하드코딩하지 않는다. 항상 `application.yml` + 환경변수로 분리한다.
+- 마이그레이션 없이 스키마를 임의로 바꾸지 않는다.
