@@ -59,7 +59,7 @@ src/
 
 - Ticket status: `BACKLOG`, `TODO`, `IN_PROGRESS`, `REVIEW`, `DONE`
 - Ticket priority: `LOW`, `MEDIUM`, `HIGH`, `URGENT`
-- Project status: `ACTIVE`, `ON_HOLD`, `COMPLETED`, `ARCHIVED`
+- Project status: `ACTIVE`, `ON_HOLD`, `COMPLETED`, `ARCHIVED`, `PLANNING`
 - Milestone status: `PLANNED`, `IN_PROGRESS`, `DONE`
 
 이 enum 값들은 백엔드와 반드시 동일해야 한다. 변경 시 백엔드 쪽 변경사항을 응답에서 확인하고 동기화한다.
