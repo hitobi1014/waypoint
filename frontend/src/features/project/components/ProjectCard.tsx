@@ -8,31 +8,20 @@ import {
 } from '@/features/project/types.ts';
 import { Calendar, CheckCircle, ListTodo } from 'lucide-react';
 import { cn } from '@/lib/utils.ts';
+import { getProgressColor } from '@/features/project/utils/progressUtils.ts';
+import { ProgressLabel, ProgressValue } from '@/components/ui/progress.tsx';
+import { Progress } from '@/components/ui/progress';
 
 interface ProjectCardProps {
   project: Project;
   onClick?: () => void;
 }
 
-// Progress bar 색상 상수 (진행률 기준)
-const PROGRESS_COLORS = {
-  LOW: 'bg-red-500',      // 0-30%
-  MEDIUM: 'bg-yellow-500', // 30-70%
-  HIGH: 'bg-green-500',    // 70-100%
-} as const;
-
-const getProgressColor = (progress: number): string => {
-  if (progress < 30) return PROGRESS_COLORS.LOW;
-  if (progress < 70) return PROGRESS_COLORS.MEDIUM;
-  return PROGRESS_COLORS.HIGH;
-};
-
 export function ProjectCard({ project, onClick }: ProjectCardProps) {
   const statusInfo = PROJECT_STATUS_CONFIG[project.status];
   const updatedDate = format(new Date(project.updatedAt), 'PPP', {
     locale: ko,
   });
-  const progressColor = getProgressColor(project.progress);
 
   return (
     <Card
@@ -52,18 +41,15 @@ export function ProjectCard({ project, onClick }: ProjectCardProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Progress Bar */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">진행률</span>
-            <span className="font-medium">{project.progress}%</span>
-          </div>
-          <div className="bg-secondary h-2 w-full overflow-hidden rounded-full">
-            <div
-              className={cn('h-full transition-all', progressColor)}
-              style={{ width: `${project.progress}%` }}
-            />
-          </div>
-        </div>
+        <Progress
+          value={project.progress}
+          indicatorClassName={cn(getProgressColor(project.progress))}
+        >
+          <ProgressLabel className="text-muted-foreground text-sm">
+            진행률
+          </ProgressLabel>
+          <ProgressValue />
+        </Progress>
 
         {/* Stats */}
         <div className="text-muted-foreground flex items-center gap-4 text-sm">

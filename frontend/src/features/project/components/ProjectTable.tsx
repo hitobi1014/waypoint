@@ -8,7 +8,9 @@ import {
 } from '@/components/ui/table.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
 import type { Project } from '@/features/project/types.ts';
+import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils.ts';
+import { getProgressColor } from '@/features/project/utils/progressUtils.ts';
 
 interface ProjectTableProps {
   projects: Project[];
@@ -26,30 +28,17 @@ const statusConfig: Record<
   ARCHIVED: { label: '보관됨', variant: 'secondary' },
 };
 
-// Progress bar 색상 상수 (진행률 기준)
-const PROGRESS_COLORS = {
-  LOW: 'bg-red-500',      // 0-30%
-  MEDIUM: 'bg-yellow-500', // 30-70%
-  HIGH: 'bg-green-500',    // 70-100%
-} as const;
-
-const getProgressColor = (progress: number): string => {
-  if (progress < 30) return PROGRESS_COLORS.LOW;
-  if (progress < 70) return PROGRESS_COLORS.MEDIUM;
-  return PROGRESS_COLORS.HIGH;
-};
-
 export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>프로젝트명</TableHead>
-          <TableHead>상태</TableHead>
-          <TableHead className="text-right">진행률</TableHead>
-          <TableHead className="text-right">마일스톤</TableHead>
-          <TableHead className="text-right">티켓</TableHead>
-          <TableHead>최종 업데이트</TableHead>
+          <TableHead className="text-center">프로젝트명</TableHead>
+          <TableHead className="text-center">상태</TableHead>
+          <TableHead className="text-center">진행률</TableHead>
+          <TableHead className="text-center">마일스톤</TableHead>
+          <TableHead className="text-center">티켓</TableHead>
+          <TableHead className="text-center">최종 업데이트</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -71,21 +60,14 @@ export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
               onClick={() => onProjectClick?.(project)}
             >
               <TableCell className="font-medium">{project.name}</TableCell>
-              <TableCell>
+              <TableCell className="text-center">
                 <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
               </TableCell>
-              <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-2">
-                  <div className="bg-secondary h-2 w-20 overflow-hidden rounded-full">
-                    <div
-                      className={cn('h-full transition-all', getProgressColor(project.progress))}
-                      style={{ width: `${project.progress}%` }}
-                    />
-                  </div>
-                  <span className="text-muted-foreground text-sm">
-                    {project.progress}%
-                  </span>
-                </div>
+              <TableCell className="text-center">
+                <Progress
+                  value={project.progress}
+                  indicatorClassName={cn(getProgressColor(project.progress))}
+                />
               </TableCell>
               <TableCell className="text-right">
                 {project.milestoneCount}
