@@ -8,6 +8,7 @@
 - **`../backend/` 디렉토리는 절대 읽거나 수정하지 않는다.** 프론트엔드 작업 중에는 backend 코드/설정에 관여하지 않는다.
 - 백엔드 API 스펙이 필요하면 `docs/`의 OpenAPI 스펙 또는 응답 예시를 참고하고, 백엔드 코드를 직접 열어보지 않는다.
 - 새 라이브러리를 추가하기 전에 `package.json`에 이미 있는지 먼저 확인한다.
+- 패키지 관리는 `pnpm`으로 한다
 
 ## 기술 스택
 
@@ -58,7 +59,7 @@ src/
 
 - Ticket status: `BACKLOG`, `TODO`, `IN_PROGRESS`, `REVIEW`, `DONE`
 - Ticket priority: `LOW`, `MEDIUM`, `HIGH`, `URGENT`
-- Project status: `ACTIVE`, `ON_HOLD`, `COMPLETED`, `ARCHIVED`
+- Project status: `ACTIVE`, `ON_HOLD`, `COMPLETED`, `ARCHIVED`, `PLANNING`
 - Milestone status: `PLANNED`, `IN_PROGRESS`, `DONE`
 
 이 enum 값들은 백엔드와 반드시 동일해야 한다. 변경 시 백엔드 쪽 변경사항을 응답에서 확인하고 동기화한다.
