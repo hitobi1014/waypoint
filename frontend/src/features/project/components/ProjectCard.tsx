@@ -2,15 +2,13 @@ import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
-import {
-  type Project,
-  PROJECT_STATUS_CONFIG,
-} from '@/features/project/types.ts';
+import { type Project } from '@/features/project/types.ts';
 import { Calendar, CheckCircle, ListTodo } from 'lucide-react';
 import { cn } from '@/lib/utils.ts';
 import { getProgressColor } from '@/features/project/utils/progressUtils.ts';
 import { ProgressLabel, ProgressValue } from '@/components/ui/progress.tsx';
 import { Progress } from '@/components/ui/progress';
+import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
 
 interface ProjectCardProps {
   project: Project;
