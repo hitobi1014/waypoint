@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Pencil, Trash } from 'lucide-react';
 import { useProject } from '@/features/project/api/useProjects.ts';
 import DateDisplay from '@/features/project/components/DateDisplay.tsx';
 import ProjectProgressBar from '@/features/project/components/ProjectProgressBar.tsx';
@@ -10,6 +10,8 @@ import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.t
 import { cn } from '@/lib/utils.ts';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
+import { Button } from '@/components/ui/button';
+import { ProjectModal } from '@/features/project/components/modal/ProjectModal.tsx';
 
 export function ProjectDetail() {
   const navigate = useNavigate();
@@ -43,12 +45,34 @@ export function ProjectDetail() {
           Projects
         </button>
         {/*프로젝트 제목*/}
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-foreground text-3xl font-bold">{project.name}</h1>
-          <CustomBadge
-            label={PROJECT_STATUS_CONFIG[project.status].label}
-            className={cn(PROJECT_STATUS_CONFIG[project.status].badgeClassName)}
-          />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h1 className="text-foreground text-3xl font-bold">
+              {project.name}
+            </h1>
+            <CustomBadge
+              label={PROJECT_STATUS_CONFIG[project.status].label}
+              className={cn(
+                PROJECT_STATUS_CONFIG[project.status].badgeClassName,
+              )}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <ProjectModal
+              mode="edit"
+              initialData={project}
+              trigger={
+                <Button variant="outline">
+                  <Pencil />
+                  수정
+                </Button>
+              }
+            />
+            <Button variant="destructive" onClick={() => {}}>
+              <Trash />
+              삭제
+            </Button>
+          </div>
         </div>
       </header>
       {project && (

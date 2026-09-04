@@ -1,9 +1,9 @@
-import { CreateProjectModal } from '@/features/project/components/modal/CreateProjectModal.tsx';
+import { ProjectModal } from '@/features/project/components/modal/ProjectModal.tsx';
 
 export default function NewProjectButton() {
   return (
     <>
-      <CreateProjectModal />
+      <ProjectModal mode="create" />
     </>
   );
 }
