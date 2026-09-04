@@ -1,14 +1,11 @@
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
-import { Badge } from '@/components/ui/badge.tsx';
 import { type Project } from '@/features/project/types.ts';
 import { Calendar, CheckCircle, ListTodo } from 'lucide-react';
-import { cn } from '@/lib/utils.ts';
-import { getProgressColor } from '@/features/project/utils/progressUtils.ts';
-import { ProgressLabel, ProgressValue } from '@/components/ui/progress.tsx';
-import { Progress } from '@/components/ui/progress';
 import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
+import ProjectProgressBar from '@/features/project/components/ProjectProgressBar.tsx';
+import CustomBadge from '@/components/CustomBadge.tsx';
 
 interface ProjectCardProps {
   project: Project;
@@ -29,26 +26,15 @@ export function ProjectCard({ project, onClick }: ProjectCardProps) {
       <CardHeader>
         <div className="flex items-start justify-between">
           <h3 className="text-lg font-semibold">{project.name}</h3>
-          <Badge
-            variant="outline"
-            className={cn(statusInfo.badgeClassName, 'font-bold')}
-          >
-            {statusInfo.label}
-          </Badge>
+          <CustomBadge
+            label={statusInfo.label}
+            className={statusInfo.badgeClassName}
+          />
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Progress Bar */}
-        <Progress
-          value={project.progress}
-          indicatorClassName={cn(getProgressColor(project.progress))}
-        >
-          <ProgressLabel className="text-muted-foreground text-sm">
-            진행률
-          </ProgressLabel>
-          <ProgressValue />
-        </Progress>
-
+        <ProjectProgressBar progress={project.progress} label={'진행률'} />
         {/* Stats */}
         <div className="text-muted-foreground flex items-center gap-4 text-sm">
           <div className="flex items-center gap-1">

@@ -22,7 +22,7 @@ import {
 import { CustomDatePicker } from '@/components/CustomDatePicker.tsx';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import { PROJECT_STATUS_OPTIONS } from '@/features/project/constants/projectStatus.ts';
 import { useForm, Controller } from 'react-hook-form';
@@ -32,9 +32,23 @@ import {
   type CreateProjectSchema,
 } from '@/features/project/schemas/projectSchema.ts';
 import { toast } from '@/components/ui/toast.tsx';
+import { useQueryClient } from '@tanstack/react-query';
+import type { ProjectDetail } from '@/features/project/types.ts';
 
-export function CreateProjectModal() {
+interface ProjectModalProps {
+  mode?: 'create' | 'edit';
+  initialData?: ProjectDetail;
+  trigger?: React.ReactElement;
+}
+
+export function ProjectModal({
+  mode = 'create',
+  initialData,
+  trigger,
+}: ProjectModalProps) {
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
+
   const {
     register,
     handleSubmit,
@@ -50,22 +64,61 @@ export function CreateProjectModal() {
     },
   });
 
+  // mode가 edit이고 initialData가 있을 때 폼 값 설정
+  useEffect(() => {
+    if (mode === 'edit' && initialData) {
+      reset({
+        name: initialData.name,
+        description: initialData.description || '',
+        status: initialData.status,
+        startDate: initialData.startDate
+          ? new Date(initialData.startDate)
+          : undefined,
+        endDate: initialData.endDate
+          ? new Date(initialData.endDate)
+          : undefined,
+      });
+    }
+  }, [mode, initialData, reset]);
+
   const onSubmit = async (data: CreateProjectSchema) => {
     try {
       console.log('폼 데이터: ', data);
-      // TODO API 호출
-      // await createProject(data);
 
-      // 성공 시 모달 닫기 및 폼 리셋
+      if (mode === 'create') {
+        // TODO API 호출
+        // await createProject(data);
+        toast.add({
+          description: '프로젝트 생성 성공',
+        });
+        // 프로젝트 목록 캐시 무효화
+        queryClient.invalidateQueries({ queryKey: ['projects'] });
+      } else {
+        // TODO API 호출
+        // await updateProject(initialData.id, data);
+        toast.add({
+          description: '프로젝트 수정 성공',
+        });
+        // 특정 프로젝트 및 목록 캐시 무효화
+        queryClient.invalidateQueries({
+          queryKey: ['projects', initialData?.id],
+        });
+        queryClient.invalidateQueries({ queryKey: ['projects'] });
+      }
+
+      // 성공 시 모달 닫기
       setOpen(false);
-      toast.add({
-        description: '프로젝트 생성 성공',
-      });
     } catch (error) {
-      console.error('프로젝트 생성 실패:', error);
+      console.error(
+        mode === 'create' ? '프로젝트 생성 실패:' : '프로젝트 수정 실패:',
+        error,
+      );
       toast.add({
         type: 'error',
-        description: '프로젝트 생성에 실패했습니다',
+        description:
+          mode === 'create'
+            ? '프로젝트 생성에 실패했습니다'
+            : '프로젝트 수정에 실패했습니다',
         priority: 'high',
       });
     }
@@ -78,21 +131,37 @@ export function CreateProjectModal() {
         setOpen(isOpen);
         if (!isOpen) {
           // 모달 닫힐때 reset
-          setTimeout(() => reset(), 300);
+          setTimeout(() => {
+            reset(
+              mode === 'create'
+                ? {
+                    name: '',
+                    description: '',
+                    status: 'PLANNING',
+                  }
+                : undefined,
+            );
+          }, 300);
         }
       }}
     >
-      <DialogTrigger
-        render={
-          <Button onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4" />
-            <p className="font-bold">새 프로젝트</p>
-          </Button>
-        }
-      />
+      {trigger ? (
+        <DialogTrigger render={trigger} />
+      ) : (
+        <DialogTrigger
+          render={
+            <Button onClick={() => setOpen(true)}>
+              <Plus className="h-4 w-4" />
+              <p className="font-bold">새 프로젝트</p>
+            </Button>
+          }
+        />
+      )}
       <DialogContent className="sm:max-w-125" showCloseButton={true}>
         <DialogHeader>
-          <DialogTitle>새 프로젝트 만들기</DialogTitle>
+          <DialogTitle>
+            {mode === 'create' ? '새 프로젝트 만들기' : '프로젝트 수정'}
+          </DialogTitle>
         </DialogHeader>
         {/* 다이얼로그 폼*/}
         <form onSubmit={handleSubmit(onSubmit)}>
@@ -201,7 +270,13 @@ export function CreateProjectModal() {
               취소
             </DialogClose>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? '생성 중...' : '생성'}
+              {isSubmitting
+                ? mode === 'create'
+                  ? '생성 중...'
+                  : '수정 중...'
+                : mode === 'create'
+                  ? '생성'
+                  : '수정'}
             </Button>
           </DialogFooter>
         </form>
