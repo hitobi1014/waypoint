@@ -1,6 +1,15 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useProject } from '@/features/project/api/useProjects.ts';
+import DateDisplay from '@/features/project/components/DateDisplay.tsx';
+import ProjectProgressBar from '@/features/project/components/ProjectProgressBar.tsx';
+import { Separator } from '@/components/ui/separator';
+import { format } from 'date-fns';
+import CustomBadge from '@/components/CustomBadge.tsx';
+import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.ts';
+import { cn } from '@/lib/utils.ts';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
 
 export function ProjectDetail() {
   const navigate = useNavigate();
@@ -34,15 +43,89 @@ export function ProjectDetail() {
           Projects
         </button>
         {/*프로젝트 제목*/}
-        <h1 className="text-foreground text-3xl font-bold">{}</h1>
-        <p className="text-muted-foreground mt-4">
-          프로젝트 상세 페이지 (ID: {id})
-        </p>
-        <p className="text-muted-foreground mt-2">
-          칸반 보드, 마일스톤, 티켓 목록 등
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-foreground text-3xl font-bold">{project.name}</h1>
+          <CustomBadge
+            label={PROJECT_STATUS_CONFIG[project.status].label}
+            className={cn(PROJECT_STATUS_CONFIG[project.status].badgeClassName)}
+          />
+        </div>
       </header>
-      {project && <main>리뷰 후 구현예정</main>}
+      {project && (
+        <main className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-[3fr_2fr]">
+          {/*좌측: 프로젝트 설명*/}
+          <Card className="flex flex-col gap-2">
+            <CardHeader>
+              <p className="text-muted-foreground text-xs">설명</p>
+              <p className="text-sm">{project.description}</p>
+            </CardHeader>
+            {/*날짜*/}
+            <CardContent className="flex flex-col gap-2">
+              <div className="flex items-center gap-x-2">
+                <DateDisplay date={project.startDate} />
+                <ArrowRight className="h-4 w-4" />
+                <DateDisplay date={project.endDate} />
+              </div>
+              {/*Progress Bar*/}
+              <ProjectProgressBar
+                progress={project.progress}
+                label={'진행률'}
+              />
+              <Separator />
+              <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+                <p>생성일시 {format(project.createdAt, 'yyyy/MM/dd HH:mm')}</p>
+                <p>
+                  최종수정일시 {format(project.updatedAt, 'yyyy/MM/dd HH:mm')}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+          {/*우측: 티켓*/}
+          <Card>
+            <CardHeader>
+              <span className="flex justify-between gap-2">
+                <p>티켓 ({project.ticketCount})</p>
+                {/*TODO 추후 구현 -> 클릭시 보드 보기로 전환 */}
+                <span className="text-muted-foreground cursor-pointer text-sm">
+                  보드에서 보기 (준비 중)
+                </span>
+              </span>
+            </CardHeader>
+            <CardContent>
+              {project.tickets.length === 0 ? (
+                <p className="text-muted-foreground py-4 text-center text-sm">
+                  아직 티켓이 없습니다
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {project.tickets.map((ticket) => (
+                    <div
+                      key={ticket.id}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-1">
+                        <div
+                          className={cn(
+                            'bg-primary h-2 w-2 rounded-full',
+                            TICKET_STATUS_CONFIG[ticket.status].dotClassName,
+                          )}
+                        />
+                        <p className="text-sm">{ticket.title}</p>
+                      </div>
+                      <CustomBadge
+                        label={TICKET_STATUS_CONFIG[ticket.status].label}
+                        className={cn(
+                          TICKET_STATUS_CONFIG[ticket.status].badgeClassName,
+                        )}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </main>
+      )}
     </div>
   );
 }
