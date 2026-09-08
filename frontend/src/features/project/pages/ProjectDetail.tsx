@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
 import { Button } from '@/components/ui/button';
 import { ProjectModal } from '@/features/project/components/modal/ProjectModal.tsx';
+import { DeleteProjectDialog } from '@/features/project/components/modal/DeleteProjectDialog.tsx';
 
 export function ProjectDetail() {
   const navigate = useNavigate();
@@ -68,10 +69,18 @@ export function ProjectDetail() {
                 </Button>
               }
             />
-            <Button variant="destructive" onClick={() => {}}>
-              <Trash />
-              삭제
-            </Button>
+            <DeleteProjectDialog
+              projectId={project.id}
+              projectName={project.name}
+              ticketCount={project.ticketCount}
+              milestoneCount={project.milestoneCount}
+              trigger={
+                <Button variant="destructive">
+                  <Trash />
+                  삭제
+                </Button>
+              }
+            />
           </div>
         </div>
       </header>
