@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Pencil, Trash } from 'lucide-react';
 import { useProject } from '@/features/project/api/useProjects.ts';
 import DateDisplay from '@/features/project/components/DateDisplay.tsx';
@@ -119,9 +119,12 @@ export function ProjectDetail() {
               <span className="flex justify-between gap-2">
                 <p>티켓 ({project.ticketCount})</p>
                 {/*TODO 추후 구현 -> 클릭시 보드 보기로 전환 */}
-                <span className="text-muted-foreground cursor-pointer text-sm">
-                  보드에서 보기 (준비 중)
-                </span>
+                <Link
+                  to={`/tickets?projectId=${project.id}`}
+                  className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2"
+                >
+                  보드에서 보기
+                </Link>
               </span>
             </CardHeader>
             <CardContent>
