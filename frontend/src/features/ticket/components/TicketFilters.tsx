@@ -15,6 +15,11 @@ export function TicketFilters() {
   const { data: projects = [] } = useProjects();
   const projectId = searchParams.get('projectId') || 'all';
 
+  // 선택한 프로젝트 찾기
+  const selectedProject = projects.find((p) => p.id === projectId);
+  const displayValue =
+    projectId === 'all' ? '전체 프로젝트' : selectedProject?.name;
+
   const handleProjectChange = (value: string | null) => {
     if (!value || value === 'all') {
       searchParams.delete('projectId');
@@ -28,9 +33,9 @@ export function TicketFilters() {
     <div className="mt-4 flex items-center gap-4">
       <Select value={projectId} onValueChange={handleProjectChange}>
         <SelectTrigger className="w-64">
-          <SelectValue placeholder="프로젝트 선택" />
+          <SelectValue placeholder="프로젝트 선택">{displayValue}</SelectValue>
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent alignItemWithTrigger={false}>
           <SelectItem value="all">전체 프로젝트</SelectItem>
           {projects.map((project) => (
             <SelectItem key={project.id} value={project.id}>
