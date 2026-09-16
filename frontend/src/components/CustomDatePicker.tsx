@@ -46,7 +46,7 @@ export function CustomDatePicker({ value, onChange }: DatePickerProps) {
     <InputGroup>
       <InputGroupInput
         value={inputValue}
-        placeholder="2026년 9월 1일"
+        placeholder="날짜 선택"
         onChange={(e) => {
           const newDate = new Date(e.target.value);
           setInputValue(e.target.value);
