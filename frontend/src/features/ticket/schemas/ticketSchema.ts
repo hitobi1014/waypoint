@@ -24,7 +24,7 @@ export const ticketFormSchema = z.object({
     .optional()
     .nullable(),
 
-  milestoneId: z.string().nullable(),
+  milestoneId: z.string().nullish(),
 
   dueDate: z
     .date()

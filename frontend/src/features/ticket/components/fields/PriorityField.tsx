@@ -4,12 +4,12 @@ import {
 } from '@/features/ticket/constants/ticketPriority.ts';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
-interface PriorityToggleProps {
+interface PriorityFieldProps {
   value: TicketPriority | null;
   onChange: (value: TicketPriority | null) => void;
 }
 
-export const PriorityField = ({ value, onChange }: PriorityToggleProps) => {
+export const PriorityField = ({ value, onChange }: PriorityFieldProps) => {
   return (
     <ToggleGroup
       variant="outline"

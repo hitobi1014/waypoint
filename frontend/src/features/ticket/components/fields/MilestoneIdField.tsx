@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/select';
 
 interface MilestoneIdFieldProps {
-  value: string | null;
+  value?: string | null;
   onValueChange: (value: string | null) => void;
 }
 
@@ -23,10 +23,14 @@ export const MilestoneIdField = ({
     { label: 'Milestone 3', value: 'milestone-3' },
   ];
 
+  // 선택된 마일스톤 찾기
+  const selectedMilestone = milestones.find((m) => m.value === value);
+  const displayValue = selectedMilestone?.label;
+
   return (
-    <Select items={milestones} value={value} onValueChange={onValueChange}>
+    <Select value={value} onValueChange={onValueChange}>
       <SelectTrigger id="ticket-milestone">
-        <SelectValue placeholder="없음" />
+        <SelectValue placeholder="없음">{displayValue}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>

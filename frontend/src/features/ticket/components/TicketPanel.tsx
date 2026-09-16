@@ -225,17 +225,20 @@ export function TicketPanel({
               </InputGroup>
             </Field>
             {/*8. 라벨*/}
-            <Controller
-              name="labelIds"
-              control={form.control}
-              render={({ field }) => (
-                <LabelField
-                  options={labels}
-                  value={field.value ?? []}
-                  onChange={field.onChange}
-                />
-              )}
-            />
+            <Field>
+              <CustomFieldLabel>라벨</CustomFieldLabel>
+              <Controller
+                name="labelIds"
+                control={form.control}
+                render={({ field }) => (
+                  <LabelField
+                    options={labels}
+                    value={field.value ?? []}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            </Field>
           </FieldGroup>
 
           <SheetFooter className="border-t p-4">

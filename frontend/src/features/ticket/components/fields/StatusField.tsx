@@ -14,14 +14,14 @@ interface StatusFieldProps {
   onValueChange: (value: TicketStatus | null) => void;
 }
 export const StatusField = ({ value, onValueChange }: StatusFieldProps) => {
+  // 선택된 상태 찾기
+  const selectedStatus = TICKET_STATUS_OPTIONS.find((s) => s.value === value);
+  const displayValue = selectedStatus?.label;
+
   return (
-    <Select
-      items={TICKET_STATUS_OPTIONS}
-      value={value}
-      onValueChange={onValueChange}
-    >
+    <Select value={value} onValueChange={onValueChange}>
       <SelectTrigger id="ticket-status">
-        <SelectValue />
+        <SelectValue>{displayValue}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>

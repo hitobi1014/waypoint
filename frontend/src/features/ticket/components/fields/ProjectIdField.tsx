@@ -19,21 +19,20 @@ export const ProjectIdField = ({
 }: ProjectIdFieldProps) => {
   const { data: projects = [] } = useProjects();
 
-  const projectItems = projects.map((project) => ({
-    label: project.name,
-    value: project.id,
-  }));
+  // 선택된 프로젝트 찾기
+  const selectedProject = projects.find((p) => p.id === value);
+  const displayValue = selectedProject?.name;
 
   return (
-    <Select items={projectItems} value={value} onValueChange={onValueChange}>
+    <Select value={value} onValueChange={onValueChange}>
       <SelectTrigger id="ticket-project">
-        <SelectValue placeholder="프로젝트 선택" />
+        <SelectValue placeholder="프로젝트 선택">{displayValue}</SelectValue>
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>
         <SelectGroup>
-          {projectItems.map((project) => (
-            <SelectItem key={project.value} value={project.value}>
-              {project.label}
+          {projects.map((project) => (
+            <SelectItem key={project.id} value={project.id}>
+              {project.name}
             </SelectItem>
           ))}
         </SelectGroup>
