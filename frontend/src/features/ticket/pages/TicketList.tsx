@@ -1,25 +1,38 @@
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom';
+import { useTickets } from '@/features/ticket/api/useTickets.ts';
+import { TicketFilters } from '@/features/ticket/components/TicketFilters.tsx';
+import { KanbanBoard } from '@/features/ticket/components/KanbanBoard.tsx';
+import { KanbanBoardSkeleton } from '@/features/ticket/components/KanbanBoardSkeleton.tsx';
 
 export function TicketList() {
-  const [searchParams] = useSearchParams()
-  const ticketId = searchParams.get('ticket')
+  const [searchParams] = useSearchParams();
+  const projectId = searchParams.get('projectId') || undefined;
+
+  const { data: tickets = [], isLoading, isError } = useTickets(projectId);
+
+  if (isLoading) {
+    return (
+      <div className="p-8">
+        <header className="mb-6">
+          <h1 className="text-3xl font-bold">티켓 관리</h1>
+          <TicketFilters />
+        </header>
+        <KanbanBoardSkeleton />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return <div className="p-8">티켓을 불러올 수 없습니다.</div>;
+  }
 
   return (
     <div className="p-8">
-      <h1 className="text-3xl font-bold text-foreground">All Tickets</h1>
-      <p className="mt-4 text-muted-foreground">
-        전체 티켓 목록 / 검색 / 필터링 페이지
-      </p>
-      {ticketId && (
-        <div className="mt-4 rounded-lg border border-accent bg-accent-bg p-4">
-          <p className="text-sm text-accent-foreground">
-            Ticket Detail Panel (Ticket ID: {ticketId})
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">
-            여기에 TicketDetailPanel 컴포넌트가 사이드 패널 또는 모달로 표시됩니다.
-          </p>
-        </div>
-      )}
+      <header className="mb-6">
+        <h1 className="text-3xl font-bold">티켓 관리</h1>
+        <TicketFilters />
+      </header>
+      <KanbanBoard tickets={tickets} />
     </div>
-  )
+  );
 }

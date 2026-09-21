@@ -9,7 +9,9 @@ export const TICKET_STATUS_VALUES = [
   'DONE',
 ] as const;
 
-export const ticketStatusSchema = z.enum(TICKET_STATUS_VALUES);
+export const ticketStatusSchema = z.enum(TICKET_STATUS_VALUES, {
+  error: () => ({ message: '상태를 선택해주세요' }),
+});
 
 export type TicketStatus = z.infer<typeof ticketStatusSchema>;
 
@@ -46,3 +48,7 @@ export const TICKET_STATUS_CONFIG: Record<TicketStatus, TicketStatusConfig> = {
     dotClassName: cn('bg-green-800'),
   },
 };
+
+export const TICKET_STATUS_OPTIONS = Object.entries(TICKET_STATUS_CONFIG).map(
+  ([value, config]) => ({ value: value as TicketStatus, label: config.label }),
+);
