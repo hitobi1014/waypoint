@@ -38,3 +38,8 @@ out/
 
 ### Kotlin ###
 .kotlin
+
+.env
+.env.*
+
+application-local.yml
