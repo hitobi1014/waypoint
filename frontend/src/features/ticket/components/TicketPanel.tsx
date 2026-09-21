@@ -34,6 +34,7 @@ import { PriorityField } from '@/features/ticket/components/fields/PriorityField
 import { StatusField } from '@/features/ticket/components/fields/StatusField.tsx';
 import { MilestoneIdField } from '@/features/ticket/components/fields/MilestoneIdField.tsx';
 import { ProjectIdField } from '@/features/ticket/components/fields/ProjectIdField.tsx';
+import { useLabels } from '@/features/label/api/useLabels.ts';
 
 interface TicketPanelProps {
   mode?: 'create' | 'edit';
@@ -86,12 +87,7 @@ export function TicketPanel({
     }
   };
 
-  // TODO useLabel 만들기
-  const labels = [
-    { label: 'Bug', value: 'bug', color: '#999999' },
-    { label: 'Feature', value: 'feature', color: '#FF0000' },
-    { label: 'Enhancement', value: 'enhancement', color: '#FFFF00' },
-  ];
+  const { data: labels = [] } = useLabels();
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       {/* Trigger: 외부에서 전달받은 버튼 */}
@@ -156,6 +152,7 @@ export function TicketPanel({
                 control={form.control}
                 render={({ field }) => (
                   <MilestoneIdField
+                    projectId={form.watch('projectId')}
                     value={field.value}
                     onValueChange={field.onChange}
                   />

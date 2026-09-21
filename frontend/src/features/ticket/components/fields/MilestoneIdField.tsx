@@ -6,37 +6,45 @@ import {
   SelectGroup,
   SelectItem,
 } from '@/components/ui/select';
+import { useMilestones } from '@/features/milestone/api/useMilestones.ts';
 
 interface MilestoneIdFieldProps {
+  projectId: string;
   value?: string | null;
   onValueChange: (value: string | null) => void;
 }
 
 export const MilestoneIdField = ({
+  projectId,
   value,
   onValueChange,
 }: MilestoneIdFieldProps) => {
-  // TODO 프로젝트 선택시 마일스톤 가져오기
-  const milestones = [
-    { label: 'Milestone 1', value: 'milestone-1' },
-    { label: 'Milestone 2', value: 'milestone-2' },
-    { label: 'Milestone 3', value: 'milestone-3' },
-  ];
+  const { data: milestones = [], isLoading } = useMilestones(projectId);
 
   // 선택된 마일스톤 찾기
-  const selectedMilestone = milestones.find((m) => m.value === value);
-  const displayValue = selectedMilestone?.label;
+  const selectedMilestone = milestones.find((m) => m.id === value);
+  const displayValue = selectedMilestone?.name;
 
   return (
-    <Select value={value} onValueChange={onValueChange}>
+    <Select value={value} onValueChange={onValueChange} disabled={isLoading}>
       <SelectTrigger id="ticket-milestone">
-        <SelectValue placeholder="없음">{displayValue}</SelectValue>
+        <SelectValue
+          placeholder={
+            isLoading
+              ? '마일스톤 로딩 중...'
+              : milestones.length === 0
+                ? '프로젝트를 먼저 선택하세요'
+                : '없음'
+          }
+        >
+          {displayValue}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
           {milestones.map((milestone) => (
-            <SelectItem key={milestone.value} value={milestone.value}>
-              {milestone.label}
+            <SelectItem key={milestone.id} value={milestone.id}>
+              {milestone.name}
             </SelectItem>
           ))}
         </SelectGroup>
