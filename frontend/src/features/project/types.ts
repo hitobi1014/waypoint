@@ -1,29 +1,6 @@
-import { cn } from '@/lib/utils.ts';
-
-export type ProjectStatus =
-  'PLANNING' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | 'ARCHIVED';
-
-type StatusConfig = {
-  label: string;
-  badgeClassName: string;
-};
-
-export const PROJECT_STATUS_CONFIG: Record<ProjectStatus, StatusConfig> = {
-  PLANNING: {
-    label: '계획 중',
-    badgeClassName: cn('bg-purple-100 text-purple-800'),
-  },
-  ACTIVE: {
-    label: '진행 중',
-    badgeClassName: cn('bg-blue-100 text-blue-800'),
-  },
-  ON_HOLD: { label: '보류', badgeClassName: cn('bg-orange-100 text-orange-800') },
-  COMPLETED: { label: '완료', badgeClassName: cn('bg-green-100 text-green-800') },
-  ARCHIVED: {
-    label: '보관됨',
-    badgeClassName: cn('bg-slate-100 text-slate-800'),
-  },
-};
+import type { ProjectStatus } from '@/features/project/constants/projectStatus.ts';
+import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
+import type { TicketPriority } from '@/features/ticket/constants/ticketPriority.ts';
 
 export interface Project {
   id: string;
@@ -33,4 +10,20 @@ export interface Project {
   milestoneCount: number;
   ticketCount: number;
   updatedAt: string; // ISO date string
+}
+
+// 상세 페이지용
+export interface ProjectDetail extends Project {
+  description: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  createdAt: string;
+  tickets: ProjectTicketSummary[];
+}
+
+export interface ProjectTicketSummary {
+  id: string;
+  title: string;
+  status: TicketStatus;
+  priority: TicketPriority;
 }

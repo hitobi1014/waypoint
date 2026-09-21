@@ -1,0 +1,54 @@
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+} from '@/components/ui/select';
+import { useMilestones } from '@/features/milestone/api/useMilestones.ts';
+
+interface MilestoneIdFieldProps {
+  projectId: string;
+  value?: string | null;
+  onValueChange: (value: string | null) => void;
+}
+
+export const MilestoneIdField = ({
+  projectId,
+  value,
+  onValueChange,
+}: MilestoneIdFieldProps) => {
+  const { data: milestones = [], isLoading } = useMilestones(projectId);
+
+  // 선택된 마일스톤 찾기
+  const selectedMilestone = milestones.find((m) => m.id === value);
+  const displayValue = selectedMilestone?.name;
+
+  return (
+    <Select value={value} onValueChange={onValueChange} disabled={isLoading}>
+      <SelectTrigger id="ticket-milestone">
+        <SelectValue
+          placeholder={
+            isLoading
+              ? '마일스톤 로딩 중...'
+              : milestones.length === 0
+                ? '프로젝트를 먼저 선택하세요'
+                : '없음'
+          }
+        >
+          {displayValue}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {milestones.map((milestone) => (
+            <SelectItem key={milestone.id} value={milestone.id}>
+              {milestone.name}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+};

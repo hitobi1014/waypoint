@@ -1,0 +1,41 @@
+import type { Ticket } from '@/features/ticket/types.ts';
+import { TICKET_PRIORITY_CONFIG } from '@/features/ticket/constants/ticketPriority.ts';
+import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
+import CustomBadge from '@/components/CustomBadge.tsx';
+import { cn } from '@/lib/utils.ts';
+import { CalendarDays } from 'lucide-react';
+import { format } from 'date-fns';
+
+interface TicketCardProps {
+  ticket: Ticket;
+}
+
+export function TicketCard({ ticket }: TicketCardProps) {
+  const priorityConfig = TICKET_PRIORITY_CONFIG[ticket.priority];
+
+  return (
+    <Card className="cursor-pointer transition-shadow hover:shadow-md">
+      <CardHeader className="p-3">
+        <div className="flex items-start justify-between gap-2">
+          <h4 className="line-clamp-2 text-sm font-medium">{ticket.title}</h4>
+          <CustomBadge
+            label={priorityConfig.label}
+            className={cn('shrink-0', priorityConfig.badgeClassName)}
+          />
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-2 p-3 pt-0">
+        {/* 프로젝트명 */}
+        <p className="text-muted-foreground text-xs">📁 {ticket.projectName}</p>
+
+        {/* 마감일 */}
+        {ticket.dueDate && (
+          <div className="flex items-center gap-1 text-xs">
+            <CalendarDays className="h-3 w-3" />
+            {format(new Date(ticket.dueDate), 'yyyy/MM/dd')}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
