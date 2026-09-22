@@ -1,5 +1,8 @@
 package com.pms.auth.jwt
 
+import com.pms.common.dto.ApiResponse
+import com.pms.common.dto.ErrorResponse
+import com.pms.common.exception.ErrorCode
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -9,6 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
+import tools.jackson.databind.ObjectMapper
 
 @Component
 class JwtAuthenticationFilter(
@@ -38,7 +42,9 @@ class JwtAuthenticationFilter(
                 SecurityContextHolder.getContext().authentication = authentication
             }
         } catch (e: Exception) {
-            logger.error("Could not set user authentication in security context", e)
+            logger.error("JWT authentication error", e)
+            sendErrorResponse(response, ErrorCode.UNAUTHORIZED)
+            return
         }
 
         filterChain.doFilter(request, response)
@@ -55,5 +61,20 @@ class JwtAuthenticationFilter(
         } else {
             null
         }
+    }
+
+    private fun sendErrorResponse(response: HttpServletResponse, errorCode: ErrorCode) {
+        response.status = errorCode.status.value()
+        response.contentType = "application/json;charset=UTF-8"
+
+        val errorResponse = ApiResponse.error<Unit>(
+            ErrorResponse(
+                code = errorCode.code,
+                message = errorCode.message
+            )
+        )
+
+        val objectMapper = ObjectMapper()
+        response.writer.write(objectMapper.writeValueAsString(errorResponse))
     }
 }

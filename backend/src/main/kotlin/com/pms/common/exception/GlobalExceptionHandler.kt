@@ -1,0 +1,117 @@
+package com.pms.common.exception
+
+import com.pms.common.dto.ApiResponse
+import com.pms.common.dto.ErrorResponse
+import com.pms.common.dto.FieldError
+import org.slf4j.LoggerFactory
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.MissingServletRequestParameterException
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+
+/**
+ * 전역 예외 처리 핸들러
+ */
+@RestControllerAdvice
+class GlobalExceptionHandler {
+
+    private val logger = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
+
+    /**
+     * 비즈니스 예외 처리
+     */
+    @ExceptionHandler(BusinessException::class)
+    fun handleBusinessException(e: BusinessException): ResponseEntity<ApiResponse<Unit>> {
+        logger.warn("Business exception: ${e.errorCode.code} - ${e.message}")
+
+        val errorResponse = ErrorResponse(
+            code = e.errorCode.code,
+            message = e.message ?: e.errorCode.message,
+            details = e.details
+        )
+
+        return ResponseEntity
+            .status(e.errorCode.status)
+            .body(ApiResponse.error(errorResponse))
+    }
+
+    /**
+     * Bean Validation 검증 실패 (@Valid)
+     */
+    @ExceptionHandler(MethodArgumentNotValidException::class)
+    fun handleMethodArgumentNotValid(e: MethodArgumentNotValidException): ResponseEntity<ApiResponse<Unit>> {
+        logger.warn("Validation failed: ${e.bindingResult.fieldErrors.size} errors")
+
+        val fieldErrors = e.bindingResult.fieldErrors.map {
+            FieldError(
+                field = it.field,
+                rejectedValue = it.rejectedValue,
+                message = it.defaultMessage ?: "Invalid value"
+            )
+        }
+
+        val errorResponse = ErrorResponse(
+            code = ErrorCode.INVALID_INPUT_VALUE.code,
+            message = "입력값 검증에 실패했습니다",
+            fieldErrors = fieldErrors
+        )
+
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error(errorResponse))
+    }
+
+    /**
+     * 필수 파라미터 누락
+     */
+    @ExceptionHandler(MissingServletRequestParameterException::class)
+    fun handleMissingServletRequestParameter(e: MissingServletRequestParameterException): ResponseEntity<ApiResponse<Unit>> {
+        logger.warn("Missing parameter: ${e.parameterName}")
+
+        val errorResponse = ErrorResponse(
+            code = ErrorCode.MISSING_REQUEST_PARAMETER.code,
+            message = "필수 파라미터 '${e.parameterName}'가 누락되었습니다"
+        )
+
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error(errorResponse))
+    }
+
+    /**
+     * 타입 불일치 (@PathVariable, @RequestParam)
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
+    fun handleMethodArgumentTypeMismatch(e: MethodArgumentTypeMismatchException): ResponseEntity<ApiResponse<Unit>> {
+        logger.warn("Type mismatch: ${e.name} - expected ${e.requiredType?.simpleName}")
+
+        val errorResponse = ErrorResponse(
+            code = ErrorCode.INVALID_TYPE_VALUE.code,
+            message = "파라미터 '${e.name}'의 타입이 올바르지 않습니다. ${e.requiredType?.simpleName} 타입이 필요합니다."
+        )
+
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error(errorResponse))
+    }
+
+    /**
+     * 기타 모든 예외
+     */
+    @ExceptionHandler(Exception::class)
+    fun handleException(e: Exception): ResponseEntity<ApiResponse<Unit>> {
+        logger.error("Unexpected error occurred", e)
+
+        val errorResponse = ErrorResponse(
+            code = ErrorCode.INTERNAL_SERVER_ERROR.code,
+            message = "예상치 못한 오류가 발생했습니다"
+        )
+
+        return ResponseEntity
+            .status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(ApiResponse.error(errorResponse))
+    }
+}
