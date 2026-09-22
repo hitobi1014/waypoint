@@ -1,9 +1,11 @@
 package com.pms.project
 
 import com.pms.common.entity.SoftDeletableEntity
+import com.pms.common.exception.InvalidInputException
 import jakarta.persistence.*
 import org.hibernate.annotations.SQLDelete
 import org.hibernate.annotations.SQLRestriction
+import java.time.LocalDate
 
 @Entity
 @Table(name = "projects")
@@ -16,6 +18,12 @@ class Project(
 
     @Column(nullable = false)
     var name: String,
+
+    @Column(name = "start_date")
+    var startDate: LocalDate? = null,
+
+    @Column(name = "due_date")
+    var dueDate: LocalDate? = null,
 
     @Column(columnDefinition = "TEXT")
     var description: String? = null,
@@ -33,6 +41,14 @@ class Project(
     @Column(name = "repo_name")
     var repoName: String? = null
 ) : SoftDeletableEntity() {
+
+    fun updateDates(startDate: LocalDate?, dueDate: LocalDate?) {
+        if (startDate != null && dueDate != null && startDate.isAfter(dueDate)) {
+            throw InvalidInputException("시작일은 종료일보다 이전이어야 합니다")
+        }
+        this.startDate = startDate
+        this.dueDate = dueDate
+    }
 
     fun updateInfo(name: String, description: String?) {
         this.name = name
