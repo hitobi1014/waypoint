@@ -1,0 +1,56 @@
+package com.pms.common.exception
+
+import org.springframework.http.HttpStatus
+
+/**
+ * 에러 코드 정의
+ */
+enum class ErrorCode(
+    val status: HttpStatus,
+    val code: String,
+    val message: String
+) {
+    // 400 Bad Request
+    INVALID_INPUT_VALUE(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "입력값이 올바르지 않습니다"),
+    INVALID_TYPE_VALUE(HttpStatus.BAD_REQUEST, "INVALID_TYPE", "타입이 올바르지 않습니다"),
+    MISSING_REQUEST_PARAMETER(HttpStatus.BAD_REQUEST, "MISSING_PARAMETER", "필수 파라미터가 누락되었습니다"),
+
+    // 401 Unauthorized
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "인증이 필요합니다"),
+    INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "INVALID_TOKEN", "유효하지 않은 토큰입니다"),
+    EXPIRED_TOKEN(HttpStatus.UNAUTHORIZED, "EXPIRED_TOKEN", "만료된 토큰입니다"),
+
+    // 403 Forbidden
+    FORBIDDEN(HttpStatus.FORBIDDEN, "FORBIDDEN", "접근 권한이 없습니다"),
+
+    // 404 Not Found
+    ENTITY_NOT_FOUND(HttpStatus.NOT_FOUND, "ENTITY_NOT_FOUND", "요청한 리소스를 찾을 수 없습니다"),
+    PROJECT_NOT_FOUND(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "프로젝트를 찾을 수 없습니다"),
+    TICKET_NOT_FOUND(HttpStatus.NOT_FOUND, "TICKET_NOT_FOUND", "티켓을 찾을 수 없습니다"),
+    MILESTONE_NOT_FOUND(HttpStatus.NOT_FOUND, "MILESTONE_NOT_FOUND", "마일스톤을 찾을 수 없습니다"),
+
+    // 409 Conflict
+    DUPLICATE_RESOURCE(HttpStatus.CONFLICT, "DUPLICATE_RESOURCE", "이미 존재하는 리소스입니다"),
+    LABEL_NAME_DUPLICATE(HttpStatus.CONFLICT, "LABEL_NAME_DUPLICATE", "이미 존재하는 라벨 이름입니다"),
+
+    // 500 Internal Server Error
+    INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "서버 내부 오류가 발생했습니다");
+
+    /**
+     * 커스텀 메시지로 ErrorCode 생성
+     */
+    fun withMessage(customMessage: String): ErrorCodeWithMessage {
+        return ErrorCodeWithMessage(this, customMessage)
+    }
+}
+
+/**
+ * 커스텀 메시지를 가진 에러 코드
+ */
+data class ErrorCodeWithMessage(
+    val errorCode: ErrorCode,
+    val customMessage: String
+) {
+    val status: HttpStatus get() = errorCode.status
+    val code: String get() = errorCode.code
+}
