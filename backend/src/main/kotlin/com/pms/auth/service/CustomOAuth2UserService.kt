@@ -12,10 +12,11 @@ class CustomOAuth2UserService : DefaultOAuth2UserService() {
         val oAuth2User = super.loadUser(userRequest)
 
         // 추가 처리가 필요하면 여기에서 (예: 사용자 정보 로깅)
+        val userId = oAuth2User.getAttribute<Int>("id")
         val username = oAuth2User.getAttribute<String>("login")
         val email = oAuth2User.getAttribute<String>("email")
 
-        println("GitHub 로그인 시도: username=$username, email=$email")
+        println("GitHub 로그인 시도: userId=$userId username=$username, email=$email")
 
         return oAuth2User
     }
