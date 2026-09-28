@@ -2,10 +2,14 @@ package com.pms.project
 
 import com.pms.common.dto.ApiResponse
 import com.pms.project.dto.CreateProjectRequest
+import com.pms.project.dto.ProjectListResponse
 import com.pms.project.dto.ProjectResponse
 import jakarta.validation.Valid
+import jakarta.validation.constraints.NotNull
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -23,5 +27,17 @@ class ProjectController(
         return ResponseEntity
             .status(HttpStatus.CREATED)
             .body(ApiResponse.success(response))
+    }
+
+    @GetMapping
+    fun getProjects(): ResponseEntity<ApiResponse<List<ProjectListResponse>>> {
+        val projects = projectService.getAllProjects()
+        return ResponseEntity.ok(ApiResponse.success(projects))
+    }
+
+    @GetMapping("/{id}")
+    fun getProject(@PathVariable id: Long): ResponseEntity<ApiResponse<ProjectResponse>> {
+        val project = projectService.getProjectById(id)
+        return ResponseEntity.ok(ApiResponse.success(project))
     }
 }
