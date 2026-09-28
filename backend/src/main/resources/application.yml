@@ -39,6 +39,12 @@ spring:
     active:
       - local
 
+springdoc:
+  api-docs:
+    enabled: false  # 기본값: 비활성화
+  swagger-ui:
+    enabled: false  # 기본값: 비활성화
+
 # 화이트리스트 설정
 app:
   security:

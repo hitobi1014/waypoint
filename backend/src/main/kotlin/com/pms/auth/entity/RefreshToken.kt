@@ -9,7 +9,7 @@ import jakarta.persistence.Table
 import java.time.Instant
 
 @Entity
-@Table(name = "refresh_token")
+@Table(name = "refresh_tokens")
 class RefreshToken(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

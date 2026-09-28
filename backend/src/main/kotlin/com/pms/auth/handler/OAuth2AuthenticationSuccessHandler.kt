@@ -3,6 +3,7 @@ package com.pms.auth.handler
 import com.pms.auth.entity.RefreshToken
 import com.pms.auth.jwt.JwtTokenProvider
 import com.pms.auth.repository.RefreshTokenRepository
+import com.pms.auth.service.AuthService
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.beans.factory.annotation.Value
@@ -21,7 +22,7 @@ class OAuth2AuthenticationSuccessHandler(
     private val frontendRedirectUrl: String,
 
     private val jwtTokenProvider: JwtTokenProvider,
-    private val refreshTokenRepository: RefreshTokenRepository
+    private val authService: AuthService,
 ) : SimpleUrlAuthenticationSuccessHandler() {
 
     override fun onAuthenticationSuccess(
@@ -30,7 +31,10 @@ class OAuth2AuthenticationSuccessHandler(
         authentication: Authentication
     ) {
         val oAuth2User = authentication.principal as OAuth2User
-        val githubId = oAuth2User.getAttribute<String>("login")
+        // login=username, id=userId
+        // ex) username: gitHub 유저명, userId: gitHub 고유ID (숫자형식)
+        val githubId =
+            oAuth2User.getAttribute<Int>("id")?.toString() ?: throw IllegalStateException("Github id not found")
 
         // 화이트리스트 검증
         if (githubId != allowedUserId) {
@@ -46,13 +50,13 @@ class OAuth2AuthenticationSuccessHandler(
         val refreshTokenValue = jwtTokenProvider.generateRefreshToken()
 
         // Refresh Token DB 저장 (기존 토큰 삭제 후 저장)
-        refreshTokenRepository.deleteByGithubId(githubId)
+        authService.logout(githubId)
         val refreshToken = RefreshToken(
             token = refreshTokenValue,
             githubId = githubId,
             expiresAt = jwtTokenProvider.getRefreshTokenExpiryDate()
         )
-        refreshTokenRepository.save(refreshToken)
+        authService.saveRefreshToken(refreshToken)
 
         // 프론트엔드로 리다이렉트 (쿼리 파라미터로 토큰 전달)
         val targetUrl = UriComponentsBuilder.fromUriString(frontendRedirectUrl)

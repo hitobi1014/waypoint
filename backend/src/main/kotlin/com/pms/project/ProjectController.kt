@@ -1,0 +1,27 @@
+package com.pms.project
+
+import com.pms.common.dto.ApiResponse
+import com.pms.project.dto.CreateProjectRequest
+import com.pms.project.dto.ProjectResponse
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+
+@RestController
+@RequestMapping("/api/projects")
+class ProjectController(
+    private val projectService: ProjectService
+) {
+
+    @PostMapping
+    fun createProject(@Valid @RequestBody request: CreateProjectRequest): ResponseEntity<ApiResponse<ProjectResponse>> {
+        val response = projectService.createProject(request)
+        return ResponseEntity
+            .status(HttpStatus.CREATED)
+            .body(ApiResponse.success(response))
+    }
+}
