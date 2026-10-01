@@ -9,6 +9,7 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -50,5 +51,11 @@ class ProjectController(
     ): ResponseEntity<ApiResponse<ProjectResponse>> {
         val response = projectService.updateProject(id, request)
         return ResponseEntity.ok(ApiResponse.success(response))
+    }
+
+    @DeleteMapping("/{id}")
+    fun deleteProject(@PathVariable id: Long): ResponseEntity<ApiResponse<Unit>> {
+        projectService.deleteProject(id)
+        return ResponseEntity.noContent().build()
     }
 }

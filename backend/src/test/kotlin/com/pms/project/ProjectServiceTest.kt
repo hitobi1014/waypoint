@@ -4,10 +4,12 @@ import com.pms.common.exception.EntityNotFoundException
 import com.pms.common.exception.InvalidInputException
 import com.pms.project.dto.CreateProjectRequest
 import com.pms.project.fixture.ProjectFixture
+import io.mockk.Runs
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
+import io.mockk.just
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.*
@@ -432,5 +434,38 @@ class ProjectServiceTest {
 
         assertEquals("시작일은 종료일보다 이전이어야 합니다", exception.message)
         verify(exactly = 1) { projectRepository.findByIdOrNull(projectId) }
+    }
+
+    @Test
+    @DisplayName("프로젝트 삭제 성공")
+    fun `deleteProject success`() {
+        // given
+        val projectId = 1L
+        val existingProject = ProjectFixture.create(id = projectId)
+
+        every { projectRepository.findByIdOrNull(projectId) } returns existingProject
+        every { projectRepository.delete(existingProject) } just Runs
+
+        // when
+        projectService.deleteProject(projectId)
+
+        // then
+        verify(exactly = 1) { projectRepository.findByIdOrNull(projectId) }
+        verify(exactly = 1) { projectRepository.delete(existingProject) }
+    }
+
+    @Test
+    @DisplayName("프로젝트 삭제 실패 - 존재하지 않는 프로젝트")
+    fun `deleteProject fails when project not found`() {
+        // given
+        val projectId = 999L
+        every { projectRepository.findByIdOrNull(projectId) } returns null
+
+        // when & then
+        val exception = assertThrows<EntityNotFoundException> {
+            projectService.deleteProject(projectId)
+        }
+
+        assertEquals("프로젝트를 찾을 수 없습니다. id=$projectId", exception.customMessage)
     }
 }

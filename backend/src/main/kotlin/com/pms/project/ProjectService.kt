@@ -59,4 +59,11 @@ class ProjectService(
 
         return project.toResponse()
     }
+
+    @Transactional
+    fun deleteProject(id: Long) {
+        val project = repository.findByIdOrNull(id)
+            ?: throw EntityNotFoundException(customMessage = "프로젝트를 찾을 수 없습니다. id=$id")
+        repository.delete(project)
+    }
 }
