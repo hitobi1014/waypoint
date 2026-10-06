@@ -1,11 +1,15 @@
 package com.pms.project
 
+import com.pms.common.exception.EntityNotFoundException
 import com.pms.common.exception.InvalidInputException
 import com.pms.project.dto.CreateProjectRequest
+import com.pms.project.fixture.ProjectFixture
+import io.mockk.Runs
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
+import io.mockk.just
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.*
@@ -13,6 +17,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
+import org.springframework.data.repository.findByIdOrNull
 import java.time.Instant
 import java.time.LocalDate
 
@@ -282,5 +287,185 @@ class ProjectServiceTest {
         assertEquals("https://github.com/user/repo", project.repoUrl)
         assertEquals("user", project.repoOwner)
         assertEquals("repo", project.repoName)
+    }
+
+    @Test
+    @DisplayName("프로젝트 업데이트 성공 - 전체 필드 변경")
+    fun `updateProject success with all fields changed`() {
+        // given
+        val projectId = 1L
+        val existingProject = ProjectFixture.create(
+            id = projectId,
+            name = "기존 프로젝트",
+            startDate = LocalDate.of(2024, 1, 1),
+            dueDate = LocalDate.of(2024, 12, 31),
+            description = "기존 설명",
+            status = ProjectStatus.PLANNING,
+            repoUrl = "https://github.com/old/repo",
+            repoOwner = "old",
+            repoName = "repo"
+        )
+
+        val updateRequest = ProjectFixture.updateRequest(
+            name = "수정된 프로젝트",
+            startDate = LocalDate.of(2024, 2, 1),
+            dueDate = LocalDate.of(2024, 11, 30),
+            description = "수정된 설명",
+            status = ProjectStatus.ACTIVE,
+            repoUrl = "https://github.com/new/repo",
+            repoOwner = "new",
+            repoName = "new-repo"
+        )
+
+        every { projectRepository.findByIdOrNull(projectId) } returns existingProject
+
+        // when
+        val response = projectService.updateProject(projectId, updateRequest)
+
+        // then
+        verify(exactly = 1) { projectRepository.findByIdOrNull(projectId) }
+
+        // 도메인 메서드가 호출되었는지는 직접 확인 불가 (실제 객체이므로)
+        // 대신 업데이트된 값이 응답에 반영되었는지 확인
+        assertEquals(projectId, response.id)
+        assertEquals("수정된 프로젝트", response.name)
+        assertEquals(LocalDate.of(2024, 2, 1), response.startDate)
+        assertEquals(LocalDate.of(2024, 11, 30), response.dueDate)
+        assertEquals("수정된 설명", response.description)
+        assertEquals(ProjectStatus.ACTIVE, response.status)
+        assertEquals("https://github.com/new/repo", response.repoUrl)
+        assertEquals("new", response.repoOwner)
+        assertEquals("new-repo", response.repoName)
+
+        // 원본 엔티티도 변경되었는지 확인 (JPA dirty checking 검증)
+        assertEquals("수정된 프로젝트", existingProject.name)
+        assertEquals(ProjectStatus.ACTIVE, existingProject.status)
+    }
+
+    @Test
+    @DisplayName("프로젝트 업데이트 성공 - 날짜와 상태만 변경")
+    fun `updateProject success with partial fields changed`() {
+        // given
+        val projectId = 2L
+        val existingProject = ProjectFixture.create(
+            id = projectId,
+            name = "기존 프로젝트",
+            startDate = LocalDate.of(2024, 1, 1),
+            dueDate = LocalDate.of(2024, 12, 31),
+            description = "기존 설명",
+            status = ProjectStatus.PLANNING,
+            repoUrl = null,
+            repoOwner = null,
+            repoName = null
+        )
+
+        val updateRequest = ProjectFixture.updateRequest(
+            name = "기존 프로젝트", // 변경 안 함
+            startDate = LocalDate.of(2024, 3, 1),
+            dueDate = LocalDate.of(2024, 10, 31),
+            description = "기존 설명", // 변경 안 함
+            status = ProjectStatus.ACTIVE,
+            repoUrl = null,
+            repoOwner = null,
+            repoName = null
+        )
+
+        every { projectRepository.findByIdOrNull(projectId) } returns existingProject
+
+        // when
+        val response = projectService.updateProject(projectId, updateRequest)
+
+        // then
+        verify(exactly = 1) { projectRepository.findByIdOrNull(projectId) }
+
+        assertEquals(projectId, response.id)
+        assertEquals("기존 프로젝트", response.name)
+        assertEquals(LocalDate.of(2024, 3, 1), response.startDate)
+        assertEquals(LocalDate.of(2024, 10, 31), response.dueDate)
+        assertEquals("기존 설명", response.description)
+        assertEquals(ProjectStatus.ACTIVE, response.status)
+        assertNull(response.repoUrl)
+        assertNull(response.repoOwner)
+        assertNull(response.repoName)
+    }
+
+    @Test
+    @DisplayName("프로젝트 업데이트 실패 - 존재하지 않는 프로젝트")
+    fun `updateProject fails when project not found`() {
+        // given
+        val projectId = 999L
+        val updateRequest = ProjectFixture.updateRequest()
+
+        every { projectRepository.findByIdOrNull(projectId) } returns null
+
+        // when & then
+        val exception = assertThrows<EntityNotFoundException> {
+            projectService.updateProject(projectId, updateRequest)
+        }
+
+        assertEquals("프로젝트를 찾을 수 없습니다. id=$projectId", exception.customMessage)
+        verify(exactly = 1) { projectRepository.findByIdOrNull(projectId) }
+    }
+
+    @Test
+    @DisplayName("프로젝트 업데이트 - 날짜 검증은 도메인 메서드에서 처리")
+    fun `updateProject date validation is handled by domain method`() {
+        // given
+        val projectId = 3L
+        val existingProject = ProjectFixture.create(
+            id = projectId,
+            startDate = LocalDate.of(2024, 1, 1),
+            dueDate = LocalDate.of(2024, 12, 31)
+        )
+
+        // 잘못된 날짜 범위 (startDate > dueDate)
+        val updateRequest = ProjectFixture.updateRequest(
+            startDate = LocalDate.of(2024, 12, 31),
+            dueDate = LocalDate.of(2024, 1, 1)
+        )
+
+        every { projectRepository.findByIdOrNull(projectId) } returns existingProject
+
+        // when & then
+        // 도메인 메서드 updateDates()가 InvalidInputException을 던짐
+        val exception = assertThrows<InvalidInputException> {
+            projectService.updateProject(projectId, updateRequest)
+        }
+
+        assertEquals("시작일은 종료일보다 이전이어야 합니다", exception.message)
+        verify(exactly = 1) { projectRepository.findByIdOrNull(projectId) }
+    }
+
+    @Test
+    @DisplayName("프로젝트 삭제 성공")
+    fun `deleteProject success`() {
+        // given
+        val projectId = 1L
+        val existingProject = ProjectFixture.create(id = projectId)
+
+        every { projectRepository.findByIdOrNull(projectId) } returns existingProject
+        every { projectRepository.delete(existingProject) } just Runs
+
+        // when
+        projectService.deleteProject(projectId)
+
+        // then
+        verify(exactly = 1) { projectRepository.findByIdOrNull(projectId) }
+        verify(exactly = 1) { projectRepository.delete(existingProject) }
+    }
+
+    @Test
+    @DisplayName("프로젝트 삭제 실패 - 존재하지 않는 프로젝트")
+    fun `deleteProject fails when project not found`() {
+        // given
+        val projectId = 999L
+        every { projectRepository.findByIdOrNull(projectId) } returns null
+
+        // when & then
+        val exception = assertThrows<EntityNotFoundException> {
+            projectService.deleteProject(projectId)
+        }
+
+        assertEquals("프로젝트를 찾을 수 없습니다. id=$projectId", exception.customMessage)
     }
 }
