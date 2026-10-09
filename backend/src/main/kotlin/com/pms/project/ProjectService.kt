@@ -5,6 +5,7 @@ import com.pms.project.dto.CreateProjectRequest
 import com.pms.project.dto.ProjectListResponse
 import com.pms.project.dto.ProjectResponse
 import com.pms.project.dto.UpdateProjectRequest
+import com.pms.project.dto.toCreateResponse
 import com.pms.project.dto.toResponse
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
@@ -19,7 +20,7 @@ class ProjectService(
     @Transactional
     fun createProject(request: CreateProjectRequest): ProjectResponse {
         val savedProject = request.toEntity().let { repository.save(it) }
-        return savedProject.toResponse()
+        return savedProject.toCreateResponse()
     }
 
     /**

@@ -35,3 +35,20 @@ fun Project.toResponse(): ProjectResponse {
         updatedAt = updatedAt,
     )
 }
+
+fun Project.toCreateResponse(): ProjectResponse {
+    // 추후 프로젝트 생성시 해당 스펙만 변경될 수 있기에 별도 확장함수로 작성
+    return ProjectResponse(
+        id = requireNotNull(id),
+        name = name,
+        startDate = startDate,
+        dueDate = dueDate,
+        description = description,
+        status = status,
+        repoUrl = repoUrl,
+        repoOwner = repoOwner,
+        repoName = repoName,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )
+}
