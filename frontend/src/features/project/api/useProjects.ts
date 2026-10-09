@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { Project, ProjectDetail } from '@/features/project/types.ts';
 import { mockProjects } from '@/features/project/mocks/projects.ts';
 import { mockProjectDetails } from '@/features/project/mocks/projectDetail.ts';
+import type { CreateProjectSchema } from '@/features/project/schemas/projectSchema.ts';
+import { apiClient } from '@/lib/apiClient.ts';
 
 export function useProjects() {
   return useQuery<Project[]>({
@@ -32,4 +34,20 @@ export function useProject(id: string | undefined) {
     },
     enabled: !!id, // id가 존재할 때만 쿼리 실행 (옵셔널 param 대응)
   });
+}
+
+export async function createProject(
+  data: CreateProjectSchema,
+): Promise<Project> {
+  const response = await apiClient.post<Project>('/projects', {
+    name: data.name,
+    startDate: data.startDate?.toISOString(),
+    dueDate: data.dueDate?.toISOString(),
+    description: data.description,
+    status: data.status,
+    repoUrl: data.repoUrl,
+    repoOwner: data.repoOwner,
+    repoName: data.repoName,
+  });
+  return response.data;
 }

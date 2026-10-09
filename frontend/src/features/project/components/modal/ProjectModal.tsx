@@ -34,6 +34,7 @@ import {
 import { toast } from '@/components/ui/toast.tsx';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ProjectDetail } from '@/features/project/types.ts';
+import { createProject } from '@/features/project/api/useProjects.ts';
 
 interface ProjectModalProps {
   mode?: 'create' | 'edit';
@@ -74,8 +75,8 @@ export function ProjectModal({
         startDate: initialData.startDate
           ? new Date(initialData.startDate)
           : undefined,
-        endDate: initialData.endDate
-          ? new Date(initialData.endDate)
+        dueDate: initialData.dueDate
+          ? new Date(initialData.dueDate)
           : undefined,
       });
     }
@@ -83,16 +84,13 @@ export function ProjectModal({
 
   const onSubmit = async (data: CreateProjectSchema) => {
     try {
-      console.log('폼 데이터: ', data);
-
       if (mode === 'create') {
-        // TODO API 호출
-        // await createProject(data);
+        await createProject(data);
         toast.add({
           description: '프로젝트 생성 성공',
         });
         // 프로젝트 목록 캐시 무효화
-        queryClient.invalidateQueries({ queryKey: ['projects'] });
+        await queryClient.invalidateQueries({ queryKey: ['projects'] });
       } else {
         // TODO API 호출
         // await updateProject(initialData.id, data);
@@ -100,10 +98,10 @@ export function ProjectModal({
           description: '프로젝트 수정 성공',
         });
         // 특정 프로젝트 및 목록 캐시 무효화
-        queryClient.invalidateQueries({
+        await queryClient.invalidateQueries({
           queryKey: ['projects', initialData?.id],
         });
-        queryClient.invalidateQueries({ queryKey: ['projects'] });
+        await queryClient.invalidateQueries({ queryKey: ['projects'] });
       }
 
       // 성공 시 모달 닫기
@@ -247,7 +245,7 @@ export function ProjectModal({
               <Field>
                 <FieldLabel>종료일</FieldLabel>
                 <Controller
-                  name="endDate"
+                  name="dueDate"
                   control={control}
                   render={({ field }) => (
                     <CustomDatePicker
@@ -256,9 +254,9 @@ export function ProjectModal({
                     />
                   )}
                 />
-                {errors.endDate && (
+                {errors.dueDate && (
                   <p className="text-sm text-red-500">
-                    {errors.endDate.message}
+                    {errors.dueDate.message}
                   </p>
                 )}
               </Field>
