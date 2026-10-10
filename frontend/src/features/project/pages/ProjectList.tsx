@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { LayoutGrid, List } from 'lucide-react';
 import { ProjectCard } from '@/features/project/components/ProjectCard.tsx';
 import { ProjectTable } from '@/features/project/components/ProjectTable.tsx';
-import type { Project } from '@/features/project/types.ts';
+import type { ProjectListItem } from '@/features/project/types.ts';
 import { cn } from '@/lib/utils.ts';
 import { useProjects } from '@/features/project/api/useProjects.ts';
 import { useProjectUIStore } from '@/features/project/store.ts';
@@ -13,7 +13,7 @@ export function ProjectList() {
   const { data: projects = [], isLoading, isError } = useProjects();
   const navigate = useNavigate();
   const { viewMode, setViewMode } = useProjectUIStore();
-  const handleProjectClick = (project: Project) => {
+  const handleProjectClick = (project: ProjectListItem) => {
     navigate(`/projects/${project.id}`);
   };
 
