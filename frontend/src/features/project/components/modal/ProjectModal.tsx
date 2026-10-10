@@ -32,9 +32,11 @@ import {
   type CreateProjectSchema,
 } from '@/features/project/schemas/projectSchema.ts';
 import { toast } from '@/components/ui/toast.tsx';
-import { useQueryClient } from '@tanstack/react-query';
 import type { ProjectDetail } from '@/features/project/types.ts';
-import { createProject } from '@/features/project/api/useProjects.ts';
+import {
+  useCreateProject,
+  useUpdateProject,
+} from '@/features/project/api/useProjects.ts';
 
 interface ProjectModalProps {
   mode?: 'create' | 'edit';
@@ -48,7 +50,8 @@ export function ProjectModal({
   trigger,
 }: ProjectModalProps) {
   const [open, setOpen] = useState(false);
-  const queryClient = useQueryClient();
+  const createProjectMutation = useCreateProject();
+  const updateProjectMutation = useUpdateProject();
 
   const {
     register,
@@ -85,38 +88,38 @@ export function ProjectModal({
   const onSubmit = async (data: CreateProjectSchema) => {
     try {
       if (mode === 'create') {
-        await createProject(data);
+        await createProjectMutation.mutateAsync(data);
         toast.add({
           description: '프로젝트 생성 성공',
         });
-        // 프로젝트 목록 캐시 무효화
-        await queryClient.invalidateQueries({ queryKey: ['projects'] });
       } else {
-        // TODO API 호출
-        // await updateProject(initialData.id, data);
+        await updateProjectMutation.mutateAsync({
+          id: initialData!.id,
+          data,
+        });
         toast.add({
           description: '프로젝트 수정 성공',
         });
-        // 특정 프로젝트 및 목록 캐시 무효화
-        await queryClient.invalidateQueries({
-          queryKey: ['projects', initialData?.id],
-        });
-        await queryClient.invalidateQueries({ queryKey: ['projects'] });
       }
 
       // 성공 시 모달 닫기
       setOpen(false);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error(
         mode === 'create' ? '프로젝트 생성 실패:' : '프로젝트 수정 실패:',
         error,
       );
+
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : mode === 'create'
+            ? '프로젝트 생성에 실패했습니다'
+            : '프로젝트 수정에 실패했습니다';
+
       toast.add({
         type: 'error',
-        description:
-          mode === 'create'
-            ? '프로젝트 생성에 실패했습니다'
-            : '프로젝트 수정에 실패했습니다',
+        description: errorMessage,
         priority: 'high',
       });
     }
