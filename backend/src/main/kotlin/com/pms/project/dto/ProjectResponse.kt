@@ -5,6 +5,45 @@ import com.pms.project.ProjectStatus
 import java.time.Instant
 import java.time.LocalDate
 
+data class ProjectListResponse(
+    val id: Long,
+    val name: String,
+    val status: ProjectStatus,
+    val updatedAt: Instant,
+
+    // 목록에서 보여줄 통계 정보
+    val progress: Int, // 0-100
+    val milestoneCount: Int,        // 총 마일스톤 수
+    val ticketCount: Int,           // 총 티켓 수
+) {
+    companion object {
+        /**
+         * Project 엔티티를 ProjectListResponse로 변환
+         *
+         * @param project Project 엔티티
+         * @param milestoneCount Milestone 개수 (기본값 0)
+         * @param ticketCount Ticket 개수 (기본값 0)
+         * @param progress 진행률 (기본값 0)
+         */
+        fun from(
+            project: Project,
+            milestoneCount: Int = 0,
+            ticketCount: Int = 0,
+            progress: Int = 0
+        ): ProjectListResponse {
+            return ProjectListResponse(
+                id = requireNotNull(project.id),
+                name = project.name,
+                status = project.status,
+                updatedAt = project.updatedAt,
+                progress = progress,
+                milestoneCount = milestoneCount,
+                ticketCount = ticketCount,
+            )
+        }
+    }
+}
+
 data class ProjectResponse(
     val id: Long,
     val name: String,

@@ -2,8 +2,13 @@ package com.pms.project
 
 import com.pms.common.exception.EntityNotFoundException
 import com.pms.common.exception.InvalidInputException
+import com.pms.milestone.MilestoneRepository
+import com.pms.milestone.dto.ProjectMilestoneCount
 import com.pms.project.dto.CreateProjectRequest
 import com.pms.project.fixture.ProjectFixture
+import com.pms.ticket.TicketRepository
+import com.pms.ticket.dto.ProjectProgress
+import com.pms.ticket.dto.ProjectTicketCount
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
@@ -43,6 +48,187 @@ class ProjectServiceTest {
 
     @MockK
     private lateinit var projectRepository: ProjectRepository
+
+    @MockK
+    private lateinit var milestoneRepository: MilestoneRepository
+
+    @MockK
+    private lateinit var ticketRepository: TicketRepository
+
+    @Test
+    @DisplayName("프로젝트 목록 조회 - 빈 목록")
+    fun `getAllProjects returns empty list when no projects`() {
+        // given
+        every { projectRepository.findAllByOrderByCreatedAtDesc() } returns emptyList()
+
+        // when
+        val result = projectService.getAllProjects()
+
+        // then
+        assertTrue(result.isEmpty())
+        verify(exactly = 1) { projectRepository.findAllByOrderByCreatedAtDesc() }
+        // Milestone/Ticket 조회는 호출x => 프로젝트가 존재하지 않을때 빈 list return
+        verify(exactly = 0) { milestoneRepository.countByProjectIdIn(any()) }
+        verify(exactly = 0) { ticketRepository.countByProjectIdIn(any()) }
+        verify(exactly = 0) { ticketRepository.calculateProgressByProjectIds(any()) }
+    }
+
+    @Test
+    @DisplayName("프로젝트 목록 조회 - Milestone/Ticket 없는 프로젝트")
+    fun `getAllProjects returns projects with zero counts when no milestones or tickets`() {
+        // given
+        val project1 = ProjectFixture.create(
+            id = 1L,
+            name = "프로젝트 A",
+            status = ProjectStatus.PLANNING
+        )
+
+        val project2 = ProjectFixture.create(
+            id = 2L,
+            name = "프로젝트 B",
+            status = ProjectStatus.ACTIVE
+        )
+
+        every { projectRepository.findAllByOrderByCreatedAtDesc() } returns listOf(project1, project2)
+
+        // Milestone/Ticket이 없으므로 빈 리스트 반환
+        every { milestoneRepository.countByProjectIdIn(listOf(1L, 2L)) } returns emptyList()
+        every { ticketRepository.countByProjectIdIn(listOf(1L, 2L)) } returns emptyList()
+        every { ticketRepository.calculateProgressByProjectIds(listOf(1L, 2L)) } returns emptyList()
+
+        // when
+        val result = projectService.getAllProjects()
+
+        // then
+        assertEquals(2, result.size)
+
+        // 프로젝트 A
+        assertEquals(1L, result[0].id)
+        assertEquals("프로젝트 A", result[0].name)
+
+        // 프로젝트 B
+        assertEquals(2L, result[1].id)
+        assertEquals("프로젝트 B", result[1].name)
+
+        verify(exactly = 1) { projectRepository.findAllByOrderByCreatedAtDesc() }
+        verify(exactly = 1) { milestoneRepository.countByProjectIdIn(listOf(1L, 2L)) }
+        verify(exactly = 1) { ticketRepository.countByProjectIdIn(listOf(1L, 2L)) }
+        verify(exactly = 1) { ticketRepository.calculateProgressByProjectIds(listOf(1L, 2L)) }
+    }
+
+    @Test
+    @DisplayName("프로젝트 목록 조회 - Milestone/Ticket 있는 프로젝트")
+    fun `getAllProjects returns projects with milestones, ticket counts and progress`() {
+        // given
+        val project1 = ProjectFixture.create(
+            id = 1L,
+            name = "프로젝트 A",
+            status = ProjectStatus.ACTIVE
+        )
+        val project2 = ProjectFixture.create(
+            id = 2L,
+            name = "프로젝트 B",
+            status = ProjectStatus.PLANNING
+        )
+
+        every { projectRepository.findAllByOrderByCreatedAtDesc() } returns listOf(project1, project2)
+
+        // Milestone 개수
+        every { milestoneRepository.countByProjectIdIn(listOf(1L, 2L)) } returns listOf(
+            ProjectMilestoneCount(projectId = 1L, count = 3L),
+            ProjectMilestoneCount(projectId = 2L, count = 1L)
+        )
+
+        // Ticket 개수
+        every { ticketRepository.countByProjectIdIn(listOf(1L, 2L)) } returns listOf(
+            ProjectTicketCount(projectId = 1L, count = 10L),
+            ProjectTicketCount(projectId = 2L, count = 5L)
+        )
+
+        // 진행률
+        every { ticketRepository.calculateProgressByProjectIds(listOf(1L, 2L)) } returns listOf(
+            ProjectProgress(projectId = 1L, progress = 65),
+            ProjectProgress(projectId = 2L, progress = 20)
+        )
+
+        // when
+        val result = projectService.getAllProjects()
+
+        // then
+        assertEquals(2, result.size)
+
+        // 프로젝트 A
+        assertEquals(1L, result[0].id)
+        assertEquals("프로젝트 A", result[0].name)
+        assertEquals(3, result[0].milestoneCount)
+        assertEquals(10, result[0].ticketCount)
+        assertEquals(65, result[0].progress)
+
+        // 프로젝트 B
+        assertEquals(2L, result[1].id)
+        assertEquals("프로젝트 B", result[1].name)
+        assertEquals(1, result[1].milestoneCount)
+        assertEquals(5, result[1].ticketCount)
+        assertEquals(20, result[1].progress)
+
+        verify(exactly = 1) { projectRepository.findAllByOrderByCreatedAtDesc() }
+        verify(exactly = 1) { milestoneRepository.countByProjectIdIn(listOf(1L, 2L)) }
+        verify(exactly = 1) { ticketRepository.countByProjectIdIn(listOf(1L, 2L)) }
+        verify(exactly = 1) { ticketRepository.calculateProgressByProjectIds(listOf(1L, 2L)) }
+    }
+
+    @Test
+    @DisplayName("프로젝트 목록 조회 - 일부 프로젝트만 Milestone/Ticket 있음")
+    fun `getAllProjects handles partial data correctly`() {
+        // given
+        val project1 = ProjectFixture.create(id = 1L, name = "프로젝트 A")
+        val project2 = ProjectFixture.create(id = 2L, name = "프로젝트 B")
+        val project3 = ProjectFixture.create(id = 3L, name = "프로젝트 C")
+
+        every { projectRepository.findAllByOrderByCreatedAtDesc() } returns listOf(
+            project1, project2, project3
+        )
+
+        // 프로젝트 1, 3만 Milestone 있음
+        every { milestoneRepository.countByProjectIdIn(listOf(1L, 2L, 3L)) } returns listOf(
+            ProjectMilestoneCount(projectId = 1L, count = 2L),
+            ProjectMilestoneCount(projectId = 3L, count = 5L)
+        )
+
+        // 프로젝트 1만 Ticket 있음
+        every { ticketRepository.countByProjectIdIn(listOf(1L, 2L, 3L)) } returns listOf(
+            ProjectTicketCount(projectId = 1L, count = 8L)
+        )
+
+        // 프로젝트 1만 진행률 있음
+        every { ticketRepository.calculateProgressByProjectIds(listOf(1L, 2L, 3L)) } returns listOf(
+            ProjectProgress(projectId = 1L, progress = 50)
+        )
+
+        // when
+        val result = projectService.getAllProjects()
+
+        // then
+        assertEquals(3, result.size)
+
+        // 프로젝트 A: 모든 데이터 있음
+        assertEquals(1L, result[0].id)
+        assertEquals(2, result[0].milestoneCount)
+        assertEquals(8, result[0].ticketCount)
+        assertEquals(50, result[0].progress)
+
+        // 프로젝트 B: 데이터 없음 (기본값 0)
+        assertEquals(2L, result[1].id)
+        assertEquals(0, result[1].milestoneCount)
+        assertEquals(0, result[1].ticketCount)
+        assertEquals(0, result[1].progress)
+
+        // 프로젝트 C: Milestone만 있음
+        assertEquals(3L, result[2].id)
+        assertEquals(5, result[2].milestoneCount)
+        assertEquals(0, result[2].ticketCount)
+        assertEquals(0, result[2].progress)
+    }
 
     @Test
     @DisplayName("프로젝트 생성 성공 - 모든 필드 정상")

@@ -1,12 +1,10 @@
 package com.pms.project
 
 import com.pms.common.exception.EntityNotFoundException
-import com.pms.project.dto.CreateProjectRequest
-import com.pms.project.dto.ProjectListResponse
-import com.pms.project.dto.ProjectResponse
-import com.pms.project.dto.UpdateProjectRequest
-import com.pms.project.dto.toCreateResponse
-import com.pms.project.dto.toResponse
+import com.pms.milestone.MilestoneRepository
+import com.pms.project.dto.*
+import com.pms.ticket.TicketPriority
+import com.pms.ticket.TicketRepository
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -14,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 @Transactional(readOnly = true)
 class ProjectService(
-    private val repository: ProjectRepository
+    private val repository: ProjectRepository,
+    private val milestoneRepository: MilestoneRepository,
+    private val ticketRepository: TicketRepository,
 ) {
 
     @Transactional
@@ -25,10 +25,40 @@ class ProjectService(
 
     /**
      * 프로젝트 목록 조회 (생성일 최신순)
+     *
+     * 성능 최적화:
+     * - Batch 조회로 N+1 문제 방지
+     * - 쿼리 수: 1 (projects) + 1 (milestones) + 2 (tickets) = 4개 (고정)
      */
     fun getAllProjects(): List<ProjectListResponse> {
-        return repository.findAllByOrderByCreatedAtDesc()
-            .map { ProjectListResponse.from(it) }
+        // 1. 프로젝트 목록 조회
+        val projects = repository.findAllByOrderByCreatedAtDesc()
+        if (projects.isEmpty()) return emptyList()
+
+        // 2. 프로젝트 ID 추출
+        val projectIds = projects.mapNotNull { it.id }
+
+        // 3. Milestone 개수 일괄 조회 (1개 쿼리)
+        val milestoneCounts = milestoneRepository.countByProjectIdIn(projectIds)
+            .associate { it.projectId to it.count.toInt() }
+
+        // 4. Ticket 개수 일괄 조회 (1개 쿼리)
+        val ticketCounts = ticketRepository.countByProjectIdIn(projectIds)
+            .associate { it.projectId to it.count.toInt() }
+
+        // 5. 진행률 일괄 조회 (1개 쿼리)
+        val progressMap = ticketRepository.calculateProgressByProjectIds(projectIds)
+            .associate { it.projectId to it.progress }
+
+        // 6. DTO 변환
+        return projects.map { project ->
+            ProjectListResponse.from(
+                project = project,
+                milestoneCount = milestoneCounts[project.id] ?: 0,
+                ticketCount = ticketCounts[project.id] ?: 0,
+                progress = progressMap[project.id] ?: 0
+            )
+        }
     }
 
     fun getProjectById(id: Long): ProjectResponse {

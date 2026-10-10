@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: backend-test
+
+  datasource:
+    url: jdbc:h2:mem:testdb
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+    show-sql: true
+
+  flyway:
+    enabled: false
+
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            client-id: test-client-id
+            client-secret: test-client-secret
+            scope:
+              - read:user
+              - user:email
+        provider:
+          github:
+            user-name-attribute: login
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+app:
+  security:
+    allowed-github-id: test-user
+
+  jwt:
+    secret: test-secret-key-for-jwt-token-generation-minimum-256-bits
+    access-token-expiration: 3600000
+    refresh-token-expiration: 604800000
+
+  frontend:
+    url: http://localhost:5173
+    redirect-url: http://localhost:5173/auth/callback
+
+  cors:
+    allowed-origins:
+      - http://localhost:5173
