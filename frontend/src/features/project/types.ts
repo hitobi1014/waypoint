@@ -2,7 +2,16 @@ import type { ProjectStatus } from '@/features/project/constants/projectStatus.t
 import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 import type { TicketPriority } from '@/features/ticket/constants/ticketPriority.ts';
 
-// TODO 목록조회용 타입 추가 예정
+// 목록 조회용
+export interface ProjectListItem {
+  id: string;
+  name: string;
+  status: ProjectStatus;
+  updatedAt: string;
+  progress: number;
+  milestoneCount: number;
+  ticketCount: number;
+}
 
 // 생성 / 수정 시 기본 응답
 export interface Project {
