@@ -36,11 +36,11 @@ export const TicketStatusProgressBar = ({
 
   // 상태별 색상 매핑 (프로그레스 바용)
   const progressBarColors: Record<TicketStatus, string> = {
-    BACKLOG: 'bg-slate-400',
-    TODO: 'bg-blue-400',
-    IN_PROGRESS: 'bg-orange-400',
-    REVIEW: 'bg-purple-400',
-    DONE: 'bg-green-400',
+    BACKLOG: 'bg-slate-500',
+    TODO: 'bg-blue-500',
+    IN_PROGRESS: 'bg-amber-500',
+    REVIEW: 'bg-purple-500',
+    DONE: 'bg-green-500',
   };
 
   return (

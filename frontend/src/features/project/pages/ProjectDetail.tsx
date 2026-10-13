@@ -12,6 +12,7 @@ import { ProjectMilestones } from '@/features/project/components/detail/ProjectM
 import { ProjectTickets } from '@/features/project/components/detail/ProjectTickets.tsx';
 import type { StatCardProps } from '@/features/project/types.ts';
 import { formatDDay } from '@/utils/dateUtils.ts';
+import { GithubInfoCard } from '@/features/project/components/detail/GithubInfoCard.tsx';
 
 export function ProjectDetail() {
   const navigate = useNavigate();
@@ -133,12 +134,18 @@ export function ProjectDetail() {
             />
           </div>
           {/*우측: 티켓*/}
-          <ProjectTickets
-            id={project.id}
-            totalTickets={project.totalTickets}
-            ticketSummary={project.ticketSummary}
-            recentTickets={project.recentTickets}
-          />
+          <div>
+            <ProjectTickets
+              id={project.id}
+              totalTickets={project.totalTickets}
+              ticketSummary={project.ticketSummary}
+              recentTickets={project.recentTickets}
+            />
+            <GithubInfoCard
+              repoUrl={project.repoUrl}
+              repoName={project.repoName}
+            />
+          </div>
         </div>
       </main>
     </div>

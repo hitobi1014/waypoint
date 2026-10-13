@@ -34,8 +34,8 @@ export const TICKET_STATUS_CONFIG: Record<TicketStatus, TicketStatusConfig> = {
   },
   IN_PROGRESS: {
     label: 'In Progress',
-    badgeClassName: cn('bg-blue-100 text-blue-800'),
-    dotClassName: cn('bg-blue-800'),
+    badgeClassName: cn('bg-amber-100 text-amber-800'),
+    dotClassName: cn('bg-amber-800'),
   },
   REVIEW: {
     label: 'Review',

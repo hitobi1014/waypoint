@@ -27,12 +27,12 @@ export const ProjectTickets = ({
 
   return (
     <Card>
-      <CardHeader className="border-b pb-4">
+      <CardHeader className="border-b py-4">
         <span className="flex justify-between gap-2">
           <h2 className="font-semibold">티켓 ({totalTickets})</h2>
           <Link
             to={`/tickets?projectId=${id}`}
-            className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 text-sm font-semibold"
+            className="hover:text-foreground flex cursor-pointer items-center gap-2 text-sm font-semibold text-blue-600"
           >
             보드에서 보기
           </Link>
@@ -41,26 +41,28 @@ export const ProjectTickets = ({
 
       <CardContent className="p-0">
         {/* 티켓 상태별 진행 바 */}
-        <div className="p-4">
+        <div className="border-b p-4">
           <TicketStatusProgressBar statusCounts={ticketSummary.statusCounts} />
         </div>
 
         {/* 최근 티켓 리스트 */}
-        <div className="space-y-2 p-4 pt-0">
-          <h3 className="text-sm font-semibold">지금 볼 티켓</h3>
+        <div className="space-y-2 pt-2">
+          <h3 className="text-muted-foreground px-4 text-xs font-semibold">
+            지금 볼 티켓
+          </h3>
 
           {recentTickets.length === 0 ? (
             <p className="text-muted-foreground py-4 text-center text-sm">
               아직 티켓이 없습니다
             </p>
           ) : (
-            <div className="space-y-2">
+            <div>
               {recentTickets.map((ticket) => {
                 const statusConfig = TICKET_STATUS_CONFIG[ticket.status];
                 return (
                   <div
                     key={ticket.id}
-                    className="flex items-center justify-between gap-2"
+                    className="flex items-center justify-between gap-2 border-b px-4 py-2 last:border-b-0"
                   >
                     {/* 좌측: Dot + 제목 */}
                     <div className="flex items-center gap-2">
@@ -87,8 +89,8 @@ export const ProjectTickets = ({
 
         {/* 하단: N개 더 보기 */}
         {remainingTickets > 0 && (
-          <div className="border-t p-4 text-center">
-            <span className="text-muted-foreground cursor-pointer text-xs hover:text-foreground">
+          <div className="border-t py-2 text-center">
+            <span className="text-muted-foreground hover:text-foreground cursor-pointer text-sm">
               {remainingTickets}개 더 보기 →
             </span>
           </div>
