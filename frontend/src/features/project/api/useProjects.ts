@@ -71,29 +71,33 @@ export function useProject(id: string | undefined) {
         },
       ];
 
-      // 3. Mock 최근 티켓 데이터
+      // 3. Mock 최근 티켓 데이터 (최대 5개)
       const mockRecentTickets: ProjectDetail['recentTickets'] = [
-        { id: 'ticket-1', title: '로그인 API 연동', status: 'DONE' },
-        { id: 'ticket-2', title: '프로젝트 목록 페이지 구현', status: 'DONE' },
+        { id: 'ticket-1', title: '새로고침 시 면넨 내용 유실', status: 'TODO' },
         {
-          id: 'ticket-3',
-          title: '프로젝트 상세 페이지 구현',
+          id: 'ticket-2',
+          title: '드래그 정렬 버그 수정',
           status: 'IN_PROGRESS',
         },
-        { id: 'ticket-4', title: '프로젝트 생성 모달 구현', status: 'REVIEW' },
-        { id: 'ticket-5', title: 'API 에러 처리 개선', status: 'TODO' },
+        { id: 'ticket-3', title: '티켓 생성에 마크다운 지원 추가', status: 'TODO' },
+        {
+          id: 'ticket-4',
+          title: '워낙 캘린더 통기가 API 연동',
+          status: 'BACKLOG',
+        },
+        { id: 'ticket-5', title: '추진 간만 이메일 발송 설정', status: 'BACKLOG' },
       ];
 
       // 4. Mock 티켓 통계
       const mockTicketSummary: ProjectDetail['ticketSummary'] = {
         statusCounts: {
-          BACKLOG: 3,
-          TODO: 4,
-          IN_PROGRESS: 2,
-          REVIEW: 1,
-          DONE: 9,
+          BACKLOG: 2,
+          TODO: 2,
+          IN_PROGRESS: 1,
+          REVIEW: 0,
+          DONE: 11,
         },
-        totalNonDoneTickets: 10, // BACKLOG + TODO + IN_PROGRESS + REVIEW
+        totalNonDoneTickets: 5, // BACKLOG + TODO + IN_PROGRESS + REVIEW
       };
 
       // 5. 통계 계산

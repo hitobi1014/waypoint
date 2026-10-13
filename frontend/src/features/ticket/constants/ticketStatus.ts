@@ -23,27 +23,27 @@ type TicketStatusConfig = {
 
 export const TICKET_STATUS_CONFIG: Record<TicketStatus, TicketStatusConfig> = {
   BACKLOG: {
-    label: '백로그',
+    label: 'Backlog',
     badgeClassName: cn('bg-slate-100 text-slate-800'),
     dotClassName: cn('bg-slate-800'),
   },
   TODO: {
-    label: '할 일',
+    label: 'Todo',
     badgeClassName: cn('bg-blue-100 text-blue-800'),
     dotClassName: cn('bg-blue-800'),
   },
   IN_PROGRESS: {
-    label: '진행 중',
+    label: 'In Progress',
     badgeClassName: cn('bg-blue-100 text-blue-800'),
     dotClassName: cn('bg-blue-800'),
   },
   REVIEW: {
-    label: '리뷰',
+    label: 'Review',
     badgeClassName: cn('bg-purple-100 text-purple-800'),
     dotClassName: cn('bg-purple-800'),
   },
   DONE: {
-    label: '완료',
+    label: 'Done',
     badgeClassName: cn('bg-green-100 text-green-800'),
     dotClassName: cn('bg-green-800'),
   },

@@ -113,7 +113,7 @@ export function ProjectDetail() {
         {/* Top: 프로젝트 통계 요약 정보 */}
         <ProjectStats stats={stats} />
         {/* Center: 프로젝트 정보, 마일스톤, 티켓*/}
-        <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-[3fr_2fr]">
+        <div className="mt-8 grid grid-cols-1 items-start gap-8 md:grid-cols-[3fr_2fr]">
           {/*좌측: 프로젝트 설명, 마일스톤*/}
           <div className="grid gap-8">
             {/*좌측 Top: 프로젝트 설명*/}
@@ -133,7 +133,12 @@ export function ProjectDetail() {
             />
           </div>
           {/*우측: 티켓*/}
-          <ProjectTickets id={project.id} totalTickets={project.totalTickets} />
+          <ProjectTickets
+            id={project.id}
+            totalTickets={project.totalTickets}
+            ticketSummary={project.ticketSummary}
+            recentTickets={project.recentTickets}
+          />
         </div>
       </main>
     </div>
