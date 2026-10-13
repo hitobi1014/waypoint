@@ -654,4 +654,302 @@ class ProjectServiceTest {
 
         assertEquals("프로젝트를 찾을 수 없습니다. id=$projectId", exception.customMessage)
     }
+
+    // ========================================
+    // getProjectById (프로젝트 상세 조회) 테스트
+    // ========================================
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 - 정상 조회")
+    fun `getProjectById returns project detail with milestones and tickets`() {
+        // given
+        val projectId = 1L
+        val project = ProjectFixture.create(
+            id = projectId,
+            name = "Foundry Core",
+            description = "개인용 PMS의 메인 백엔드/프론트엔드 코어.",
+            status = ProjectStatus.ACTIVE,
+            startDate = LocalDate.of(2026, 7, 1),
+            dueDate = LocalDate.of(2026, 10, 15),
+            repoUrl = "https://github.com/owner/foundry-core",
+            repoOwner = "owner",
+            repoName = "foundry-core"
+        )
+
+        every { projectRepository.findByIdOrNull(projectId) } returns project
+        every { milestoneRepository.findByProjectId(projectId) } returns emptyList()
+        every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
+        every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
+
+        // when
+        val result = projectService.getProjectById(projectId)
+
+        // then
+        assertEquals(projectId, result.id)
+        assertEquals("Foundry Core", result.name)
+        assertEquals("개인용 PMS의 메인 백엔드/프론트엔드 코어.", result.description)
+        assertEquals(ProjectStatus.ACTIVE, result.status)
+        assertEquals(LocalDate.of(2026, 7, 1), result.startDate)
+        assertEquals(LocalDate.of(2026, 10, 15), result.dueDate)
+
+        // 통계 정보
+        assertEquals(0, result.statistics.progress)
+        assertEquals(0, result.statistics.totalTickets)
+        assertEquals(0, result.statistics.doneTickets)
+        assertEquals(0, result.statistics.totalMilestones)
+
+        // 빈 리스트
+        assertTrue(result.milestones.isEmpty())
+        assertTrue(result.recentTickets.isEmpty())
+
+        verify(exactly = 1) { projectRepository.findByIdOrNull(projectId) }
+        verify(exactly = 1) { milestoneRepository.findByProjectId(projectId) }
+        verify(exactly = 1) { ticketRepository.countByProjectIdGroupByStatus(projectId) }
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 실패 - 존재하지 않는 프로젝트")
+    fun `getProjectById fails when project not found`() {
+        // given
+        val projectId = 999L
+        every { projectRepository.findByIdOrNull(projectId) } returns null
+
+        // when & then
+        val exception = assertThrows<EntityNotFoundException> {
+            projectService.getProjectById(projectId)
+        }
+
+        assertEquals("프로젝트를 찾을 수 없습니다. id=$projectId", exception.customMessage)
+        verify(exactly = 1) { projectRepository.findByIdOrNull(projectId) }
+        verify(exactly = 0) { milestoneRepository.findByProjectId(any()) }
+        verify(exactly = 0) { ticketRepository.countByProjectIdGroupByStatus(any()) }
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 - 진행률 계산 (69%)")
+    fun `getProjectById calculates progress correctly`() {
+        // given
+        val projectId = 1L
+        val project = ProjectFixture.create(id = projectId, name = "프로젝트 A")
+
+        val statusCounts = listOf(
+            com.pms.ticket.dto.TicketStatusCount(com.pms.ticket.TicketStatus.BACKLOG, 2L),
+            com.pms.ticket.dto.TicketStatusCount(com.pms.ticket.TicketStatus.TODO, 2L),
+            com.pms.ticket.dto.TicketStatusCount(com.pms.ticket.TicketStatus.IN_PROGRESS, 1L),
+            com.pms.ticket.dto.TicketStatusCount(com.pms.ticket.TicketStatus.REVIEW, 0L),
+            com.pms.ticket.dto.TicketStatusCount(com.pms.ticket.TicketStatus.DONE, 11L)
+        )
+
+        every { projectRepository.findByIdOrNull(projectId) } returns project
+        every { milestoneRepository.findByProjectId(projectId) } returns emptyList()
+        every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns statusCounts
+        every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 5L
+
+        // when
+        val result = projectService.getProjectById(projectId)
+
+        // then
+        // 총 16개 (2+2+1+0+11), DONE 11개 → 11/16*100 = 68.75 → 68%
+        assertEquals(68, result.statistics.progress)
+        assertEquals(16, result.statistics.totalTickets)
+        assertEquals(11, result.statistics.doneTickets)
+
+        // 상태별 개수
+        assertEquals(2, result.ticketSummary.statusCounts[com.pms.ticket.TicketStatus.BACKLOG])
+        assertEquals(2, result.ticketSummary.statusCounts[com.pms.ticket.TicketStatus.TODO])
+        assertEquals(1, result.ticketSummary.statusCounts[com.pms.ticket.TicketStatus.IN_PROGRESS])
+        assertEquals(11, result.ticketSummary.statusCounts[com.pms.ticket.TicketStatus.DONE])
+        assertEquals(5, result.ticketSummary.totalNonDoneTickets)
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 - 남은 일수 계산 (오늘 포함)")
+    fun `getProjectById calculates daysUntilDue correctly`() {
+        // given
+        val projectId = 1L
+        val today = LocalDate.now()
+        val dueDate = today.plusDays(10) // 오늘부터 10일 후
+
+        val project = ProjectFixture.create(
+            id = projectId,
+            name = "프로젝트 A",
+            dueDate = dueDate
+        )
+
+        every { projectRepository.findByIdOrNull(projectId) } returns project
+        every { milestoneRepository.findByProjectId(projectId) } returns emptyList()
+        every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
+        every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
+
+        // when
+        val result = projectService.getProjectById(projectId)
+
+        // then
+        // 오늘 포함이므로 11일 (10 + 1)
+        assertEquals(11, result.statistics.daysUntilDue)
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 - 마감일 없으면 null")
+    fun `getProjectById returns null daysUntilDue when no due date`() {
+        // given
+        val projectId = 1L
+        val project = ProjectFixture.create(
+            id = projectId,
+            name = "프로젝트 A",
+            dueDate = null
+        )
+
+        every { projectRepository.findByIdOrNull(projectId) } returns project
+        every { milestoneRepository.findByProjectId(projectId) } returns emptyList()
+        every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
+        every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
+
+        // when
+        val result = projectService.getProjectById(projectId)
+
+        // then
+        assertNull(result.statistics.daysUntilDue)
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 - 마일스톤 정렬 순서 검증")
+    fun `getProjectById sorts milestones correctly`() {
+        // given
+        val projectId = 1L
+        val project = ProjectFixture.create(id = projectId)
+
+        val milestones = listOf(
+            // DONE (정렬 우선순위 3)
+            com.pms.milestone.Milestone(
+                id = 1L,
+                projectId = projectId,
+                title = "정식 출시",
+                status = com.pms.milestone.MilestoneStatus.DONE,
+                dueDate = LocalDate.of(2026, 10, 15)
+            ),
+            // PLANNED (정렬 우선순위 2, 마감일 빠름)
+            com.pms.milestone.Milestone(
+                id = 2L,
+                projectId = projectId,
+                title = "베타 테스트",
+                status = com.pms.milestone.MilestoneStatus.PLANNED,
+                dueDate = LocalDate.of(2026, 9, 30)
+            ),
+            // IN_PROGRESS (정렬 우선순위 0, 마감일 제일 빠름)
+            com.pms.milestone.Milestone(
+                id = 3L,
+                projectId = projectId,
+                title = "MVP 출시",
+                status = com.pms.milestone.MilestoneStatus.IN_PROGRESS,
+                dueDate = LocalDate.of(2026, 8, 31)
+            ),
+            // PLANNED (정렬 우선순위 2, 마감일 없음 = 제일 뒤)
+            com.pms.milestone.Milestone(
+                id = 4L,
+                projectId = projectId,
+                title = "추가 기능",
+                status = com.pms.milestone.MilestoneStatus.PLANNED,
+                dueDate = null
+            )
+        )
+
+        every { projectRepository.findByIdOrNull(projectId) } returns project
+        every { milestoneRepository.findByProjectId(projectId) } returns milestones
+        every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
+        every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
+
+        // when
+        val result = projectService.getProjectById(projectId)
+
+        // then
+        assertEquals(4, result.milestones.size)
+
+        // 정렬 순서: IN_PROGRESS (마감일순) > PLANNED (마감일순, null 마지막) > DONE
+        assertEquals("MVP 출시", result.milestones[0].title)
+        assertEquals(com.pms.milestone.MilestoneStatus.IN_PROGRESS, result.milestones[0].status)
+
+        assertEquals("베타 테스트", result.milestones[1].title)
+        assertEquals(com.pms.milestone.MilestoneStatus.PLANNED, result.milestones[1].status)
+
+        assertEquals("추가 기능", result.milestones[2].title)
+        assertEquals(com.pms.milestone.MilestoneStatus.PLANNED, result.milestones[2].status)
+        assertNull(result.milestones[2].dueDate)
+
+        assertEquals("정식 출시", result.milestones[3].title)
+        assertEquals(com.pms.milestone.MilestoneStatus.DONE, result.milestones[3].status)
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 - isOverdue 계산")
+    fun `getProjectById calculates isOverdue correctly`() {
+        // given
+        val projectId = 1L
+        val project = ProjectFixture.create(id = projectId)
+
+        val today = LocalDate.now()
+        val milestones = listOf(
+            // 마감일 지남
+            com.pms.milestone.Milestone(
+                id = 1L,
+                projectId = projectId,
+                title = "마감 지난 마일스톤",
+                status = com.pms.milestone.MilestoneStatus.IN_PROGRESS,
+                dueDate = today.minusDays(1)
+            ),
+            // 마감일 아직 안 지남
+            com.pms.milestone.Milestone(
+                id = 2L,
+                projectId = projectId,
+                title = "마감 안 지난 마일스톤",
+                status = com.pms.milestone.MilestoneStatus.PLANNED,
+                dueDate = today.plusDays(10)
+            ),
+            // 마감일 없음
+            com.pms.milestone.Milestone(
+                id = 3L,
+                projectId = projectId,
+                title = "마감일 없는 마일스톤",
+                status = com.pms.milestone.MilestoneStatus.PLANNED,
+                dueDate = null
+            )
+        )
+
+        every { projectRepository.findByIdOrNull(projectId) } returns project
+        every { milestoneRepository.findByProjectId(projectId) } returns milestones
+        every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
+        every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
+
+        // when
+        val result = projectService.getProjectById(projectId)
+
+        // then
+        assertEquals(3, result.milestones.size)
+
+        // 첫 번째: 마감일 지남
+        assertEquals("마감 지난 마일스톤", result.milestones[0].title)
+        assertTrue(result.milestones[0].isOverdue)
+
+        // 두 번째 또는 세 번째: 마감일 안 지남
+        val notOverdueMilestone = result.milestones.find { it.title == "마감 안 지난 마일스톤" }
+        assertNotNull(notOverdueMilestone)
+        assertFalse(notOverdueMilestone!!.isOverdue)
+
+        // 마감일 없음
+        val noDeadlineMilestone = result.milestones.find { it.title == "마감일 없는 마일스톤" }
+        assertNotNull(noDeadlineMilestone)
+        assertFalse(noDeadlineMilestone!!.isOverdue)
+    }
 }

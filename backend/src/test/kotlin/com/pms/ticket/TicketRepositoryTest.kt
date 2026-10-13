@@ -376,4 +376,240 @@ class TicketRepositoryTest {
         assertEquals(project.id!!, result[0].projectId)
         assertEquals(20, result[0].progress) // 1/5 * 100 = 20
     }
+
+    // ========================================
+    // countByProjectIdGroupByStatus 테스트
+    // ========================================
+
+    @Test
+    @DisplayName("countByProjectIdGroupByStatus - 상태별 티켓 개수 조회")
+    fun `countByProjectIdGroupByStatus returns count for each status`() {
+        // given
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+
+        // 상태별 티켓 생성
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "BACKLOG-1", status = TicketStatus.BACKLOG))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "BACKLOG-2", status = TicketStatus.BACKLOG))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "TODO-1", status = TicketStatus.TODO))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "TODO-2", status = TicketStatus.TODO))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "IN_PROGRESS-1", status = TicketStatus.IN_PROGRESS))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "DONE-1", status = TicketStatus.DONE))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "DONE-2", status = TicketStatus.DONE))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "DONE-3", status = TicketStatus.DONE))
+
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.countByProjectIdGroupByStatus(project.id!!)
+            .associate { it.status to it.count }
+
+        // then
+        assertEquals(2L, result[TicketStatus.BACKLOG])
+        assertEquals(2L, result[TicketStatus.TODO])
+        assertEquals(1L, result[TicketStatus.IN_PROGRESS])
+        assertNull(result[TicketStatus.REVIEW]) // 0개인 상태는 결과에 없음
+        assertEquals(3L, result[TicketStatus.DONE])
+    }
+
+    @Test
+    @DisplayName("countByProjectIdGroupByStatus - 티켓 없으면 빈 리스트")
+    fun `countByProjectIdGroupByStatus returns empty list when no tickets`() {
+        // given
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.countByProjectIdGroupByStatus(project.id!!)
+
+        // then
+        assertTrue(result.isEmpty())
+    }
+
+    // ========================================
+    // findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc 테스트
+    // ========================================
+
+    @Test
+    @DisplayName("findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc - DONE 제외 최근 5개 조회")
+    fun `findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc returns recent active tickets`() {
+        // given
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+
+        // 티켓 생성 (updatedAt은 생성 순서대로 자동 설정됨)
+        val ticket1 = ticketRepository.save(Ticket(projectId = project.id!!, title = "티켓1", status = TicketStatus.TODO))
+        Thread.sleep(10) // updatedAt 차이를 두기 위한 대기
+        val ticket2 = ticketRepository.save(Ticket(projectId = project.id!!, title = "티켓2", status = TicketStatus.BACKLOG))
+        Thread.sleep(10)
+        val ticket3 = ticketRepository.save(Ticket(projectId = project.id!!, title = "티켓3", status = TicketStatus.DONE))
+        Thread.sleep(10)
+        val ticket4 = ticketRepository.save(Ticket(projectId = project.id!!, title = "티켓4", status = TicketStatus.IN_PROGRESS))
+        Thread.sleep(10)
+        val ticket5 = ticketRepository.save(Ticket(projectId = project.id!!, title = "티켓5", status = TicketStatus.TODO))
+        Thread.sleep(10)
+        val ticket6 = ticketRepository.save(Ticket(projectId = project.id!!, title = "티켓6", status = TicketStatus.DONE))
+        Thread.sleep(10)
+        val ticket7 = ticketRepository.save(Ticket(projectId = project.id!!, title = "티켓7", status = TicketStatus.REVIEW))
+
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(
+            project.id!!,
+            TicketStatus.DONE
+        )
+
+        // then
+        assertEquals(5, result.size)
+
+        // updatedAt 내림차순으로 정렬되어야 함 (최근 것부터)
+        assertEquals("티켓7", result[0].title) // 가장 최근
+        assertEquals("티켓5", result[1].title)
+        assertEquals("티켓4", result[2].title)
+        assertEquals("티켓2", result[3].title)
+        assertEquals("티켓1", result[4].title)
+
+        // DONE 상태는 제외되어야 함
+        result.forEach { ticket ->
+            assertNotEquals(TicketStatus.DONE, ticket.status)
+        }
+    }
+
+    @Test
+    @DisplayName("findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc - 5개 미만일 때")
+    fun `findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc returns less than 5 when few tickets`() {
+        // given
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "티켓1", status = TicketStatus.TODO))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "티켓2", status = TicketStatus.BACKLOG))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "티켓3", status = TicketStatus.DONE)) // 제외됨
+
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(
+            project.id!!,
+            TicketStatus.DONE
+        )
+
+        // then
+        assertEquals(2, result.size)
+    }
+
+    // ========================================
+    // countTicketsByMilestones 테스트
+    // ========================================
+
+    @Test
+    @DisplayName("countTicketsByMilestones - 마일스톤별 티켓 개수 조회")
+    fun `countTicketsByMilestones returns count for each milestone`() {
+        // given
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+
+        val milestone1Id = 1L
+        val milestone2Id = 2L
+
+        // 마일스톤 1: 총 5개, DONE 2개
+        ticketRepository.save(Ticket(projectId = project.id!!, milestoneId = milestone1Id, title = "M1-1", status = TicketStatus.DONE))
+        ticketRepository.save(Ticket(projectId = project.id!!, milestoneId = milestone1Id, title = "M1-2", status = TicketStatus.DONE))
+        ticketRepository.save(Ticket(projectId = project.id!!, milestoneId = milestone1Id, title = "M1-3", status = TicketStatus.TODO))
+        ticketRepository.save(Ticket(projectId = project.id!!, milestoneId = milestone1Id, title = "M1-4", status = TicketStatus.IN_PROGRESS))
+        ticketRepository.save(Ticket(projectId = project.id!!, milestoneId = milestone1Id, title = "M1-5", status = TicketStatus.BACKLOG))
+
+        // 마일스톤 2: 총 3개, DONE 3개
+        ticketRepository.save(Ticket(projectId = project.id!!, milestoneId = milestone2Id, title = "M2-1", status = TicketStatus.DONE))
+        ticketRepository.save(Ticket(projectId = project.id!!, milestoneId = milestone2Id, title = "M2-2", status = TicketStatus.DONE))
+        ticketRepository.save(Ticket(projectId = project.id!!, milestoneId = milestone2Id, title = "M2-3", status = TicketStatus.DONE))
+
+        // 마일스톤 없는 티켓 (제외되어야 함)
+        ticketRepository.save(Ticket(projectId = project.id!!, milestoneId = null, title = "NO-M", status = TicketStatus.TODO))
+
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.countTicketsByMilestones(project.id!!)
+            .associate { it.milestoneId to (it.totalCount to it.doneCount) }
+
+        // then
+        assertEquals(2, result.size)
+
+        // 마일스톤 1: 5개 중 2개 완료
+        assertEquals(5L, result[milestone1Id]?.first)
+        assertEquals(2L, result[milestone1Id]?.second)
+
+        // 마일스톤 2: 3개 중 3개 완료
+        assertEquals(3L, result[milestone2Id]?.first)
+        assertEquals(3L, result[milestone2Id]?.second)
+    }
+
+    @Test
+    @DisplayName("countTicketsByMilestones - 마일스톤 없으면 빈 리스트")
+    fun `countTicketsByMilestones returns empty list when no milestones`() {
+        // given
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+
+        // 마일스톤 없는 티켓만 생성
+        ticketRepository.save(Ticket(projectId = project.id!!, milestoneId = null, title = "NO-M", status = TicketStatus.TODO))
+
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.countTicketsByMilestones(project.id!!)
+
+        // then
+        assertTrue(result.isEmpty())
+    }
+
+    // ========================================
+    // countByProjectIdAndStatusNot 테스트
+    // ========================================
+
+    @Test
+    @DisplayName("countByProjectIdAndStatusNot - DONE 제외한 티켓 개수 조회")
+    fun `countByProjectIdAndStatusNot excludes done tickets`() {
+        // given
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "TODO-1", status = TicketStatus.TODO))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "BACKLOG-1", status = TicketStatus.BACKLOG))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "IN_PROGRESS-1", status = TicketStatus.IN_PROGRESS))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "REVIEW-1", status = TicketStatus.REVIEW))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "DONE-1", status = TicketStatus.DONE))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "DONE-2", status = TicketStatus.DONE))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "DONE-3", status = TicketStatus.DONE))
+
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.countByProjectIdAndStatusNot(project.id!!, TicketStatus.DONE)
+
+        // then
+        assertEquals(4L, result) // TODO, BACKLOG, IN_PROGRESS, REVIEW = 4개
+    }
+
+    @Test
+    @DisplayName("countByProjectIdAndStatusNot - 모두 DONE이면 0 반환")
+    fun `countByProjectIdAndStatusNot returns 0 when all tickets are done`() {
+        // given
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "DONE-1", status = TicketStatus.DONE))
+        ticketRepository.save(Ticket(projectId = project.id!!, title = "DONE-2", status = TicketStatus.DONE))
+
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.countByProjectIdAndStatusNot(project.id!!, TicketStatus.DONE)
+
+        // then
+        assertEquals(0L, result)
+    }
 }
