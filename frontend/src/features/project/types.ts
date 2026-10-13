@@ -1,6 +1,6 @@
 import type { ProjectStatus } from '@/features/project/constants/projectStatus.ts';
 import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
-import type { TicketPriority } from '@/features/ticket/constants/ticketPriority.ts';
+import type { MilestoneDetail } from '@/features/milestone/types.ts';
 
 // 목록 조회용
 export interface ProjectListItem {
@@ -30,16 +30,30 @@ export interface Project {
 
 // 상세 조회 / 수정 후 응답
 export interface ProjectDetail extends Project {
+  // 프로젝트 통계 정보
   progress: number;
-  milestoneCount: number;
-  ticketCount: number;
-  completedTicketCount: number;
+  totalTickets: number; // 전체 티켓 수
+  doneTickets: number; // 완료된 티켓 수
+  totalMilestones: number; // 전체 마일스톤 수
+  daysUntilDue: number | null; // 남은 일수 (null이면 마감일 없음)
+
+  // 마일스톤 목록
+  milestones: MilestoneDetail[];
+
+  // 티켓 정보
+  ticketSummary: TicketSummary;
+  recentTickets: TicketInDetail[];
 }
 
-// 티켓 요약 (별도 API 요청)
-export interface ProjectTicketSummary {
+// 프로젝트 상세에서 표기용
+export interface TicketSummary {
+  statusCounts: Record<TicketStatus, number>; // 상태별 티켓 개수
+  totalNonDoneTickets: number; // DONE 제외한 티켓 총 개수 (더보기 표시용)
+}
+
+// 프로젝트 상세
+export interface TicketInDetail {
   id: string;
   title: string;
   status: TicketStatus;
-  priority: TicketPriority;
 }

@@ -21,9 +21,11 @@ export default function ProjectProgressBar({
       value={progress}
       indicatorClassName={cn(getProgressColor(progress), className)}
     >
-      <ProgressLabel className="text-muted-foreground text-sm">
-        {label}
-      </ProgressLabel>
+      {label && (
+        <ProgressLabel className="text-muted-foreground text-sm">
+          {label}
+        </ProgressLabel>
+      )}
       <ProgressValue />
     </Progress>
   );
