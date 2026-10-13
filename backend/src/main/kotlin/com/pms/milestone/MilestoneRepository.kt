@@ -21,4 +21,6 @@ interface MilestoneRepository : JpaRepository<Milestone, Long> {
     """
     )
     fun countByProjectIdIn(projectIds: List<Long>): List<ProjectMilestoneCount>
+
+    fun findByProjectId(projectId: Long): List<Milestone>
 }

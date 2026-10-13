@@ -2,6 +2,7 @@ package com.pms.project
 
 import com.pms.common.dto.ApiResponse
 import com.pms.project.dto.CreateProjectRequest
+import com.pms.project.dto.ProjectDetailResponse
 import com.pms.project.dto.ProjectListResponse
 import com.pms.project.dto.ProjectResponse
 import com.pms.project.dto.UpdateProjectRequest
@@ -39,7 +40,7 @@ class ProjectController(
     }
 
     @GetMapping("/{id}")
-    fun getProject(@PathVariable id: Long): ResponseEntity<ApiResponse<ProjectResponse>> {
+    fun getProject(@PathVariable id: Long): ResponseEntity<ApiResponse<ProjectDetailResponse>> {
         val project = projectService.getProjectById(id)
         return ResponseEntity.ok(ApiResponse.success(project))
     }

@@ -2,12 +2,15 @@ package com.pms.project
 
 import com.pms.common.exception.EntityNotFoundException
 import com.pms.milestone.MilestoneRepository
+import com.pms.milestone.MilestoneStatus
 import com.pms.project.dto.*
-import com.pms.ticket.TicketPriority
 import com.pms.ticket.TicketRepository
+import com.pms.ticket.TicketStatus
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 @Service
 @Transactional(readOnly = true)
@@ -61,11 +64,107 @@ class ProjectService(
         }
     }
 
-    fun getProjectById(id: Long): ProjectResponse {
+    /**
+     * 프로젝트 상세 조회
+     *
+     * 프로젝트 기본 정보, 통계, 마일스톤 목록, 티켓 요약 정보를 포함한 상세 정보 반환
+     *
+     * @param id 조회할 프로젝트 ID
+     * @return 프로젝트 상세 정보
+     * @throws EntityNotFoundException 프로젝트를 찾을 수 없는 경우
+     *
+     * 성능:
+     * - 쿼리 수: 6개 (고정)
+     * - N+1 문제 없음
+     * - 마일스톤별 티켓 개수는 일괄 조회
+     */
+    fun getProjectById(id: Long): ProjectDetailResponse {
+        // 1. 프로젝트 조회
         val project = repository.findByIdOrNull(id)
             ?: throw EntityNotFoundException(customMessage = "프로젝트를 찾을 수 없습니다. id=$id")
 
-        return project.toResponse()
+        // 2. 마일스톤 조회 (프로젝트에 속한 모든 마일스톤)
+        val milestones = milestoneRepository.findByProjectId(id)
+
+        // 3. 티켓 통계 조회
+        val statusCounts = ticketRepository.countByProjectIdGroupByStatus(id)
+            .associate { it.status to it.count.toInt() }
+
+        val totalTickets = statusCounts.values.sum()
+        val doneTickets = statusCounts[TicketStatus.DONE] ?: 0
+        val progress = if (totalTickets > 0) (doneTickets * 100) / totalTickets else 0
+
+        // 4. 마일스톤별 티켓 개수 조회
+        val milestoneTicketCounts = ticketRepository.countTicketsByMilestones(id)
+            .associate { it.milestoneId to (it.totalCount.toInt() to it.doneCount.toInt()) }
+
+        // 5. 최근 티켓 5개 조회 (DONE 제외, 수정일 기준)
+        val recentTickets = ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(id, TicketStatus.DONE)
+
+        // 6. DONE 제외한 티켓 총 개수 (더보기 표시용)
+        val totalNonDoneTickets = ticketRepository
+            .countByProjectIdAndStatusNot(id, TicketStatus.DONE)
+            .toInt()
+
+        // 7. 남은 일수 계산 (현재일 포함)
+        val daysUntilDue = project.dueDate?.let {
+            ChronoUnit.DAYS.between(LocalDate.now(), it).toInt() + 1
+        }
+
+        // 8. DTO 변환
+        return ProjectDetailResponse(
+            id = project.id!!,
+            name = project.name,
+            description = project.description,
+            status = project.status,
+            startDate = project.startDate,
+            dueDate = project.dueDate,
+            repoUrl = project.repoUrl,
+            repoOwner = project.repoOwner,
+            repoName = project.repoName,
+            statistics = ProjectStatistics(
+                progress = progress,
+                totalTickets = totalTickets,
+                doneTickets = doneTickets,
+                totalMilestones = milestones.size,
+                daysUntilDue = daysUntilDue
+            ),
+            milestones = milestones.map { milestone ->
+                val (total, done) = milestoneTicketCounts[milestone.id] ?: (0 to 0)
+                MilestoneInDetail(
+                    id = requireNotNull(milestone.id) {
+                        "마일스톤 존재 확인이 필요합니다"
+                    },
+                    title = milestone.title,
+                    status = milestone.status,
+                    startDate = milestone.startDate,
+                    dueDate = milestone.dueDate,
+                    isOverdue = milestone.dueDate?.isBefore(LocalDate.now()) ?: false,
+                    totalTickets = total,
+                    doneTickets = done
+                )
+            }.sortedWith(
+                // 정렬: IN_PROGRESS (마감일순) > PLANNED (마감일순) > DONE
+                compareBy<MilestoneInDetail> {
+                    when (it.status) {
+                        MilestoneStatus.IN_PROGRESS -> 0
+                        MilestoneStatus.PLANNED -> 2
+                        MilestoneStatus.DONE -> 3
+                    }
+                }.thenBy { it.dueDate ?: LocalDate.MAX }  // null은 마지막
+            ),
+            ticketSummary = TicketSummary(
+                statusCounts = statusCounts,      // 모든 상태 포함
+                totalNonDoneTickets = totalNonDoneTickets
+            ),
+            recentTickets = recentTickets.map { ticket ->
+                TicketInDetail(
+                    id = ticket.id!!,
+                    title = ticket.title,
+                    status = ticket.status
+                )
+            }
+        )
     }
 
     /**
