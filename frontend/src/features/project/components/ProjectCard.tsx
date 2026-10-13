@@ -1,14 +1,14 @@
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
-import { type Project } from '@/features/project/types.ts';
+import { type ProjectListItem } from '@/features/project/types.ts';
 import { Calendar, CheckCircle, ListTodo } from 'lucide-react';
 import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
 import ProjectProgressBar from '@/features/project/components/ProjectProgressBar.tsx';
 import CustomBadge from '@/components/CustomBadge.tsx';
 
 interface ProjectCardProps {
-  project: Project;
+  project: ProjectListItem;
   onClick?: () => void;
 }
 

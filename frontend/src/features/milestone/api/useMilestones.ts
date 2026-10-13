@@ -13,9 +13,9 @@ export const useMilestones = (projectId: string) => {
 
       // 임시 mock 반환
       const mockData: Milestone[] = [
-        { name: 'Milestone 1', id: 'milestone-1', projectId: projectId },
-        { name: 'Milestone 2', id: 'milestone-2', projectId: projectId },
-        { name: 'Milestone 3', id: 'milestone-3', projectId: projectId },
+        { name: 'Milestone 1', id: 'milestones-1', projectId: projectId },
+        { name: 'Milestone 2', id: 'milestones-2', projectId: projectId },
+        { name: 'Milestone 3', id: 'milestones-3', projectId: projectId },
       ];
       return mockData;
     },

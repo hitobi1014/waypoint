@@ -7,14 +7,14 @@ import {
   TableRow,
 } from '@/components/ui/table.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
-import type { Project } from '@/features/project/types.ts';
+import type { Project, ProjectListItem } from '@/features/project/types.ts';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils.ts';
 import { getProgressColor } from '@/features/project/utils/progressUtils.ts';
 
 interface ProjectTableProps {
-  projects: Project[];
-  onProjectClick?: (project: Project) => void;
+  projects: ProjectListItem[];
+  onProjectClick?: (project: ProjectListItem) => void;
 }
 
 const statusConfig: Record<
