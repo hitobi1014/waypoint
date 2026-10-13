@@ -2,58 +2,122 @@ import type { ProjectStatus } from '@/features/project/constants/projectStatus.t
 import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 import type { MilestoneDetail } from '@/features/milestone/types.ts';
 
-// 목록 조회용
+/**
+ * 프로젝트 목록 조회용 타입
+ * - 프로젝트 목록 페이지에서 사용
+ * - 간략한 정보만 포함
+ */
 export interface ProjectListItem {
+  /** 프로젝트 ID */
   id: string;
+  /** 프로젝트 이름 */
   name: string;
+  /** 프로젝트 상태 (ACTIVE, ON_HOLD, COMPLETED, ARCHIVED, PLANNING) */
   status: ProjectStatus;
+  /** 최종 수정 일시 (ISO 8601 형식) */
   updatedAt: string;
+  /** 진행률 (0~100) */
   progress: number;
+  /** 마일스톤 개수 */
   milestoneCount: number;
+  /** 티켓 개수 */
   ticketCount: number;
 }
 
-// 생성 / 수정 시 기본 응답
+/**
+ * 프로젝트 기본 정보 타입
+ * - 프로젝트 생성/수정 후 응답
+ * - 백엔드 Project 엔티티와 대응
+ */
 export interface Project {
+  /** 프로젝트 ID */
   id: string;
+  /** 프로젝트 이름 */
   name: string;
+  /** 프로젝트 상태 */
   status: ProjectStatus;
+  /** 시작일 (ISO 8601 형식, 없으면 null) */
   startDate: string | null;
+  /** 마감일 (ISO 8601 형식, 없으면 null) */
   dueDate: string | null;
+  /** 프로젝트 설명 */
   description: string | null;
+  /** GitHub 저장소 URL */
   repoUrl: string | null;
+  /** GitHub 저장소 소유자 */
   repoOwner: string | null;
+  /** GitHub 저장소 이름 */
   repoName: string | null;
+  /** 생성 일시 (ISO 8601 형식) */
   createdAt: string;
+  /** 최종 수정 일시 (ISO 8601 형식) */
   updatedAt: string;
 }
 
-// 상세 조회 / 수정 후 응답
+/**
+ * 프로젝트 상세 정보 타입
+ * - 프로젝트 상세 페이지에서 사용
+ * - 기본 프로젝트 정보 + 통계 + 마일스톤 + 티켓 정보 포함
+ */
 export interface ProjectDetail extends Project {
   // 프로젝트 통계 정보
+  /** 진행률 (0~100) */
   progress: number;
-  totalTickets: number; // 전체 티켓 수
-  doneTickets: number; // 완료된 티켓 수
-  totalMilestones: number; // 전체 마일스톤 수
-  daysUntilDue: number | null; // 남은 일수 (null이면 마감일 없음)
+  /** 전체 티켓 수 */
+  totalTickets: number;
+  /** 완료된 티켓 수 (DONE 상태) */
+  doneTickets: number;
+  /** 전체 마일스톤 수 */
+  totalMilestones: number;
+  /** 마감일까지 남은 일수 (양수: 남은 일수, 음수: 지난 일수, null: 마감일 없음) */
+  daysUntilDue: number | null;
 
   // 마일스톤 목록
+  /** 프로젝트에 속한 마일스톤 목록 */
   milestones: MilestoneDetail[];
 
   // 티켓 정보
+  /** 티켓 상태별 통계 정보 */
   ticketSummary: TicketSummary;
+  /** 최근 티켓 목록 (최대 5개) */
   recentTickets: TicketInDetail[];
 }
 
-// 프로젝트 상세에서 표기용
+/**
+ * 티켓 상태별 통계 정보
+ * - 프로젝트 상세 페이지에서 티켓 현황 표시용
+ */
 export interface TicketSummary {
-  statusCounts: Record<TicketStatus, number>; // 상태별 티켓 개수
-  totalNonDoneTickets: number; // DONE 제외한 티켓 총 개수 (더보기 표시용)
+  /** 상태별 티켓 개수 (BACKLOG, TODO, IN_PROGRESS, REVIEW, DONE) */
+  statusCounts: Record<TicketStatus, number>;
+  /** DONE 제외한 티켓 총 개수 (더보기 링크 표시 여부 판단용) */
+  totalNonDoneTickets: number;
 }
 
-// 프로젝트 상세
+/**
+ * 프로젝트 상세 페이지의 최근 티켓 정보
+ * - 간략한 티켓 정보만 포함
+ */
 export interface TicketInDetail {
+  /** 티켓 ID */
   id: string;
+  /** 티켓 제목 */
   title: string;
+  /** 티켓 상태 */
   status: TicketStatus;
+}
+
+/**
+ * 통계 카드 컴포넌트 Props
+ * - 프로젝트 상세 페이지 상단 통계 카드에서 사용
+ */
+export interface StatCardProps {
+  /** 통계 항목 레이블 (예: "진행률", "티켓", "마일스톤") */
+  label: string;
+  /** 표시할 값 */
+  value: string;
+  /** 값 뒤에 표시할 단위 (예: "개", "%") */
+  suffix?: string;
+  /** 값에 적용할 추가 Tailwind 클래스 (예: text-destructive) */
+  valueClassName?: string;
 }

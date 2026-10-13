@@ -1,7 +1,7 @@
 import type { MilestoneDetail } from '@/features/milestone/types.ts';
 import { cn } from '@/lib/utils.ts';
 import { MILESTONE_STATUS_CONFIG } from '@/features/milestone/constants/milestoneStatus.ts';
-import { formatDisplayDate, isPastDate } from '@/utils/dateUtils.ts';
+import { formatDisplayDate, isBeforeToday } from '@/utils/dateUtils.ts';
 import { CircleAlert } from 'lucide-react';
 
 interface MilestoneItemProps {
@@ -9,12 +9,11 @@ interface MilestoneItemProps {
 }
 
 export default function MilestoneItem({ milestone }: MilestoneItemProps) {
-  // const statusConfig = TICKET_STATUS_CONFIG[column.status];
   const milestoneStatusConfig = MILESTONE_STATUS_CONFIG[milestone.status];
 
   const startDate = formatDisplayDate(milestone.startDate);
   const dueDate = formatDisplayDate(milestone.dueDate);
-  const dueDateIsPast = isPastDate(dueDate);
+  const dueDateIsPast = isBeforeToday(dueDate);
 
   const displayDate = () => {
     if (dueDateIsPast)

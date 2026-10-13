@@ -16,6 +16,7 @@ export function useProjects() {
 
 /**
  * D-day 계산 (마감일까지 남은 일수)
+ * TODO mock 데이터 삭제시 함께 삭제 예정 -> 서버에서 계산해서 내려줌
  */
 function calculateDaysUntilDue(dueDate: string): number {
   const today = new Date();

@@ -29,7 +29,7 @@ export const formatDisplayDateTime = (value: DateInput, fallback: '-') =>
  * - 오늘 → false (안 지남)
  * - 미래 / 값 없음 / 잘못된 형식 → false
  */
-export const isPastDate = (
+export const isBeforeToday = (
   value: string | null | undefined,
   pattern = 'yyyy/MM/dd',
 ): boolean => {
@@ -39,4 +39,20 @@ export const isPastDate = (
   if (!isValid(date)) return false;
 
   return isBefore(date, startOfDay(new Date()));
+};
+
+/**
+ * 남은 일수를 D-Day 형식의 문자열로 포맷팅한다.
+ * @param diff - 남은 일수 (양수: 남은 일수, 음수: 지난 일수, 0: 당일, null: 정보 없음)
+ * @returns D-Day 형식 문자열
+ * @example
+ * formatDDay(7)    // 'D-7'
+ * formatDDay(0)    // 'D-Day'
+ * formatDDay(-3)   // '3일 지남'
+ * formatDDay(null) // '-'
+ */
+export const formatDDay = (diff: number | null): string => {
+  if (diff === null || diff === undefined) return '-';
+  if (diff === 0) return 'D-Day';
+  return diff > 0 ? `D-${diff}` : `${Math.abs(diff)}일 지남`;
 };
