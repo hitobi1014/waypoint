@@ -15,6 +15,12 @@ export default function MilestoneItem({ milestone }: MilestoneItemProps) {
   const dueDate = formatDisplayDate(milestone.dueDate);
   const dueDateIsPast = isBeforeToday(dueDate);
 
+  // 진행률 계산
+  const progress =
+    milestone.totalTickets > 0
+      ? (milestone.doneTickets / milestone.totalTickets) * 100
+      : 0;
+
   const displayDate = () => {
     if (dueDateIsPast)
       return (
@@ -61,10 +67,24 @@ export default function MilestoneItem({ milestone }: MilestoneItemProps) {
           {MILESTONE_STATUS_CONFIG[milestone.status].label}
         </p>
       </div>
-      {/*date, tickets*/}
-      <div className="flex items-center justify-between gap-x-2 text-xs">
-        {displayDate()}
-        <p className="text-muted-foreground">
+
+      {/*date*/}
+      <div className="text-xs">{displayDate()}</div>
+
+      {/*progress bar + tickets*/}
+      <div className="flex items-center gap-x-2">
+        {/* 프로그레스 바 */}
+        <div className="flex-1 overflow-hidden rounded-full bg-slate-200">
+          <div
+            className={cn(
+              'h-2 transition-all',
+              dueDateIsPast ? 'bg-red-500' : 'bg-blue-500',
+            )}
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        {/* 티켓 개수 */}
+        <p className="text-muted-foreground text-xs">
           {milestone.doneTickets}/{milestone.totalTickets}
         </p>
       </div>
