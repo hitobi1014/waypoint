@@ -3,6 +3,7 @@ package com.pms.project.dto
 import com.pms.milestone.MilestoneStatus
 import com.pms.project.ProjectStatus
 import com.pms.ticket.TicketStatus
+import java.time.Instant
 import java.time.LocalDate
 
 data class ProjectDetailResponse(
@@ -16,6 +17,8 @@ data class ProjectDetailResponse(
     val repoUrl: String?,
     val repoOwner: String?,
     val repoName: String?,
+    val createdAt: Instant,
+    val updatedAt: Instant,
 
     // 통계 정보
     val statistics: ProjectStatistics,

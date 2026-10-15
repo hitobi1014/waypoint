@@ -122,6 +122,8 @@ class ProjectService(
             repoUrl = project.repoUrl,
             repoOwner = project.repoOwner,
             repoName = project.repoName,
+            createdAt = project.createdAt,
+            updatedAt = project.updatedAt,
             statistics = ProjectStatistics(
                 progress = progress,
                 totalTickets = totalTickets,
