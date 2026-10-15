@@ -8,7 +8,7 @@ interface MilestoneItemProps {
   milestone: MilestoneDetail;
 }
 
-export default function MilestoneItem({ milestone }: MilestoneItemProps) {
+export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
   const milestoneStatusConfig = MILESTONE_STATUS_CONFIG[milestone.status];
 
   const startDate = formatDisplayDate(milestone.startDate);
@@ -90,4 +90,4 @@ export default function MilestoneItem({ milestone }: MilestoneItemProps) {
       </div>
     </div>
   );
-}
+};
