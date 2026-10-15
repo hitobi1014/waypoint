@@ -22,8 +22,8 @@ export const MilestoneIdField = ({
   const { data: milestones = [], isLoading } = useMilestones(projectId);
 
   // 선택된 마일스톤 찾기
-  const selectedMilestone = milestones.find((m) => m.id === value);
-  const displayValue = selectedMilestone?.name;
+  const selectedMilestone = milestones.find((m) => String(m.id) === value);
+  const displayValue = selectedMilestone?.title;
 
   return (
     <Select value={value} onValueChange={onValueChange} disabled={isLoading}>
@@ -43,8 +43,8 @@ export const MilestoneIdField = ({
       <SelectContent>
         <SelectGroup>
           {milestones.map((milestone) => (
-            <SelectItem key={milestone.id} value={milestone.id}>
-              {milestone.name}
+            <SelectItem key={milestone.id} value={String(milestone.id)}>
+              {milestone.title}
             </SelectItem>
           ))}
         </SelectGroup>

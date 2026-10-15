@@ -1,11 +1,4 @@
-import {
-  format,
-  isBefore,
-  isValid,
-  parse,
-  parseISO,
-  startOfDay,
-} from 'date-fns';
+import { format, isBefore, isValid, parseISO, startOfDay } from 'date-fns';
 
 type DateInput = string | Date | null | undefined;
 
@@ -24,21 +17,12 @@ export const formatDisplayDateTime = (value: DateInput, fallback: '-') =>
   formatDisplayDate(value, 'yyyy/MM/dd HH:mm', fallback);
 
 /**
- * yyyy/MM/dd 형식의 날짜가 오늘보다 이전인지 판별한다.
- * - 어제 이전 → true (지남)
- * - 오늘 → false (안 지남)
- * - 미래 / 값 없음 / 잘못된 형식 → false
+ * ISO 날짜(yyyy-MM-dd)가 오늘보다 이전인지 판별한다. (오늘 / 미래 / 값 없음 → false)
  */
-export const isBeforeToday = (
-  value: string | null | undefined,
-  pattern = 'yyyy/MM/dd',
-): boolean => {
+export const isPastDate = (value: string | null | undefined): boolean => {
   if (!value) return false;
-
-  const date = parse(value, pattern, new Date()); // 해당 날짜의 00:00 (로컬)
-  if (!isValid(date)) return false;
-
-  return isBefore(date, startOfDay(new Date()));
+  const date = parseISO(value);
+  return isValid(date) && isBefore(date, startOfDay(new Date()));
 };
 
 /**

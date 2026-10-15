@@ -1,11 +1,12 @@
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { Pencil } from 'lucide-react';
 import { useProject } from '@/features/project/api/useProjects.ts';
+import { Button } from '@/components/ui/button';
+import { ProjectModal } from '@/features/project/components/modal/ProjectModal.tsx';
 import CustomBadge from '@/components/CustomBadge.tsx';
 import { cn } from '@/lib/utils.ts';
 import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
-import { Button } from '@/components/ui/button';
-import { ProjectModal } from '@/features/project/components/modal/ProjectModal.tsx';
+import { ProjectHeader } from '@/features/project/components/detail/ProjectHeader.tsx';
 import ProjectStats from '@/features/project/components/detail/ProjectStats.tsx';
 import { ProjectInfoCard } from '@/features/project/components/detail/ProjectInfoCard.tsx';
 import { ProjectMilestones } from '@/features/project/components/detail/ProjectMilestones.tsx';
@@ -14,10 +15,9 @@ import type { StatCardProps } from '@/features/project/types.ts';
 import { formatDDay } from '@/utils/dateUtils.ts';
 import { GithubInfoCard } from '@/features/project/components/detail/GithubInfoCard.tsx';
 
-export function ProjectDetail() {
-  const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
-  const { data: project, isLoading, isError } = useProject(id);
+const ProjectDetail = () => {
+  const { projectId } = useParams<{ projectId: string }>();
+  const { data: project, isLoading, isError } = useProject(projectId);
 
   if (isLoading) {
     return (
@@ -62,54 +62,29 @@ export function ProjectDetail() {
 
   return (
     <div className="p-8">
-      <header>
-        <button
-          onClick={() => navigate('/projects')}
-          className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Projects
-        </button>
-        {/*프로젝트 제목*/}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h1 className="text-foreground text-3xl font-bold">
-              {project.name}
-            </h1>
-            <CustomBadge
-              label={PROJECT_STATUS_CONFIG[project.status].label}
-              className={cn(
-                PROJECT_STATUS_CONFIG[project.status].badgeClassName,
-              )}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <ProjectModal
-              mode="edit"
-              initialData={project}
-              trigger={
-                <Button variant="outline">
-                  <Pencil />
-                  수정
-                </Button>
-              }
-            />
-            {/*TODO 수정예정*/}
-            {/*<DeleteProjectDialog*/}
-            {/*  projectId={project.id}*/}
-            {/*  projectName={project.name}*/}
-            {/*  ticketCount={project.ticketCount}*/}
-            {/*  milestoneCount={project.milestoneCount}*/}
-            {/*  trigger={*/}
-            {/*    <Button variant="destructive">*/}
-            {/*      <Trash />*/}
-            {/*      삭제*/}
-            {/*    </Button>*/}
-            {/*  }*/}
-            {/*/>*/}
-          </div>
-        </div>
-      </header>
+      <ProjectHeader
+        backLabel="Projects"
+        backTo="/projects"
+        title={project.name}
+        titleAddon={
+          <CustomBadge
+            label={PROJECT_STATUS_CONFIG[project.status].label}
+            className={cn(PROJECT_STATUS_CONFIG[project.status].badgeClassName)}
+          />
+        }
+        actions={
+          <ProjectModal
+            mode="edit"
+            initialData={project}
+            trigger={
+              <Button variant="outline">
+                <Pencil />
+                수정
+              </Button>
+            }
+          />
+        }
+      />
       <main>
         {/* Top: 프로젝트 통계 요약 정보 */}
         <ProjectStats stats={stats} />
@@ -150,4 +125,6 @@ export function ProjectDetail() {
       </main>
     </div>
   );
-}
+};
+
+export default ProjectDetail;
