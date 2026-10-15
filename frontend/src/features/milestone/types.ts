@@ -1,9 +1,16 @@
 import type { MilestoneStatus } from '@/features/milestone/constants/milestoneStatus.ts';
 
 export interface Milestone {
-  id: string;
-  name: string;
-  projectId: string;
+  id: number;
+  projectId: number;
+  title: string;
+  description: string | null;
+  status: MilestoneStatus;
+  startDate: string | null; // 'yyyy-MM-dd'
+  dueDate: string | null; // 'yyyy-MM-dd'
+  ticketCount: number;
+  completedTicketCount: number;
+  updatedAt: string; // ISO datetime
 }
 
 export interface MilestoneDetail {

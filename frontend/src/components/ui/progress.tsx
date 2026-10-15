@@ -2,9 +2,10 @@ import { Progress as ProgressPrimitive } from '@base-ui/react/progress';
 
 import { cn } from '@/lib/utils';
 
-// Custom extension: 진행률에 따른 색상 변경을 위해 indicatorClassName prop 추가
+// Custom extension: 진행률에 따른 색상 변경을 위해 indicatorClassName, trackClassName prop 추가
 interface ProgressProps extends ProgressPrimitive.Root.Props {
   indicatorClassName?: string;
+  trackClassName?: string;
 }
 
 function Progress({
@@ -12,6 +13,7 @@ function Progress({
   children,
   value,
   indicatorClassName,
+  trackClassName,
   ...props
 }: ProgressProps) {
   return (
@@ -22,7 +24,7 @@ function Progress({
       {...props}
     >
       {children}
-      <ProgressTrack>
+      <ProgressTrack className={trackClassName}>
         <ProgressIndicator className={indicatorClassName} />
       </ProgressTrack>
     </ProgressPrimitive.Root>
