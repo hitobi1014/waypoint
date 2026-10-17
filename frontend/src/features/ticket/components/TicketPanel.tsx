@@ -15,7 +15,7 @@ import {
   ticketFormSchema,
   type TicketFormValues,
 } from '@/features/ticket/schemas/ticketSchema.ts';
-import { format } from 'date-fns';
+import { toApiDate } from '@/utils/dateUtils.ts';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FieldGroup } from '@/components/ui/field.tsx';
@@ -69,7 +69,7 @@ export function TicketPanel({
     try {
       const dto = {
         ...data,
-        dueDate: data.dueDate ? format(data.dueDate, 'yyyy-MM-dd') : null,
+        dueDate: toApiDate(data.dueDate),
       };
       if (mode === 'create') {
         // await createTicket(dto);
