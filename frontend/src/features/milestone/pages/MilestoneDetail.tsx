@@ -21,7 +21,7 @@ import {
 } from '@/features/milestone/constants/milestoneSort.ts';
 
 const MilestoneDetail = () => {
-  const { projectId } = useParams<{ projectId: string }>();
+  const projectId = Number(useParams<{ projectId: string }>().projectId);
   const { data: project, isLoading, isError } = useProject(projectId);
   const {
     data: milestones,

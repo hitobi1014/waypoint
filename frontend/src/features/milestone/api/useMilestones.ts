@@ -92,13 +92,13 @@ const getMockMilestones = (projectId: number): Milestone[] => [
   },
 ];
 
-export const useMilestones = (projectId: string | undefined) => {
+export const useMilestones = (projectId: number | undefined) => {
   return useQuery({
     queryKey: ['milestones', projectId],
     queryFn: async (): Promise<Milestone[]> => {
       // TODO 추후 api 연결 후 변경 예정
       // return api.get<Milestone[]>(`/projects/${projectId}/milestones`);
-      return getMockMilestones(Number(projectId));
+      return getMockMilestones(projectId as number);
     },
     enabled: !!projectId,
   });

@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldLabel } from '@/components/ui/field.tsx';
 
 interface DeleteProjectDialogProps {
-  projectId: string;
+  projectId: number;
   projectName: string;
   ticketCount: number;
   milestoneCount: number;

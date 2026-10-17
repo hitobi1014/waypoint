@@ -3,14 +3,14 @@ import type { TicketPriority } from '@/features/ticket/constants/ticketPriority.
 import type { Label } from '@/features/label/types.ts';
 
 export interface Ticket {
-  id: string;
+  id: number;
   title: string;
   description: string | null;
   status: TicketStatus;
   priority: TicketPriority;
-  projectId: string;
+  projectId: number;
   projectName: string; // 칸반보드 카드에 표시용
-  milestoneId: string | null;
+  milestoneId: number | null;
   milestoneName: string | null;
   dueDate: string | null; // ISO date string
   estimatedHours: number | null;
@@ -26,15 +26,15 @@ export interface CreateTicketRequest {
   description?: string | null;
   status: TicketStatus;
   priority: TicketPriority;
-  projectId: string;
-  milestoneId?: string | null;
+  projectId: number;
+  milestoneId?: number | null;
   dueDate?: string | null; // ISO 8601 (yyyy-MM-dd)
   estimatedHours?: number | null;
-  labelIds?: string[]; // Label ID 배열
+  labelIds?: number[]; // Label ID 배열
 }
 
 export interface UpdateTicketRequest extends CreateTicketRequest {
-  id: string;
+  id: number;
 }
 
 // 칸반보드 컬럼 타입

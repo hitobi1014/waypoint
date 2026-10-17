@@ -2,7 +2,7 @@ import type { Project } from '@/features/project/types';
 
 export const mockProjects: Project[] = [
   {
-    id: '1',
+    id: 1,
     name: 'Waypoint PMS',
     status: 'ACTIVE',
     progress: 65,
@@ -11,7 +11,7 @@ export const mockProjects: Project[] = [
     updatedAt: '2026-08-27T14:30:00Z',
   },
   {
-    id: '2',
+    id: 2,
     name: 'E-Commerce Platform',
     status: 'PLANNING',
     progress: 10,
@@ -20,7 +20,7 @@ export const mockProjects: Project[] = [
     updatedAt: '2026-08-26T09:15:00Z',
   },
   {
-    id: '3',
+    id: 3,
     name: 'Mobile App Redesign',
     status: 'ACTIVE',
     progress: 42,
@@ -29,7 +29,7 @@ export const mockProjects: Project[] = [
     updatedAt: '2026-08-28T11:20:00Z',
   },
   {
-    id: '4',
+    id: 4,
     name: 'Internal Dashboard',
     status: 'ON_HOLD',
     progress: 30,
@@ -38,7 +38,7 @@ export const mockProjects: Project[] = [
     updatedAt: '2026-08-20T16:45:00Z',
   },
   {
-    id: '5',
+    id: 5,
     name: 'Marketing Website',
     status: 'COMPLETED',
     progress: 100,
@@ -47,7 +47,7 @@ export const mockProjects: Project[] = [
     updatedAt: '2026-08-15T10:00:00Z',
   },
   {
-    id: '6',
+    id: 6,
     name: 'API Gateway Service',
     status: 'ACTIVE',
     progress: 78,
@@ -56,7 +56,7 @@ export const mockProjects: Project[] = [
     updatedAt: '2026-08-27T18:30:00Z',
   },
   {
-    id: '7',
+    id: 7,
     name: 'Legacy System Migration',
     status: 'ARCHIVED',
     progress: 100,
@@ -65,7 +65,7 @@ export const mockProjects: Project[] = [
     updatedAt: '2026-07-30T14:00:00Z',
   },
   {
-    id: '8',
+    id: 8,
     name: 'Chat Integration',
     status: 'PLANNING',
     progress: 5,

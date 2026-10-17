@@ -4,7 +4,7 @@ import { MilestoneItem } from '@/features/project/components/milestones/Mileston
 import { Link } from 'react-router-dom';
 
 interface ProjectMilestonesProps {
-  id: string;
+  id: number;
   totalMilestones: number;
   milestones: MilestoneDetail[];
 }

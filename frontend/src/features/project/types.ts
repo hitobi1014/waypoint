@@ -9,7 +9,7 @@ import type { MilestoneDetail } from '@/features/milestone/types.ts';
  */
 export interface ProjectListItem {
   /** 프로젝트 ID */
-  id: string;
+  id: number;
   /** 프로젝트 이름 */
   name: string;
   /** 프로젝트 상태 (ACTIVE, ON_HOLD, COMPLETED, ARCHIVED, PLANNING) */
@@ -31,7 +31,7 @@ export interface ProjectListItem {
  */
 export interface Project {
   /** 프로젝트 ID */
-  id: string;
+  id: number;
   /** 프로젝트 이름 */
   name: string;
   /** 프로젝트 상태 */
@@ -100,7 +100,7 @@ export interface TicketSummary {
  */
 export interface TicketInDetail {
   /** 티켓 ID */
-  id: string;
+  id: number;
   /** 티켓 제목 */
   title: string;
   /** 티켓 상태 */

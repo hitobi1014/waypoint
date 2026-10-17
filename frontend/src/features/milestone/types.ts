@@ -14,7 +14,7 @@ export interface Milestone {
 }
 
 export interface MilestoneDetail {
-  id: string;
+  id: number;
   title: string;
   status: MilestoneStatus;
   startDate: string | null;

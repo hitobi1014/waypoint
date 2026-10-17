@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Ticket } from '@/features/ticket/types.ts';
 import { mockTickets } from '@/features/ticket/mocks/tickets.ts';
 
-export function useTickets(projectId?: string) {
+export function useTickets(projectId?: number) {
   return useQuery<Ticket[]>({
     queryKey: ['tickets', projectId],
     queryFn: async () => {

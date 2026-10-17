@@ -11,7 +11,7 @@ export const ticketFormSchema = z.object({
     .max(100, '티켓 제목은 100자 이하여야 합니다'),
 
   // TODO 프로젝트 정보는 ID만 있으면 될까?, 아니면 Project 타입 자체를?
-  projectId: z.string().min(1, '프로젝트를 선택해주세요'),
+  projectId: z.number({ error: '프로젝트를 선택해주세요' }),
 
   status: ticketStatusSchema,
 
@@ -24,7 +24,7 @@ export const ticketFormSchema = z.object({
     .optional()
     .nullable(),
 
-  milestoneId: z.string().nullish(),
+  milestoneId: z.number().nullish(),
 
   dueDate: z
     .date()
@@ -49,7 +49,7 @@ export const ticketFormSchema = z.object({
     .optional()
     .nullable(),
 
-  labelIds: z.array(z.string()),
+  labelIds: z.array(z.number()),
 });
 
 export type TicketFormValues = z.infer<typeof ticketFormSchema>;

@@ -12,25 +12,25 @@ export const useLabels = () => {
       // 임시 mock 데이터 사용
       const mockData: Label[] = [
         {
-          id: 'bug',
+          id: 1,
           name: 'Bug',
           color: '#d73a4a',
           description: "Something isn't working",
         },
         {
-          id: 'feature',
+          id: 2,
           name: 'Feature',
           color: '#0075ca',
           description: 'New feature or request',
         },
         {
-          id: 'documentation',
+          id: 3,
           name: 'Documentation',
           color: '#0075ca',
           description: 'Improvements or additions to documentation',
         },
         {
-          id: 'good-first-issue',
+          id: 4,
           name: 'Good first issue',
           color: '#7057ff',
           description: 'Good for newcomers',

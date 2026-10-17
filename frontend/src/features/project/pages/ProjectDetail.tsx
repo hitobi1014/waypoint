@@ -16,7 +16,7 @@ import { formatDDay } from '@/utils/dateUtils.ts';
 import { GithubInfoCard } from '@/features/project/components/detail/GithubInfoCard.tsx';
 
 const ProjectDetail = () => {
-  const { projectId } = useParams<{ projectId: string }>();
+  const projectId = Number(useParams<{ projectId: string }>().projectId);
   const { data: project, isLoading, isError } = useProject(projectId);
 
   if (isLoading) {

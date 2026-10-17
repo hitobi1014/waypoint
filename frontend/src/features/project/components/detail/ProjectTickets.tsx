@@ -10,7 +10,7 @@ import CustomBadge from '@/components/CustomBadge.tsx';
 import { cn } from '@/lib/utils.ts';
 
 interface ProjectTicketsProps {
-  id: string;
+  id: number;
   totalTickets: number;
   ticketSummary: TicketSummary;
   recentTickets: TicketInDetail[];

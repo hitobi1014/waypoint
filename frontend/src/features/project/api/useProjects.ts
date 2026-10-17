@@ -30,7 +30,7 @@ function calculateDaysUntilDue(dueDate: string): number {
 /**
  * 프로젝트 상세 조회 (서버 응답 + Mock 데이터 합성)
  */
-export function useProject(id: string | undefined) {
+export function useProject(id: number | undefined) {
   return useQuery<ProjectDetail>({
     queryKey: ['projects', id],
     queryFn: async () => {
@@ -40,7 +40,7 @@ export function useProject(id: string | undefined) {
       // 2. Mock 마일스톤 데이터
       const mockMilestones: ProjectDetail['milestones'] = [
         {
-          id: 'milestones-1',
+          id: 1,
           title: 'MVP 기능 개발',
           status: 'IN_PROGRESS',
           startDate: '2026-10-01T00:00:00.000Z',
@@ -50,7 +50,7 @@ export function useProject(id: string | undefined) {
           doneTickets: 5,
         },
         {
-          id: 'milestones-2',
+          id: 2,
           title: 'UI/UX 개선',
           status: 'PLANNED',
           startDate: '2026-11-01T00:00:00.000Z',
@@ -60,7 +60,7 @@ export function useProject(id: string | undefined) {
           doneTickets: 0,
         },
         {
-          id: 'milestones-3',
+          id: 3,
           title: '성능 최적화',
           status: 'DONE',
           startDate: '2026-09-01T00:00:00.000Z',
@@ -73,19 +73,19 @@ export function useProject(id: string | undefined) {
 
       // 3. Mock 최근 티켓 데이터 (최대 5개)
       const mockRecentTickets: ProjectDetail['recentTickets'] = [
-        { id: 'ticket-1', title: '새로고침 시 면넨 내용 유실', status: 'TODO' },
+        { id: 1, title: '새로고침 시 면넨 내용 유실', status: 'TODO' },
         {
-          id: 'ticket-2',
+          id: 2,
           title: '드래그 정렬 버그 수정',
           status: 'IN_PROGRESS',
         },
-        { id: 'ticket-3', title: '티켓 생성에 마크다운 지원 추가', status: 'TODO' },
+        { id: 3, title: '티켓 생성에 마크다운 지원 추가', status: 'TODO' },
         {
-          id: 'ticket-4',
+          id: 4,
           title: '워낙 캘린더 통기가 API 연동',
           status: 'BACKLOG',
         },
-        { id: 'ticket-5', title: '추진 간만 이메일 발송 설정', status: 'BACKLOG' },
+        { id: 5, title: '추진 간만 이메일 발송 설정', status: 'BACKLOG' },
       ];
 
       // 4. Mock 티켓 통계
@@ -152,7 +152,7 @@ export async function createProject(
  * 프로젝트 수정 API
  */
 export async function updateProject(
-  id: string,
+  id: number,
   data: CreateProjectSchema,
 ): Promise<Project> {
   return api.put<Project>(`/projects/${id}`, {
@@ -170,7 +170,7 @@ export async function updateProject(
 /**
  * 프로젝트 삭제 API
  */
-export async function deleteProject(id: string): Promise<void> {
+export async function deleteProject(id: number): Promise<void> {
   return api.delete<void>(`/projects/${id}`);
 }
 
@@ -195,7 +195,7 @@ export function useUpdateProject() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: CreateProjectSchema }) =>
+    mutationFn: ({ id, data }: { id: number; data: CreateProjectSchema }) =>
       updateProject(id, data),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['projects', variables.id] });
