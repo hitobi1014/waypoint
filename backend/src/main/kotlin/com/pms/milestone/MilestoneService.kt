@@ -6,8 +6,6 @@ import com.pms.milestone.dto.MilestoneResponse
 import com.pms.milestone.dto.toCreateResponse
 import com.pms.milestone.dto.toResponse
 import com.pms.project.ProjectRepository
-import com.pms.project.ProjectService
-import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
