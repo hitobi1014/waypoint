@@ -1,10 +1,13 @@
 package com.pms.milestone
 
+import com.pms.common.exception.EntityNotFoundException
 import com.pms.milestone.fixture.MilestoneFixture
+import com.pms.project.ProjectRepository
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
+import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.DisplayName
@@ -21,6 +24,9 @@ class MilestoneServiceTest {
 
     @MockK
     private lateinit var milestoneRepository: MilestoneRepository
+
+    @MockK
+    private lateinit var projectRepository: ProjectRepository
 
     @Test
     @DisplayName("getMilestones - 빈 목록 반환")
@@ -216,5 +222,156 @@ class MilestoneServiceTest {
         assertEquals(MilestoneStatus.DONE, result[2].status)
 
         verify(exactly = 1) { milestoneRepository.findByProjectId(projectId) }
+    }
+
+    // ---------- createMilestone ----------
+
+    /** 프로젝트 존재를 확인하고, save()가 받은 Entity에 id를 부여해 반환하는 stub */
+    private fun stubSave(savedId: Long = 10L) = slot<Milestone>().also { captured ->
+        every { projectRepository.existsById(any()) } returns true
+        every { milestoneRepository.save(capture(captured)) } answers {
+            val m = captured.captured
+            MilestoneFixture.create(
+                id = savedId,
+                projectId = m.projectId,
+                title = m.title,
+                description = m.description,
+                startDate = m.startDate,
+                dueDate = m.dueDate,
+                status = m.status,
+            )
+        }
+    }
+
+    @Test
+    @DisplayName("createMilestone - 모든 필드가 있는 요청이면 저장 후 응답으로 매핑")
+    fun `createMilestone saves and maps all fields`() {
+        // given
+        val request = MilestoneFixture.createRequest(
+            projectId = 2L,
+            title = "MVP 출시",
+            description = "최소 기능 제품 출시",
+            startDate = LocalDate.parse("2024-01-01"),
+            dueDate = LocalDate.parse("2024-06-30"),
+        )
+        val saved = stubSave(savedId = 10L)
+
+        // when
+        val response = milestoneService.createMilestone(request)
+
+        // then - 저장된 Entity
+        assertEquals(2L, saved.captured.projectId)
+        assertEquals("MVP 출시", saved.captured.title)
+        assertEquals("최소 기능 제품 출시", saved.captured.description)
+        assertEquals(LocalDate.of(2024, 1, 1), saved.captured.startDate)
+        assertEquals(LocalDate.of(2024, 6, 30), saved.captured.dueDate)
+
+        // then - 응답
+        assertEquals(10L, response.id)
+        assertEquals(2L, response.projectId)
+        assertEquals("MVP 출시", response.title)
+        assertEquals("최소 기능 제품 출시", response.description)
+        assertEquals(LocalDate.of(2024, 1, 1), response.startDate)
+        assertEquals(LocalDate.of(2024, 6, 30), response.dueDate)
+
+        verify(exactly = 1) { milestoneRepository.save(any()) }
+    }
+
+    @Test
+    @DisplayName("createMilestone - startDate, dueDate 모두 null")
+    fun `createMilestone with null dates`() {
+        // given
+        val request = MilestoneFixture.createRequest(startDate = null, dueDate = null)
+        val saved = stubSave()
+
+        // when
+        val response = milestoneService.createMilestone(request)
+
+        // then
+        assertNull(saved.captured.startDate)
+        assertNull(saved.captured.dueDate)
+        assertNull(response.startDate)
+        assertNull(response.dueDate)
+        verify(exactly = 1) { milestoneRepository.save(any()) }
+    }
+
+    @Test
+    @DisplayName("createMilestone - startDate만 있는 경우")
+    fun `createMilestone with only startDate`() {
+        // given
+        val request = MilestoneFixture.createRequest(
+            startDate = LocalDate.parse("2024-03-01"),
+            dueDate = null,
+        )
+        stubSave()
+
+        // when
+        val response = milestoneService.createMilestone(request)
+
+        // then
+        assertEquals(LocalDate.of(2024, 3, 1), response.startDate)
+        assertNull(response.dueDate)
+    }
+
+    @Test
+    @DisplayName("createMilestone - dueDate만 있는 경우")
+    fun `createMilestone with only dueDate`() {
+        // given
+        val request = MilestoneFixture.createRequest(
+            startDate = null,
+            dueDate = LocalDate.parse("2024-09-30"),
+        )
+        stubSave()
+
+        // when
+        val response = milestoneService.createMilestone(request)
+
+        // then
+        assertNull(response.startDate)
+        assertEquals(LocalDate.of(2024, 9, 30), response.dueDate)
+    }
+
+    @Test
+    @DisplayName("createMilestone - description이 null이면 null로 저장")
+    fun `createMilestone with null description`() {
+        // given
+        val request = MilestoneFixture.createRequest(description = null)
+        val saved = stubSave()
+
+        // when
+        val response = milestoneService.createMilestone(request)
+
+        // then
+        assertNull(saved.captured.description)
+        assertNull(response.description)
+    }
+
+    @Test
+    @DisplayName("createMilestone - 생성 시 상태는 항상 PLANNED")
+    fun `createMilestone always starts as PLANNED`() {
+        // given
+        val request = MilestoneFixture.createRequest()
+        val saved = stubSave()
+
+        // when
+        val response = milestoneService.createMilestone(request)
+
+        // then
+        assertEquals(MilestoneStatus.PLANNED, saved.captured.status)
+        assertEquals(MilestoneStatus.PLANNED, response.status)
+    }
+
+    @Test
+    @DisplayName("createMilestone - 프로젝트가 없으면 EntityNotFoundException, 저장하지 않음")
+    fun `createMilestone throws when project not found`() {
+        // given
+        val request = MilestoneFixture.createRequest(projectId = 999L)
+        every { projectRepository.existsById(999L) } returns false
+
+        // when & then
+        assertThrows(EntityNotFoundException::class.java) {
+            milestoneService.createMilestone(request)
+        }
+        verify(exactly = 0) { milestoneRepository.save(any()) }
     }
 }

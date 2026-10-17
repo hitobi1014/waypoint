@@ -25,3 +25,16 @@ fun Milestone.toResponse(): MilestoneResponse {
         status = status
     )
 }
+
+
+fun Milestone.toCreateResponse(): MilestoneResponse {
+    return MilestoneResponse(
+        id = requireNotNull(id),
+        projectId = projectId,
+        title = title,
+        description = description,
+        startDate = startDate,
+        dueDate = dueDate,
+        status = status
+    )
+}
