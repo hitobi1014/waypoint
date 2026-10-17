@@ -12,6 +12,7 @@ import {
 import { useProject } from '@/features/project/api/useProjects.ts';
 import { ProjectHeader } from '@/features/project/components/detail/ProjectHeader.tsx';
 import { useMilestones } from '@/features/milestone/api/useMilestones.ts';
+import { MilestonePanel } from '@/features/milestone/components/MilestonePanel.tsx';
 import { MilestoneCard } from '@/features/milestone/components/MilestoneCard.tsx';
 import {
   MILESTONE_SORT_OPTIONS,
@@ -120,11 +121,16 @@ const MilestoneDetail = () => {
                 {direction === 'asc' ? <ArrowUp /> : <ArrowDown />}
               </Button>
             </div>
-            {/*TODO 마일스톤 생성 패널 연결*/}
-            <Button onClick={() => {}}>
-              <Plus />
-              마일스톤 생성
-            </Button>
+            <MilestonePanel
+              mode="create"
+              projectId={projectId}
+              trigger={
+                <Button>
+                  <Plus />
+                  마일스톤 생성
+                </Button>
+              }
+            />
           </>
         }
       />

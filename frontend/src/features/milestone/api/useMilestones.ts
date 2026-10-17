@@ -1,5 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
-import type { Milestone } from '@/features/milestone/types.ts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  CreateMilestoneRequest,
+  Milestone,
+  UpdateMilestoneRequest,
+} from '@/features/milestone/types.ts';
 
 // TODO 추후 api 연결 후 삭제 (오늘 = 2026-10-16 기준)
 const getMockMilestones = (projectId: number): Milestone[] => [
@@ -101,5 +105,45 @@ export const useMilestones = (projectId: number | undefined) => {
       return getMockMilestones(projectId as number);
     },
     enabled: !!projectId,
+  });
+};
+
+export const useCreateMilestone = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: CreateMilestoneRequest) => {
+      // TODO 추후 api 연결 후 변경 예정
+      // return api.post<Milestone>(`/projects/${data.projectId}/milestones`, data);
+      return data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ['milestones', variables.projectId],
+      });
+    },
+  });
+};
+
+export const useUpdateMilestone = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: number;
+      data: UpdateMilestoneRequest;
+    }) => {
+      // TODO 추후 api 연결 후 변경 예정
+      // return api.put<Milestone>(`/milestones/${id}`, data);
+      return { id, ...data };
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ['milestones', variables.data.projectId],
+      });
+    },
   });
 };

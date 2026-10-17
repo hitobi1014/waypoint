@@ -13,6 +13,18 @@ export interface Milestone {
   updatedAt: string; // ISO datetime
 }
 
+export interface CreateMilestoneRequest {
+  projectId: number;
+  title: string;
+  description: string | null;
+  startDate: string | null; // 'yyyy-MM-dd'
+  dueDate: string | null; // 'yyyy-MM-dd'
+}
+
+export interface UpdateMilestoneRequest extends CreateMilestoneRequest {
+  status: MilestoneStatus;
+}
+
 export interface MilestoneDetail {
   id: number;
   title: string;
