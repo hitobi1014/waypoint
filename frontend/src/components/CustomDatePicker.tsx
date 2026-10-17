@@ -13,7 +13,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { format } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
 function formatDate(date: Date | undefined) {
@@ -22,6 +22,15 @@ function formatDate(date: Date | undefined) {
   }
 
   return format(date, 'PPP', { locale: ko });
+}
+
+/**
+ * 입력 문자열을 로컬 날짜로 변환한다.
+ * - `new Date('yyyy-MM-dd')`는 UTC 자정으로 해석되어 달력 선택값(로컬 00:00)과 어긋나므로 parseISO를 먼저 사용한다.
+ */
+function parseInputDate(text: string): Date {
+  const iso = parseISO(text);
+  return isValid(iso) ? iso : new Date(text);
 }
 
 function isValidDate(date: Date | undefined) {
@@ -48,9 +57,11 @@ export function CustomDatePicker({ value, onChange }: DatePickerProps) {
         value={inputValue}
         placeholder="날짜 선택"
         onChange={(e) => {
-          const newDate = new Date(e.target.value);
+          const newDate = parseInputDate(e.target.value);
           setInputValue(e.target.value);
-          if (isValidDate(newDate)) {
+          if (e.target.value === '') {
+            onChange?.(undefined);
+          } else if (isValidDate(newDate)) {
             onChange?.(newDate);
             setMonth(newDate);
           }
