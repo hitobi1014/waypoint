@@ -43,12 +43,31 @@ function isValidDate(date: Date | undefined) {
 interface DatePickerProps {
   value?: Date;
   onChange?: (date: Date | undefined) => void;
+  /** 선택 가능한 가장 이른 날짜 (달력에서만 제한, 직접 입력은 폼 검증에서 처리) */
+  minDate?: Date;
+  /** 선택 가능한 가장 늦은 날짜 */
+  maxDate?: Date;
 }
 
-export function CustomDatePicker({ value, onChange }: DatePickerProps) {
+// 값이 없을 때 달력이 처음 열리는 달: 오늘이 선택 가능 범위 밖이면 가장 가까운 경계로 이동
+function getInitialMonth(minDate?: Date, maxDate?: Date) {
+  const today = new Date();
+  if (minDate && today < minDate) return minDate;
+  if (maxDate && today > maxDate) return maxDate;
+  return undefined;
+}
+
+export function CustomDatePicker({
+  value,
+  onChange,
+  minDate,
+  maxDate,
+}: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
   const date = value;
-  const [month, setMonth] = React.useState<Date | undefined>(date);
+  const [month, setMonth] = React.useState<Date | undefined>(
+    date ?? getInitialMonth(minDate, maxDate),
+  );
   const [inputValue, setInputValue] = React.useState(formatDate(date));
 
   return (
@@ -99,6 +118,10 @@ export function CustomDatePicker({ value, onChange }: DatePickerProps) {
               locale={ko}
               selected={date}
               month={month}
+              disabled={[
+                ...(minDate ? [{ before: minDate }] : []),
+                ...(maxDate ? [{ after: maxDate }] : []),
+              ]}
               onMonthChange={setMonth}
               onSelect={(selectedDate) => {
                 onChange?.(selectedDate);

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { parseISO } from 'date-fns';
@@ -26,25 +26,36 @@ import { MilestoneStatusField } from '@/features/milestone/components/fields/Mil
 import {
   MILESTONE_TITLE_MAX_LENGTH,
   type MilestoneFormValues,
-  milestoneSchema,
+  createMilestoneSchema,
 } from '@/features/milestone/schemas/milestoneSchema.ts';
 import type { Milestone } from '@/features/milestone/types.ts';
 
+type mode = 'create' | 'edit';
 interface MilestonePanelProps {
-  mode?: 'create' | 'edit';
+  mode?: mode;
   initialData?: Milestone;
   trigger?: React.ReactElement;
   projectId: number;
+  // 마일스톤 기간 검증 및 안내에 사용하는 프로젝트 기간 ('yyyy-MM-dd')
+  projectStartDate?: string | null;
+  projectDueDate?: string | null;
   // 외부에서 열림 상태를 제어할 때 사용 (예: 카드 메뉴에서 수정 열기)
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
+
+const SUCCESS_MESSAGE: Record<mode, string> = {
+  create: '😎 마일스톤 생성 성공',
+  edit: '✅ 마일스톤 수정 성공',
+};
 
 export const MilestonePanel = ({
   mode = 'create',
   initialData,
   trigger,
   projectId,
+  projectStartDate,
+  projectDueDate,
   open: controlledOpen,
   onOpenChange,
 }: MilestonePanelProps) => {
@@ -52,6 +63,15 @@ export const MilestonePanel = ({
   const open = controlledOpen ?? internalOpen;
   const createMilestone = useCreateMilestone();
   const updateMilestone = useUpdateMilestone();
+
+  const schema = useMemo(
+    () =>
+      createMilestoneSchema({
+        startDate: projectStartDate,
+        dueDate: projectDueDate,
+      }),
+    [projectStartDate, projectDueDate],
+  );
 
   const getDefaultValues = (): MilestoneFormValues => ({
     title: initialData?.title ?? '',
@@ -63,7 +83,7 @@ export const MilestonePanel = ({
   });
 
   const form = useForm<MilestoneFormValues>({
-    resolver: zodResolver(milestoneSchema),
+    resolver: zodResolver(schema),
     defaultValues: getDefaultValues(),
   });
   const {
@@ -96,6 +116,10 @@ export const MilestonePanel = ({
           data: { ...dto, status: data.status },
         });
       }
+      toast.add({
+        type: 'success',
+        description: SUCCESS_MESSAGE[mode],
+      });
       // TODO API 연동 후 성공 토스트 추가 (현재는 mutation이 껍데기라 저장되지 않음)
       handleOpenChange(false);
     } catch (error: unknown) {
@@ -163,7 +187,10 @@ export const MilestonePanel = ({
             {/*3. 시작일 / 종료일*/}
             <MilestoneDateFields
               control={form.control}
+              startDateError={errors.startDate}
               dueDateError={errors.dueDate}
+              projectStartDate={projectStartDate}
+              projectDueDate={projectDueDate}
             />
 
             {/*4. 상태 (수정 시에만)*/}

@@ -134,6 +134,8 @@ const MilestoneDetail = () => {
             <MilestonePanel
               mode="create"
               projectId={projectId}
+              projectStartDate={project.startDate}
+              projectDueDate={project.dueDate}
               trigger={
                 <Button>
                   <Plus />
@@ -150,6 +152,8 @@ const MilestoneDetail = () => {
           key={actions.editing.id}
           mode="edit"
           projectId={projectId}
+          projectStartDate={project.startDate}
+          projectDueDate={project.dueDate}
           initialData={actions.editing}
           open
           onOpenChange={(open) => {
