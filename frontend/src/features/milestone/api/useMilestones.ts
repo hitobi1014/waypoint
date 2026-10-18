@@ -42,9 +42,7 @@ export const useUpdateMilestone = () => {
       id: number;
       data: UpdateMilestoneRequest;
     }) => {
-      // TODO 추후 api 연결 후 변경 예정
-      // return api.put<Milestone>(`/milestones/${id}`, data);
-      return { id, ...data };
+      return api.patch<Milestone>(`/milestones/${id}`, data);
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
