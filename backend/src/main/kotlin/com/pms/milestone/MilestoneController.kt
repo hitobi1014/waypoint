@@ -3,10 +3,13 @@ package com.pms.milestone
 import com.pms.common.dto.ApiResponse
 import com.pms.milestone.dto.CreateMilestoneRequest
 import com.pms.milestone.dto.MilestoneResponse
+import com.pms.milestone.dto.UpdateMilestoneRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -31,5 +34,14 @@ class MilestoneController(
         return ResponseEntity
             .status(HttpStatus.CREATED)
             .body(ApiResponse.success(response))
+    }
+
+    @PatchMapping("/{id}")
+    fun updateMilestone(
+        @PathVariable id: Long,
+        @Valid @RequestBody request: UpdateMilestoneRequest,
+    ): ResponseEntity<ApiResponse<MilestoneResponse>> {
+        val response = milestoneService.updateMilestone(id, request)
+        return ResponseEntity.ok(ApiResponse.success(response))
     }
 }

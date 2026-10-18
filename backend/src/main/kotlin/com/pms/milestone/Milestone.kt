@@ -1,6 +1,7 @@
 package com.pms.milestone
 
 import com.pms.common.entity.SoftDeletableEntity
+import com.pms.common.exception.InvalidInputException
 import jakarta.persistence.*
 import org.hibernate.annotations.SQLDelete
 import org.hibernate.annotations.SQLRestriction
@@ -41,6 +42,9 @@ class Milestone(
     }
 
     fun updateDates(startDate: LocalDate?, dueDate: LocalDate?) {
+        if (startDate != null && dueDate != null && startDate.isAfter(dueDate)) {
+            throw InvalidInputException("시작일은 종료일보다 이전이거나 같아야 합니다")
+        }
         this.startDate = startDate
         this.dueDate = dueDate
     }

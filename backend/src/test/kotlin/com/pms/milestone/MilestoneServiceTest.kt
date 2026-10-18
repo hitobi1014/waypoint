@@ -1,8 +1,10 @@
 package com.pms.milestone
 
 import com.pms.common.exception.EntityNotFoundException
+import com.pms.common.exception.InvalidInputException
 import com.pms.milestone.fixture.MilestoneFixture
 import com.pms.project.ProjectRepository
+import com.pms.project.fixture.ProjectFixture
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import java.time.LocalDate
+import java.util.Optional
 
 @ExtendWith(MockKExtension::class)
 @DisplayName("MilestoneService 단위 테스트")
@@ -228,7 +231,7 @@ class MilestoneServiceTest {
 
     /** 프로젝트 존재를 확인하고, save()가 받은 Entity에 id를 부여해 반환하는 stub */
     private fun stubSave(savedId: Long = 10L) = slot<Milestone>().also { captured ->
-        every { projectRepository.existsById(any()) } returns true
+        every { projectRepository.findById(any()) } returns Optional.of(ProjectFixture.create())
         every { milestoneRepository.save(capture(captured)) } answers {
             val m = captured.captured
             MilestoneFixture.create(
@@ -366,12 +369,138 @@ class MilestoneServiceTest {
     fun `createMilestone throws when project not found`() {
         // given
         val request = MilestoneFixture.createRequest(projectId = 999L)
-        every { projectRepository.existsById(999L) } returns false
+        every { projectRepository.findById(999L) } returns Optional.empty()
 
         // when & then
         assertThrows(EntityNotFoundException::class.java) {
             milestoneService.createMilestone(request)
         }
         verify(exactly = 0) { milestoneRepository.save(any()) }
+    }
+
+    @Test
+    @DisplayName("createMilestone - 프로젝트 기간을 벗어나면 InvalidInputException, 저장하지 않음")
+    fun `createMilestone throws when out of project period`() {
+        // given - 프로젝트 기간: 2024-01-01 ~ 2024-12-31
+        val request = MilestoneFixture.createRequest(dueDate = LocalDate.parse("2025-01-01"))
+        every { projectRepository.findById(any()) } returns Optional.of(ProjectFixture.create())
+
+        // when & then
+        assertThrows(InvalidInputException::class.java) {
+            milestoneService.createMilestone(request)
+        }
+        verify(exactly = 0) { milestoneRepository.save(any()) }
+    }
+
+    // ---------- updateMilestone ----------
+
+    private fun stubUpdateTargets(milestone: Milestone = MilestoneFixture.create(id = 5L, projectId = 1L)) {
+        every { milestoneRepository.findById(milestone.id!!) } returns Optional.of(milestone)
+        every { projectRepository.findById(milestone.projectId) } returns Optional.of(ProjectFixture.create())
+    }
+
+    @Test
+    @DisplayName("updateMilestone - 전체 필드를 수정하고 상태도 자유롭게 변경")
+    fun `updateMilestone updates all fields`() {
+        // given
+        val milestone = MilestoneFixture.create(id = 5L, projectId = 1L, status = MilestoneStatus.DONE)
+        stubUpdateTargets(milestone)
+        val request = MilestoneFixture.updateRequest(
+            title = "수정된 제목",
+            description = "수정된 설명",
+            startDate = LocalDate.parse("2024-02-01"),
+            dueDate = LocalDate.parse("2024-03-31"),
+            status = MilestoneStatus.PLANNED,
+        )
+
+        // when
+        val response = milestoneService.updateMilestone(5L, request)
+
+        // then
+        assertEquals(5L, response.id)
+        assertEquals(1L, response.projectId)
+        assertEquals("수정된 제목", response.title)
+        assertEquals("수정된 설명", response.description)
+        assertEquals(LocalDate.of(2024, 2, 1), response.startDate)
+        assertEquals(LocalDate.of(2024, 3, 31), response.dueDate)
+        assertEquals(MilestoneStatus.PLANNED, response.status)
+        verify(exactly = 0) { milestoneRepository.save(any()) }
+    }
+
+    @Test
+    @DisplayName("updateMilestone - 날짜와 설명을 null로 비울 수 있음")
+    fun `updateMilestone clears dates and description`() {
+        // given
+        stubUpdateTargets()
+        val request = MilestoneFixture.updateRequest(description = null, startDate = null, dueDate = null)
+
+        // when
+        val response = milestoneService.updateMilestone(5L, request)
+
+        // then
+        assertNull(response.description)
+        assertNull(response.startDate)
+        assertNull(response.dueDate)
+    }
+
+    @Test
+    @DisplayName("updateMilestone - 마일스톤이 없으면 EntityNotFoundException")
+    fun `updateMilestone throws when milestone not found`() {
+        // given
+        every { milestoneRepository.findById(999L) } returns Optional.empty()
+
+        // when & then
+        assertThrows(EntityNotFoundException::class.java) {
+            milestoneService.updateMilestone(999L, MilestoneFixture.updateRequest())
+        }
+    }
+
+    @Test
+    @DisplayName("updateMilestone - 시작일이 종료일보다 늦으면 InvalidInputException")
+    fun `updateMilestone throws when start after due`() {
+        // given
+        stubUpdateTargets()
+        val request = MilestoneFixture.updateRequest(
+            startDate = LocalDate.parse("2024-06-01"),
+            dueDate = LocalDate.parse("2024-05-01"),
+        )
+
+        // when & then
+        assertThrows(InvalidInputException::class.java) {
+            milestoneService.updateMilestone(5L, request)
+        }
+    }
+
+    @Test
+    @DisplayName("updateMilestone - 프로젝트 기간을 벗어나면 InvalidInputException")
+    fun `updateMilestone throws when out of project period`() {
+        // given - 프로젝트 기간: 2024-01-01 ~ 2024-12-31
+        stubUpdateTargets()
+        val request = MilestoneFixture.updateRequest(startDate = LocalDate.parse("2023-12-31"))
+
+        // when & then
+        assertThrows(InvalidInputException::class.java) {
+            milestoneService.updateMilestone(5L, request)
+        }
+    }
+
+    @Test
+    @DisplayName("updateMilestone - 프로젝트 기간이 비어 있으면 기간 검증을 하지 않음")
+    fun `updateMilestone skips period check when project has no dates`() {
+        // given
+        val milestone = MilestoneFixture.create(id = 5L, projectId = 1L)
+        every { milestoneRepository.findById(5L) } returns Optional.of(milestone)
+        every { projectRepository.findById(1L) } returns
+            Optional.of(ProjectFixture.create(startDate = null, dueDate = null))
+        val request = MilestoneFixture.updateRequest(
+            startDate = LocalDate.parse("2030-01-01"),
+            dueDate = LocalDate.parse("2030-12-31"),
+        )
+
+        // when
+        val response = milestoneService.updateMilestone(5L, request)
+
+        // then
+        assertEquals(LocalDate.of(2030, 1, 1), response.startDate)
     }
 }

@@ -3,9 +3,11 @@ package com.pms.milestone
 import com.pms.common.exception.EntityNotFoundException
 import com.pms.milestone.dto.CreateMilestoneRequest
 import com.pms.milestone.dto.MilestoneResponse
+import com.pms.milestone.dto.UpdateMilestoneRequest
 import com.pms.milestone.dto.toCreateResponse
 import com.pms.milestone.dto.toResponse
 import com.pms.project.ProjectRepository
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -24,13 +26,30 @@ class MilestoneService(
 
     @Transactional
     fun createMilestone(request: CreateMilestoneRequest): MilestoneResponse {
-        // 1. 프로젝트 있는지 확인
-        if (!projectRepository.existsById(request.projectId)) {
-            throw EntityNotFoundException.project(request.projectId)
-        }
+        // 1. 프로젝트 조회 및 기간 검증
+        val project = projectRepository.findByIdOrNull(request.projectId)
+            ?: throw EntityNotFoundException.project(request.projectId)
+        project.validateWithinPeriod(request.startDate, request.dueDate)
+
         // 2. 마일스톤 저장
-        val savedMilestone = request.toEntity().let { milestoneRepository.save(it) }
+        val savedMilestone = milestoneRepository.save(request.toEntity())
         return savedMilestone.toCreateResponse()
+    }
+
+    @Transactional
+    fun updateMilestone(id: Long, request: UpdateMilestoneRequest): MilestoneResponse {
+        val milestone = milestoneRepository.findByIdOrNull(id)
+            ?: throw EntityNotFoundException.milestone(id)
+        val project = projectRepository.findByIdOrNull(milestone.projectId)
+            ?: throw EntityNotFoundException.project(milestone.projectId)
+        project.validateWithinPeriod(request.startDate, request.dueDate)
+
+        // 도메인 메서드로 상태 변경 (Dirty Checking으로 저장)
+        milestone.updateInfo(request.title, request.description)
+        milestone.updateDates(request.startDate, request.dueDate)
+        milestone.changeStatus(request.status)
+
+        return milestone.toResponse()
     }
 
 }

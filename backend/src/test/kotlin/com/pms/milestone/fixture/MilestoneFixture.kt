@@ -3,6 +3,7 @@ package com.pms.milestone.fixture
 import com.pms.milestone.Milestone
 import com.pms.milestone.MilestoneStatus
 import com.pms.milestone.dto.CreateMilestoneRequest
+import com.pms.milestone.dto.UpdateMilestoneRequest
 import java.time.Instant
 import java.time.LocalDate
 
@@ -44,6 +45,25 @@ object MilestoneFixture {
             description = description,
             startDate = startDate,
             dueDate = dueDate,
+        )
+    }
+
+    /**
+     * UpdateMilestoneRequest 생성
+     */
+    fun updateRequest(
+        title: String = "수정된 마일스톤",
+        description: String? = "수정된 설명",
+        startDate: LocalDate? = LocalDate.parse("2024-01-01"),
+        dueDate: LocalDate? = LocalDate.parse("2024-12-31"),
+        status: MilestoneStatus = MilestoneStatus.IN_PROGRESS,
+    ): UpdateMilestoneRequest {
+        return UpdateMilestoneRequest(
+            title = title,
+            description = description,
+            startDate = startDate,
+            dueDate = dueDate,
+            status = status,
         )
     }
 
