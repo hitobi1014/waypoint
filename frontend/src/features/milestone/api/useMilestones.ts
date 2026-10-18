@@ -53,3 +53,18 @@ export const useUpdateMilestone = () => {
     },
   });
 };
+
+export const useDeleteMilestone = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id }: { id: number; projectId: number }) => {
+      return api.delete(`/milestones/${id}`);
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ['milestones', variables.projectId],
+      });
+    },
+  });
+};

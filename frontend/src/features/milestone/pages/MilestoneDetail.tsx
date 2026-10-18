@@ -13,6 +13,9 @@ import { useProject } from '@/features/project/api/useProjects.ts';
 import { ProjectHeader } from '@/features/project/components/detail/ProjectHeader.tsx';
 import { useMilestones } from '@/features/milestone/api/useMilestones.ts';
 import { MilestonePanel } from '@/features/milestone/components/MilestonePanel.tsx';
+import { DeleteMilestoneDialog } from '@/features/milestone/components/DeleteMilestoneDialog.tsx';
+import { DoneConfirmDialog } from '@/features/milestone/components/DoneConfirmDialog.tsx';
+import { useMilestoneActions } from '@/features/milestone/hooks/useMilestoneActions.ts';
 import { MilestoneCard } from '@/features/milestone/components/MilestoneCard.tsx';
 import {
   MILESTONE_SORT_OPTIONS,
@@ -32,6 +35,7 @@ const MilestoneDetail = () => {
 
   const [sortKey, setSortKey] = useState<MilestoneSortKey>('status');
   const [direction, setDirection] = useState<SortDirection>('asc');
+  const actions = useMilestoneActions();
 
   const sortedMilestones = useMemo(
     () => sortMilestones(milestones ?? [], sortKey, direction),
@@ -73,7 +77,13 @@ const MilestoneDetail = () => {
     return (
       <div className="grid gap-3">
         {sortedMilestones.map((milestone) => (
-          <MilestoneCard key={milestone.id} milestone={milestone} />
+          <MilestoneCard
+            key={milestone.id}
+            milestone={milestone}
+            onEdit={actions.startEdit}
+            onDelete={actions.startDelete}
+            onStatusChange={actions.requestStatusChange}
+          />
         ))}
       </div>
     );
@@ -135,6 +145,29 @@ const MilestoneDetail = () => {
         }
       />
       <main className="mt-6">{renderContent()}</main>
+      {actions.editing && (
+        <MilestonePanel
+          key={actions.editing.id}
+          mode="edit"
+          projectId={projectId}
+          initialData={actions.editing}
+          open
+          onOpenChange={(open) => {
+            if (!open) actions.closeEdit();
+          }}
+        />
+      )}
+      <DeleteMilestoneDialog
+        milestone={actions.deleting}
+        isDeleting={actions.isDeleting}
+        onConfirm={actions.confirmDelete}
+        onClose={actions.closeDelete}
+      />
+      <DoneConfirmDialog
+        milestone={actions.pendingDone}
+        onConfirm={actions.confirmDone}
+        onClose={actions.closeDone}
+      />
     </div>
   );
 };

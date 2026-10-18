@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { Calendar, CircleAlert, Ellipsis } from 'lucide-react';
+import type { KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import {
   DropdownMenu,
@@ -8,7 +9,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu.tsx';
 import { Progress } from '@/components/ui/progress.tsx';
-import { MILESTONE_STATUS_CONFIG } from '@/features/milestone/constants/milestoneStatus.ts';
+import { MilestoneStatusBadge } from '@/features/milestone/components/MilestoneStatusBadge.tsx';
+import type { MilestoneStatus } from '@/features/milestone/constants/milestoneStatus.ts';
 import type { Milestone } from '@/features/milestone/types.ts';
 import { cn } from '@/lib/utils.ts';
 import {
@@ -21,6 +23,7 @@ interface MilestoneCardProps {
   milestone: Milestone;
   onEdit?: (milestone: Milestone) => void;
   onDelete?: (milestone: Milestone) => void;
+  onStatusChange?: (milestone: Milestone, status: MilestoneStatus) => void;
 }
 
 const formatPeriod = (startDate: string | null, dueDate: string | null) => {
@@ -34,8 +37,8 @@ export const MilestoneCard = ({
   milestone,
   onEdit,
   onDelete,
+  onStatusChange,
 }: MilestoneCardProps) => {
-  const statusConfig = MILESTONE_STATUS_CONFIG[milestone.status];
   const { ticketCount, completedTicketCount } = milestone;
 
   // 완료(DONE)된 마일스톤은 마감일이 지나도 지연으로 보지 않는다
@@ -48,10 +51,23 @@ export const MilestoneCard = ({
   const progress =
     ticketCount > 0 ? (completedTicketCount / ticketCount) * 100 : 0;
 
+  // 카드 자체가 포커스된 경우에만 키보드로 열기 (내부 버튼의 키 입력은 무시)
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onEdit?.(milestone);
+    }
+  };
+
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onEdit?.(milestone)}
+      onKeyDown={handleKeyDown}
       className={cn(
-        'bg-card rounded-lg border p-4',
+        'bg-card cursor-pointer rounded-lg border p-4 transition-shadow hover:shadow-sm',
         isOverdue && 'border-l-4 border-red-200 border-l-red-500 bg-red-50',
         !isOverdue &&
           isInProgress &&
@@ -60,18 +76,15 @@ export const MilestoneCard = ({
     >
       {/*status, menu*/}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-x-2">
-          <div
-            className={cn('h-2 w-2 rounded-full', statusConfig.badgeColor)}
-          />
-          <p className={cn('text-xs font-semibold', statusConfig.textColor)}>
-            {statusConfig.label}
-          </p>
-        </div>
+        <MilestoneStatusBadge
+          status={milestone.status}
+          onChange={(status) => onStatusChange?.(milestone, status)}
+        />
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
               <Button
+                className="cursor-pointer"
                 variant="ghost"
                 size="icon-sm"
                 aria-label="마일스톤 메뉴"
@@ -82,10 +95,14 @@ export const MilestoneCard = ({
             <Ellipsis />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-            <DropdownMenuItem onClick={() => onEdit?.(milestone)}>
+            <DropdownMenuItem
+              className="cursor-pointer"
+              onClick={() => onEdit?.(milestone)}
+            >
               수정
             </DropdownMenuItem>
             <DropdownMenuItem
+              className="cursor-pointer"
               variant="destructive"
               onClick={() => onDelete?.(milestone)}
             >

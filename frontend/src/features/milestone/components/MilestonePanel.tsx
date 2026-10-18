@@ -35,6 +35,9 @@ interface MilestonePanelProps {
   initialData?: Milestone;
   trigger?: React.ReactElement;
   projectId: number;
+  // 외부에서 열림 상태를 제어할 때 사용 (예: 카드 메뉴에서 수정 열기)
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export const MilestonePanel = ({
@@ -42,8 +45,11 @@ export const MilestonePanel = ({
   initialData,
   trigger,
   projectId,
+  open: controlledOpen,
+  onOpenChange,
 }: MilestonePanelProps) => {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
   const createMilestone = useCreateMilestone();
   const updateMilestone = useUpdateMilestone();
 
@@ -67,7 +73,8 @@ export const MilestonePanel = ({
 
   // 열고 닫을 때마다 폼을 최신 initialData 기준으로 초기화 (이전 입력값/에러 제거)
   const handleOpenChange = (nextOpen: boolean) => {
-    setOpen(nextOpen);
+    setInternalOpen(nextOpen);
+    onOpenChange?.(nextOpen);
     form.reset(getDefaultValues());
   };
 
