@@ -1,14 +1,12 @@
-import type { KanbanColumn } from '@/features/ticket/types.ts';
+import type { KanbanColumn as KanbanCol } from '@/features/ticket/types.ts';
 import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.ts';
 import { cn } from '@/lib/utils.ts';
 import { TicketCard } from '@/features/ticket/components/TicketCard.tsx';
-import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
 
 interface KanbanColumnProps {
-  column: KanbanColumn;
+  column: KanbanCol;
 }
-export function KanbanColumn({ column }: KanbanColumnProps) {
+export const KanbanColumn = ({ column }: KanbanColumnProps) => {
   const statusConfig = TICKET_STATUS_CONFIG[column.status];
 
   return (
@@ -30,14 +28,7 @@ export function KanbanColumn({ column }: KanbanColumnProps) {
       <div className="flex flex-col gap-2">
         {column.tickets.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16">
-            <p className="text-muted-foreground mb-4">아직 티켓이 없습니다</p>
-            <Button
-              onClick={() => {
-                /* 티켓 생성 모달 열기 */
-              }}
-            >
-              <Plus className="h-4 w-4" />첫 티켓 만들기
-            </Button>
+            <p className="text-muted-foreground">아직 티켓이 없습니다</p>
           </div>
         ) : (
           column.tickets.map((ticket) => (
@@ -47,4 +38,4 @@ export function KanbanColumn({ column }: KanbanColumnProps) {
       </div>
     </div>
   );
-}
+};

@@ -5,12 +5,14 @@ import CustomBadge from '@/components/CustomBadge.tsx';
 import { cn } from '@/lib/utils.ts';
 import { CalendarDays } from 'lucide-react';
 import { format } from 'date-fns';
+import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 
 interface TicketCardProps {
   ticket: Ticket;
 }
 
-export function TicketCard({ ticket }: TicketCardProps) {
+export const TicketCard = ({ ticket }: TicketCardProps) => {
+  const projectId = useProjectIdParam();
   const priorityConfig = TICKET_PRIORITY_CONFIG[ticket.priority];
 
   return (
@@ -25,8 +27,12 @@ export function TicketCard({ ticket }: TicketCardProps) {
         </div>
       </CardHeader>
       <CardContent className="space-y-2 p-3 pt-0">
-        {/* 프로젝트명 */}
-        <p className="text-muted-foreground text-xs">📁 {ticket.projectName}</p>
+        {/* 프로젝트 필터가 전체일 때만 프로젝트명 표시 */}
+        {projectId === undefined && (
+          <p className="text-muted-foreground text-xs">
+            📁 {ticket.projectName}
+          </p>
+        )}
 
         {/* 마감일 */}
         {ticket.dueDate && (
@@ -38,4 +44,4 @@ export function TicketCard({ ticket }: TicketCardProps) {
       </CardContent>
     </Card>
   );
-}
+};

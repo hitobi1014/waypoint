@@ -1,13 +1,11 @@
-import { useSearchParams } from 'react-router-dom';
 import { useTickets } from '@/features/ticket/api/useTickets.ts';
 import { TicketFilters } from '@/features/ticket/components/TicketFilters.tsx';
 import { KanbanBoard } from '@/features/ticket/components/KanbanBoard.tsx';
 import { KanbanBoardSkeleton } from '@/features/ticket/components/KanbanBoardSkeleton.tsx';
+import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 
-export function TicketList() {
-  const [searchParams] = useSearchParams();
-  const projectIdParam = searchParams.get('projectId');
-  const projectId = projectIdParam ? Number(projectIdParam) : undefined;
+const TicketList = () => {
+  const projectId = useProjectIdParam();
 
   const { data: tickets = [], isLoading, isError } = useTickets(projectId);
 
@@ -36,4 +34,6 @@ export function TicketList() {
       <KanbanBoard tickets={tickets} />
     </div>
   );
-}
+};
+
+export default TicketList;

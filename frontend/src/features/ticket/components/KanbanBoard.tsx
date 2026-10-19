@@ -10,7 +10,7 @@ interface KanbanBoardProps {
   tickets: Ticket[];
 }
 
-export function KanbanBoard({ tickets }: KanbanBoardProps) {
+export const KanbanBoard = ({ tickets }: KanbanBoardProps) => {
   // 티켓을 상태별로 그룹화
   const columns: KanbanColumn[] = useMemo(() => {
     return TICKET_STATUS_VALUES.map((status) => ({
@@ -21,11 +21,10 @@ export function KanbanBoard({ tickets }: KanbanBoardProps) {
   }, [tickets]);
 
   return (
-    // <div className="grid grid-cols-5 gap-4">
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-5">
       {columns.map((column) => (
         <KanbanColumnComponent key={column.status} column={column} />
       ))}
     </div>
   );
-}
+};

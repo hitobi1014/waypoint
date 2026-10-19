@@ -10,12 +10,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { TicketPanel } from '@/features/ticket/components/TicketPanel.tsx';
+import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 
-export function TicketFilters() {
+export const TicketFilters = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: projects = [] } = useProjects();
-  const projectIdParam = searchParams.get('projectId');
-  const projectId = projectIdParam ? Number(projectIdParam) : undefined;
+  const projectId = useProjectIdParam();
 
   // 선택한 프로젝트 찾기
   const selectedProject = projects.find((p) => p.id === projectId);
@@ -62,4 +62,4 @@ export function TicketFilters() {
       />
     </div>
   );
-}
+};
