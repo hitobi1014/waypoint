@@ -503,4 +503,34 @@ class MilestoneServiceTest {
         // then
         assertEquals(LocalDate.of(2030, 1, 1), response.startDate)
     }
+
+    // ---------- deleteMilestone ----------
+
+    @Test
+    @DisplayName("deleteMilestone - 마일스톤이 있으면 repository.delete 호출 (soft delete는 @SQLDelete가 처리)")
+    fun `deleteMilestone deletes found milestone`() {
+        // given
+        val milestone = MilestoneFixture.create(id = 5L)
+        every { milestoneRepository.findById(5L) } returns Optional.of(milestone)
+        every { milestoneRepository.delete(milestone) } returns Unit
+
+        // when
+        milestoneService.deleteMilestone(5L)
+
+        // then
+        verify(exactly = 1) { milestoneRepository.delete(milestone) }
+    }
+
+    @Test
+    @DisplayName("deleteMilestone - 마일스톤이 없으면 EntityNotFoundException, 삭제하지 않음")
+    fun `deleteMilestone throws when milestone not found`() {
+        // given
+        every { milestoneRepository.findById(999L) } returns Optional.empty()
+
+        // when & then
+        assertThrows(EntityNotFoundException::class.java) {
+            milestoneService.deleteMilestone(999L)
+        }
+        verify(exactly = 0) { milestoneRepository.delete(any()) }
+    }
 }

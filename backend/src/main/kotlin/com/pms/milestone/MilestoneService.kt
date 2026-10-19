@@ -52,4 +52,10 @@ class MilestoneService(
         return milestone.toResponse()
     }
 
+    @Transactional
+    fun deleteMilestone(id: Long) {
+        val milestone = milestoneRepository.findByIdOrNull(id) ?: throw EntityNotFoundException.milestone(id)
+        milestoneRepository.delete(milestone)
+    }
+    
 }
