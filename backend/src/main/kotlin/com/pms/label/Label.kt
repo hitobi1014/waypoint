@@ -13,11 +13,15 @@ class Label(
     var name: String,
 
     @Column(nullable = false)
-    var color: String
+    var color: String,
+
+    @Column(length = 255)
+    var description: String? = null
 ) {
 
-    fun updateInfo(name: String, color: String) {
+    fun updateInfo(name: String, color: String, description: String?) {
         this.name = name
         this.color = color
+        this.description = description
     }
 }
