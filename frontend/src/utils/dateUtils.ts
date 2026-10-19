@@ -17,6 +17,12 @@ export const formatDisplayDateTime = (value: DateInput, fallback: '-') =>
   formatDisplayDate(value, 'yyyy/MM/dd HH:mm', fallback);
 
 /**
+ * Date를 API 전송용 날짜 문자열(yyyy-MM-dd)로 변환한다. 값이 없으면 null.
+ */
+export const toApiDate = (value: Date | null | undefined): string | null =>
+  value ? format(value, 'yyyy-MM-dd') : null;
+
+/**
  * ISO 날짜(yyyy-MM-dd)가 오늘보다 이전인지 판별한다. (오늘 / 미래 / 값 없음 → false)
  */
 export const isPastDate = (value: string | null | undefined): boolean => {

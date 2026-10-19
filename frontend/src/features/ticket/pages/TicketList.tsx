@@ -6,7 +6,8 @@ import { KanbanBoardSkeleton } from '@/features/ticket/components/KanbanBoardSke
 
 export function TicketList() {
   const [searchParams] = useSearchParams();
-  const projectId = searchParams.get('projectId') || undefined;
+  const projectIdParam = searchParams.get('projectId');
+  const projectId = projectIdParam ? Number(projectIdParam) : undefined;
 
   const { data: tickets = [], isLoading, isError } = useTickets(projectId);
 

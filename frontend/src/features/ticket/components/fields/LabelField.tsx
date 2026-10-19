@@ -15,8 +15,8 @@ import type { Label } from '@/features/label/types';
 
 interface LabelFieldProps {
   options: Label[];
-  value: string[];
-  onChange: (value: string[]) => void;
+  value: number[];
+  onChange: (value: number[]) => void;
 }
 
 export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
@@ -46,7 +46,7 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
     (option) => !value.includes(option.id),
   );
 
-  const toggle = (id: string) => {
+  const toggle = (id: number) => {
     onChange(
       value.includes(id) ? value.filter((v) => v !== id) : [...value, id],
     );

@@ -9,9 +9,9 @@ import {
 import { useMilestones } from '@/features/milestone/api/useMilestones.ts';
 
 interface MilestoneIdFieldProps {
-  projectId: string;
-  value?: string | null;
-  onValueChange: (value: string | null) => void;
+  projectId?: number;
+  value?: number | null;
+  onValueChange: (value: number | null) => void;
 }
 
 export const MilestoneIdField = ({
@@ -22,11 +22,15 @@ export const MilestoneIdField = ({
   const { data: milestones = [], isLoading } = useMilestones(projectId);
 
   // 선택된 마일스톤 찾기
-  const selectedMilestone = milestones.find((m) => String(m.id) === value);
+  const selectedMilestone = milestones.find((m) => m.id === value);
   const displayValue = selectedMilestone?.title;
 
   return (
-    <Select value={value} onValueChange={onValueChange} disabled={isLoading}>
+    <Select
+      value={value != null ? String(value) : null}
+      onValueChange={(v) => onValueChange(v ? Number(v) : null)}
+      disabled={isLoading}
+    >
       <SelectTrigger id="ticket-milestone">
         <SelectValue
           placeholder={

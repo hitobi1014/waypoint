@@ -50,6 +50,17 @@ class Project(
         this.dueDate = dueDate
     }
 
+    /**
+     * 주어진 날짜들이 프로젝트 기간 안에 있는지 검증 (프로젝트 시작일/종료일이 없으면 해당 경계는 검증하지 않음)
+     */
+    fun validateWithinPeriod(vararg dates: LocalDate?) {
+        dates.filterNotNull().forEach { date ->
+            if (startDate != null && date.isBefore(startDate) || dueDate != null && date.isAfter(dueDate)) {
+                throw InvalidInputException("마일스톤 기간은 프로젝트 기간($startDate ~ $dueDate) 안에 있어야 합니다")
+            }
+        }
+    }
+
     fun updateInfo(name: String, description: String?) {
         this.name = name
         this.description = description

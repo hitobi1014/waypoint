@@ -15,7 +15,7 @@ import {
   ticketFormSchema,
   type TicketFormValues,
 } from '@/features/ticket/schemas/ticketSchema.ts';
-import { format } from 'date-fns';
+import { toApiDate } from '@/utils/dateUtils.ts';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FieldGroup } from '@/components/ui/field.tsx';
@@ -40,7 +40,7 @@ interface TicketPanelProps {
   mode?: 'create' | 'edit';
   initialData?: Ticket;
   trigger?: React.ReactElement;
-  projectId?: string; // 특정 프로젝트에서 생성 시 필요
+  projectId?: number; // 특정 프로젝트에서 생성 시 필요
 }
 
 export function TicketPanel({
@@ -54,7 +54,7 @@ export function TicketPanel({
     resolver: zodResolver(ticketFormSchema),
     defaultValues: {
       title: initialData?.title || '',
-      projectId: projectId || initialData?.projectId || '',
+      projectId: projectId ?? initialData?.projectId,
       status: initialData?.status || 'BACKLOG',
       priority: initialData?.priority || 'MEDIUM',
       description: initialData?.description ?? null,
@@ -69,7 +69,7 @@ export function TicketPanel({
     try {
       const dto = {
         ...data,
-        dueDate: data.dueDate ? format(data.dueDate, 'yyyy-MM-dd') : null,
+        dueDate: toApiDate(data.dueDate),
       };
       if (mode === 'create') {
         // await createTicket(dto);

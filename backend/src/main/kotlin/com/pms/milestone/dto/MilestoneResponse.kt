@@ -2,6 +2,7 @@ package com.pms.milestone.dto
 
 import com.pms.milestone.Milestone
 import com.pms.milestone.MilestoneStatus
+import java.time.Instant
 import java.time.LocalDate
 
 data class MilestoneResponse(
@@ -11,7 +12,8 @@ data class MilestoneResponse(
     val description: String?,
     val startDate: LocalDate?,
     val dueDate: LocalDate?,
-    val status: MilestoneStatus
+    val status: MilestoneStatus,
+    val updatedAt: Instant
 )
 
 fun Milestone.toResponse(): MilestoneResponse {
@@ -22,6 +24,21 @@ fun Milestone.toResponse(): MilestoneResponse {
         description = description,
         startDate = startDate,
         dueDate = dueDate,
-        status = status
+        status = status,
+        updatedAt = updatedAt,
+    )
+}
+
+
+fun Milestone.toCreateResponse(): MilestoneResponse {
+    return MilestoneResponse(
+        id = requireNotNull(id),
+        projectId = projectId,
+        title = title,
+        description = description,
+        startDate = startDate,
+        dueDate = dueDate,
+        status = status,
+        updatedAt = updatedAt,
     )
 }

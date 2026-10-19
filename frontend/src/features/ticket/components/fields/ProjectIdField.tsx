@@ -9,8 +9,8 @@ import {
 import { useProjects } from '@/features/project/api/useProjects.ts';
 
 interface ProjectIdFieldProps {
-  value: string | null;
-  onValueChange: (value: string | null) => void;
+  value?: number | null;
+  onValueChange: (value: number) => void;
 }
 
 export const ProjectIdField = ({
@@ -24,14 +24,17 @@ export const ProjectIdField = ({
   const displayValue = selectedProject?.name;
 
   return (
-    <Select value={value} onValueChange={onValueChange}>
+    <Select
+      value={value != null ? String(value) : null}
+      onValueChange={(v) => v && onValueChange(Number(v))}
+    >
       <SelectTrigger id="ticket-project">
         <SelectValue placeholder="프로젝트 선택">{displayValue}</SelectValue>
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>
         <SelectGroup>
           {projects.map((project) => (
-            <SelectItem key={project.id} value={project.id}>
+            <SelectItem key={project.id} value={String(project.id)}>
               {project.name}
             </SelectItem>
           ))}
