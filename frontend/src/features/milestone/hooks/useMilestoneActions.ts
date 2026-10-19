@@ -90,7 +90,7 @@ export const useMilestoneActions = () => {
     closeDelete: () => setDeleting(null),
     closeDone: () => setPendingDone(null),
     requestStatusChange,
-    confirmDone,
     confirmDelete,
+    confirmDone,
   };
 };

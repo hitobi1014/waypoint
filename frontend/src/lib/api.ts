@@ -45,6 +45,11 @@ async function request<T>(
       ...config,
     });
 
+    // 204 No Content: 본문이 없으므로 ApiResponse 언래핑 없이 종료
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
     const apiResponse = response.data;
 
     // success가 false인 경우 에러 처리
