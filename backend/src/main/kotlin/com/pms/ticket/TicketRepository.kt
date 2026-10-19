@@ -90,4 +90,16 @@ interface TicketRepository : JpaRepository<Ticket, Long> {
      * DONE 제외한 티켓 총 개수 (더보기 표시용)
      */
     fun countByProjectIdAndStatusNot(projectId: Long, status: TicketStatus): Long
+
+    /**
+     * 같은 프로젝트, 상태(칸반 컬럼)의 마지막 position (티켓 없으면 -1)
+     */
+    @Query(
+        """
+            SELECT COALESCE(MAX(t.position), -1) 
+            FROM Ticket t
+            WHERE t.projectId = :projectId AND t.status = :status
+        """
+    )
+    fun findMaxPosition(projectId: Long, status: TicketStatus): Int
 }

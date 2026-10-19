@@ -42,9 +42,11 @@ class Ticket(
     @Column(name = "estimated_hours", precision = 10, scale = 2)
     var estimatedHours: BigDecimal? = null,
 
+    // GitHub Issue/PR 번호 매핑
     @Column(name = "external_ref")
     var externalRef: String? = null,
 
+    // 티켓 순서 order
     @Column(nullable = false)
     var position: Int = 0
 ) : SoftDeletableEntity() {

@@ -36,6 +36,15 @@ class Milestone(
     var status: MilestoneStatus = MilestoneStatus.PLANNED
 ) : SoftDeletableEntity() {
 
+    /**
+     * 주어진 날짜가 마일스톤 기간 안에 있는지 검증 (마일스톤 시작일/종료일이 없으면 해당 경계는 검증하지 않음)
+     */
+    fun validateWithinPeriod(date: LocalDate) {
+        if ((startDate != null && date.isBefore(startDate)) || (dueDate != null && date.isAfter(dueDate))) {
+            throw InvalidInputException("티켓 기간은 마일스톤 기간($startDate ~ $dueDate) 안에 있어야 합니다")
+        }
+    }
+
     fun updateInfo(title: String, description: String?) {
         this.title = title
         this.description = description
