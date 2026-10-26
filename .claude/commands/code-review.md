@@ -4,6 +4,9 @@ description: 현재 변경사항(staged + unstaged)을 기준으로 코드 리�
 ex) 현재 폴더가 backend면 backend/ai/review.md
 ---
 
+## 리뷰 작성 파일
+- 명령 실행된 프로젝트 기준으로 ai/code-review.md에 작성, frontend는 frontend/ai/ 디렉토리, backend/ai/ 디렉토리
+
 ## 작업 순서
 
 1. `git diff HEAD`로 전체 변경사항을 확인한다 (staged + unstaged 모두 포함).
