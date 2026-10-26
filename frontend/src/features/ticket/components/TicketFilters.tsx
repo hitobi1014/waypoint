@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
-import { TicketPanel } from '@/features/ticket/components/TicketPanel.tsx';
+import TicketPanel from '@/features/ticket/components/TicketPanel.tsx';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 
 export const TicketFilters = () => {

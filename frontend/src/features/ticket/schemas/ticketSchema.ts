@@ -10,7 +10,6 @@ export const ticketFormSchema = z.object({
     .min(1, '티켓 제목은 필수입니다.')
     .max(100, '티켓 제목은 100자 이하여야 합니다'),
 
-  // TODO 프로젝트 정보는 ID만 있으면 될까?, 아니면 Project 타입 자체를?
   projectId: z.number({ error: '프로젝트를 선택해주세요' }),
 
   status: ticketStatusSchema,

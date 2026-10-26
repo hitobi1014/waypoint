@@ -1,17 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
-import type { Ticket } from '@/features/ticket/types.ts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CreateTicketRequest, Ticket } from '@/features/ticket/types.ts';
 import { mockTickets } from '@/features/ticket/mocks/tickets.ts';
+import { api } from '@/lib/api.ts';
 
-export function useTickets(projectId?: number) {
+export const useTickets = (projectId?: number) => {
   return useQuery<Ticket[]>({
     queryKey: ['tickets', projectId],
     queryFn: async () => {
-      // TODO: 실제 API 구현 시 fetch로 교체
-      // const url = projectId
-      //   ? `${import.meta.env.VITE_API_BASE_URL}/tickets?projectId=${projectId}`
-      //   : `${import.meta.env.VITE_API_BASE_URL}/tickets`;
-      // const response = await fetch(url);
-      // return response.json();
+      // TODO: api 구현 예정
 
       // Mock 데이터 필터링
       if (projectId) {
@@ -20,4 +16,14 @@ export function useTickets(projectId?: number) {
       return mockTickets;
     },
   });
-}
+};
+
+export const useCreateTicket = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: CreateTicketRequest) =>
+      api.post<Ticket>('/tickets', data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tickets'] }),
+  });
+};
