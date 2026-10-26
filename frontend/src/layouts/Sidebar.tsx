@@ -1,16 +1,23 @@
+import { Fragment } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Calendar,
   FolderKanban,
   LayoutDashboard,
   ListTodo,
+  Tag,
 } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
 
-const menuItems = [
-  { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
-  { path: '/projects', icon: FolderKanban, label: 'Projects' },
-  { path: '/tickets', icon: ListTodo, label: 'Tickets' },
-  { path: '/calendar', icon: Calendar, label: 'Calendar' },
+// 그룹 사이에는 구분선이 표시된다
+const menuGroups = [
+  [
+    { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
+    { path: '/projects', icon: FolderKanban, label: 'Projects' },
+    { path: '/tickets', icon: ListTodo, label: 'Tickets' },
+    { path: '/calendar', icon: Calendar, label: 'Calendar' },
+  ],
+  [{ path: '/labels', icon: Tag, label: 'Labels' }],
 ];
 
 export default function Sidebar() {
@@ -28,24 +35,29 @@ export default function Sidebar() {
         </h1>
       </div>
       <nav className="flex flex-col gap-1 p-4">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-          const active = isActive(item.path);
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                  : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-              }`}
-            >
-              <Icon className="h-5 w-5" />
-              {item.label}
-            </Link>
-          );
-        })}
+        {menuGroups.map((group, groupIndex) => (
+          <Fragment key={groupIndex}>
+            {groupIndex > 0 && <Separator className="my-2" />}
+            {group.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                      : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </Fragment>
+        ))}
       </nav>
     </aside>
   );

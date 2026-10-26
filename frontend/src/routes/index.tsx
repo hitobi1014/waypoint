@@ -5,6 +5,7 @@ import { ProjectList } from '@/features/project/pages/ProjectList';
 import ProjectDetail from '@/features/project/pages/ProjectDetail';
 import TicketList from '@/features/ticket/pages/TicketList';
 import { Calendar } from '@/features/calendar/pages/Calendar';
+import { LabelsPage } from '@/features/label/pages/LabelsPage';
 import MilestoneDetail from '@/features/milestone/pages/MilestoneDetail.tsx';
 
 export const router = createBrowserRouter([
@@ -35,6 +36,10 @@ export const router = createBrowserRouter([
       {
         path: 'calendar',
         element: <Calendar />,
+      },
+      {
+        path: 'labels',
+        element: <LabelsPage />,
       },
     ],
   },
