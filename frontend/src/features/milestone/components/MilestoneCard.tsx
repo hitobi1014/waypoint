@@ -67,7 +67,7 @@ export const MilestoneCard = ({
       onClick={() => onEdit?.(milestone)}
       onKeyDown={handleKeyDown}
       className={cn(
-        'bg-card cursor-pointer rounded-lg border p-4 transition-shadow hover:shadow-sm',
+        'bg-card rounded-lg border p-4 transition-shadow hover:shadow-sm',
         isOverdue && 'border-l-4 border-red-200 border-l-red-500 bg-red-50',
         !isOverdue &&
           isInProgress &&
@@ -84,7 +84,6 @@ export const MilestoneCard = ({
           <DropdownMenuTrigger
             render={
               <Button
-                className="cursor-pointer"
                 variant="ghost"
                 size="icon-sm"
                 aria-label="마일스톤 메뉴"
@@ -95,14 +94,10 @@ export const MilestoneCard = ({
             <Ellipsis />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-            <DropdownMenuItem
-              className="cursor-pointer"
-              onClick={() => onEdit?.(milestone)}
-            >
+            <DropdownMenuItem onClick={() => onEdit?.(milestone)}>
               수정
             </DropdownMenuItem>
             <DropdownMenuItem
-              className="cursor-pointer"
               variant="destructive"
               onClick={() => onDelete?.(milestone)}
             >

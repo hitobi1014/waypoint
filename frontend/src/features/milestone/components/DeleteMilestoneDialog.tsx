@@ -44,11 +44,8 @@ export const DeleteMilestoneDialog = ({
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <AlertDialogCancel className="cursor-pointer" disabled={isDeleting}>
-          취소
-        </AlertDialogCancel>
+        <AlertDialogCancel disabled={isDeleting}>취소</AlertDialogCancel>
         <AlertDialogAction
-          className="cursor-pointer"
           variant="destructive"
           onClick={onConfirm}
           disabled={isDeleting}

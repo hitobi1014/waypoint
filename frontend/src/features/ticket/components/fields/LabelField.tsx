@@ -169,7 +169,7 @@ interface LabelItemProps {
 function LabelItem({ label, checked, onToggle }: LabelItemProps) {
   return (
     <div
-      className="hover:bg-muted flex cursor-pointer items-start gap-2 rounded-md px-2 py-2"
+      className="hover:bg-muted flex items-start gap-2 rounded-md px-2 py-2"
       onClick={onToggle}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
