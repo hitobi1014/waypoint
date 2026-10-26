@@ -29,10 +29,10 @@ import {
   createMilestoneSchema,
 } from '@/features/milestone/schemas/milestoneSchema.ts';
 import type { Milestone } from '@/features/milestone/types.ts';
+import type { FormMode } from '@/types/form.ts';
 
-type mode = 'create' | 'edit';
 interface MilestonePanelProps {
-  mode?: mode;
+  mode?: FormMode;
   initialData?: Milestone;
   trigger?: React.ReactElement;
   projectId: number;
@@ -44,7 +44,7 @@ interface MilestonePanelProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-const SUCCESS_MESSAGE: Record<mode, string> = {
+const SUCCESS_MESSAGE: Record<FormMode, string> = {
   create: '😎 마일스톤 생성 성공',
   edit: '✅ 마일스톤 수정 성공',
 };

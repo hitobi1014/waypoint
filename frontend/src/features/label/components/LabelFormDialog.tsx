@@ -28,21 +28,21 @@ import {
 } from '@/features/label/schemas/labelSchema.ts';
 import type { Label } from '@/features/label/types.ts';
 import { isMac } from '@/lib/platform.ts';
+import type { FormMode } from '@/types/form.ts';
 
-type Mode = 'create' | 'edit';
 interface LabelFormDialogProps {
-  mode: Mode;
+  mode: FormMode;
   initialLabel?: Label;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-const SUCCESS_MESSAGE: Record<Mode, string> = {
+const SUCCESS_MESSAGE: Record<FormMode, string> = {
   create: '😎 라벨 생성 성공',
   edit: '✅ 라벨 수정 성공',
 };
 
-const FAILURE_MESSAGE: Record<Mode, string> = {
+const FAILURE_MESSAGE: Record<FormMode, string> = {
   create: '라벨 생성에 실패했습니다',
   edit: '라벨 수정에 실패했습니다',
 };
@@ -84,7 +84,6 @@ export const LabelFormDialog = ({
       } else {
         await updateLabel.mutateAsync({ id: initialLabel!.id, data: dto });
       }
-      // TODO API 연동 후 서버 응답 기준으로 성공 처리 (현재는 mutation이 껍데기라 저장되지 않음)
       toast.add({ type: 'success', description: SUCCESS_MESSAGE[mode] });
       onOpenChange(false);
     } catch (error: unknown) {

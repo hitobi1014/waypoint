@@ -2,9 +2,10 @@ import { Command, CornerDownLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { isMac } from '@/lib/platform.ts';
+import type { FormMode } from '@/types/form.ts';
 
 interface LabelFormFooterProps {
-  mode: 'create' | 'edit';
+  mode: FormMode;
   isSubmitting: boolean;
   onCancel: () => void;
 }

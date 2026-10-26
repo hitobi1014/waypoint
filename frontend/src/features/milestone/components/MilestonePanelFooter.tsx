@@ -2,9 +2,10 @@ import { Button } from '@/components/ui/button';
 import { SheetFooter } from '@/components/ui/sheet';
 import { MILESTONE_STATUS_CONFIG } from '@/features/milestone/constants/milestoneStatus.ts';
 import { cn } from '@/lib/utils.ts';
+import type { FormMode } from '@/types/form.ts';
 
 interface MilestonePanelFooterProps {
-  mode: 'create' | 'edit';
+  mode: FormMode;
   isSubmitting: boolean;
   onCancel: () => void;
 }
