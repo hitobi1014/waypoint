@@ -9,7 +9,9 @@ import com.pms.label.dto.toLabelResponse
 import com.pms.milestone.MilestoneRepository
 import com.pms.project.ProjectRepository
 import com.pms.ticket.dto.CreateTicketRequest
+import com.pms.ticket.dto.TicketListResponse
 import com.pms.ticket.dto.TicketResponse
+import com.pms.ticket.dto.toListResponse
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -60,5 +62,17 @@ class TicketService(
         ticketLabelRepository.saveAll(labelIds.map { TicketLabel(ticketId = savedTicket.id!!, labelId = it) })
 
         return TicketResponse.from(savedTicket, labels.map { it.toLabelResponse() })
+    }
+
+    fun getTickets(projectId: Long?): List<TicketListResponse> {
+        // 1. 프로젝트 지정 시 프로젝트 존재 검증 후 해당 프로젝트 티켓 조회, 미지정 시 삭제되지 않은 모든 프로젝트의 티켓 조회
+        val tickets = if (projectId != null) {
+            projectRepository.findByIdOrNull(projectId) ?: throw EntityNotFoundException.project(projectId)
+            ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(projectId)
+        } else {
+            ticketRepository.findAllInActiveProjects()
+        }
+
+        return tickets.map { it.toListResponse() }
     }
 }

@@ -612,4 +612,70 @@ class TicketRepositoryTest {
         // then
         assertEquals(0L, result)
     }
+
+    // ========================================
+    // 티켓 목록 조회 테스트
+    // ========================================
+
+    @Test
+    @DisplayName("findAllInActiveProjects - 삭제된 프로젝트의 티켓은 제외")
+    fun `findAllInActiveProjects excludes tickets of deleted projects`() {
+        // given
+        val alive = projectRepository.save(Project(name = "살아있는 프로젝트"))
+        val deleted = projectRepository.save(Project(name = "삭제될 프로젝트"))
+        ticketRepository.save(Ticket(projectId = alive.id!!, title = "살아있는 티켓"))
+        ticketRepository.save(Ticket(projectId = deleted.id!!, title = "고아 티켓"))
+        entityManager.flush()
+        projectRepository.delete(deleted) // soft delete (티켓은 그대로 남음)
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.findAllInActiveProjects()
+
+        // then
+        assertEquals(listOf("살아있는 티켓"), result.map { it.title })
+    }
+
+    @Test
+    @DisplayName("findAllInActiveProjects - soft delete된 티켓은 제외하고 프로젝트 > 상태 > position 순으로 정렬")
+    fun `findAllInActiveProjects excludes deleted tickets and sorts`() {
+        // given
+        val p1 = projectRepository.save(Project(name = "프로젝트 1"))
+        val p2 = projectRepository.save(Project(name = "프로젝트 2"))
+        ticketRepository.save(Ticket(projectId = p2.id!!, title = "p2-0", position = 0))
+        ticketRepository.save(Ticket(projectId = p1.id!!, title = "p1-DONE-0", status = TicketStatus.DONE, position = 0))
+        ticketRepository.save(Ticket(projectId = p1.id!!, title = "p1-BACKLOG-1", status = TicketStatus.BACKLOG, position = 1))
+        ticketRepository.save(Ticket(projectId = p1.id!!, title = "p1-BACKLOG-0", status = TicketStatus.BACKLOG, position = 0))
+        val removed = ticketRepository.save(Ticket(projectId = p1.id!!, title = "삭제된 티켓", status = TicketStatus.BACKLOG, position = 2))
+        entityManager.flush()
+        ticketRepository.delete(removed)
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.findAllInActiveProjects()
+
+        // then
+        assertEquals(listOf("p1-BACKLOG-0", "p1-BACKLOG-1", "p1-DONE-0", "p2-0"), result.map { it.title })
+    }
+
+    @Test
+    @DisplayName("findByProjectIdOrderByStatusAscPositionAscIdAsc - 해당 프로젝트 티켓만 상태 > position 순으로 조회")
+    fun `findByProjectId returns only that project sorted`() {
+        // given
+        val p1 = projectRepository.save(Project(name = "프로젝트 1"))
+        val p2 = projectRepository.save(Project(name = "프로젝트 2"))
+        ticketRepository.save(Ticket(projectId = p1.id!!, title = "b-1", status = TicketStatus.BACKLOG, position = 1))
+        ticketRepository.save(Ticket(projectId = p1.id!!, title = "b-0", status = TicketStatus.BACKLOG, position = 0))
+        ticketRepository.save(Ticket(projectId = p2.id!!, title = "다른 프로젝트", status = TicketStatus.BACKLOG, position = 0))
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(p1.id!!)
+
+        // then
+        assertEquals(listOf("b-0", "b-1"), result.map { it.title })
+    }
 }

@@ -316,4 +316,68 @@ class TicketServiceTest {
         assertTrue(response.labels.isEmpty())
         assertEquals(0, savedTicketLabels.captured.count())
     }
+
+    // ---------- getTickets ----------
+
+    @Test
+    @DisplayName("getTickets - projectId가 있으면 프로젝트 존재 확인 후 해당 프로젝트 티켓만 조회")
+    fun `getTickets with projectId returns project tickets`() {
+        // given
+        every { ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(1L) } returns listOf(
+            Ticket(id = 1L, projectId = 1L, title = "티켓 1", position = 0),
+            Ticket(id = 2L, projectId = 1L, title = "티켓 2", status = TicketStatus.DONE, position = 1),
+        )
+
+        // when
+        val result = ticketService.getTickets(1L)
+
+        // then
+        assertEquals(listOf(1L, 2L), result.map { it.id })
+        assertEquals("티켓 1", result[0].title)
+        assertEquals(TicketStatus.DONE, result[1].status)
+        verify(exactly = 1) { projectRepository.findById(1L) }
+        verify(exactly = 0) { ticketRepository.findAllInActiveProjects() }
+    }
+
+    @Test
+    @DisplayName("getTickets - projectId가 null이면 삭제되지 않은 프로젝트의 전체 티켓 조회")
+    fun `getTickets without projectId returns all tickets`() {
+        // given
+        every { ticketRepository.findAllInActiveProjects() } returns listOf(
+            Ticket(id = 1L, projectId = 1L, title = "프로젝트1 티켓"),
+            Ticket(id = 2L, projectId = 2L, title = "프로젝트2 티켓"),
+        )
+
+        // when
+        val result = ticketService.getTickets(null)
+
+        // then
+        assertEquals(listOf(1L, 2L), result.map { it.projectId })
+        verify(exactly = 0) { projectRepository.findById(any()) }
+        verify(exactly = 0) { ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(any()) }
+    }
+
+    @Test
+    @DisplayName("getTickets - 프로젝트가 없으면 EntityNotFoundException, 티켓을 조회하지 않음")
+    fun `getTickets throws when project not found`() {
+        // given
+        every { projectRepository.findById(999L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.getTickets(999L)
+        }
+        assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
+        verify(exactly = 0) { ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(any()) }
+    }
+
+    @Test
+    @DisplayName("getTickets - 티켓이 없으면 빈 리스트")
+    fun `getTickets returns empty list`() {
+        // given
+        every { ticketRepository.findAllInActiveProjects() } returns emptyList()
+
+        // when & then
+        assertTrue(ticketService.getTickets(null).isEmpty())
+    }
 }
