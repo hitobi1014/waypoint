@@ -1,6 +1,6 @@
 # CLAUDE.md — Backend (PMS)
 
-이 프로젝트는 개인용 PMS(Project Management System)의 백엔드입니다.
+이 프로젝트는 개인용 PMS (Project Management System)의 백엔드입니다.
 1인 개발/운영 서비스이며, 모노레포의 `backend/` 디렉토리입니다.
 
 ## 절대 규칙
@@ -32,7 +32,7 @@ src/main/kotlin/com/pms/
  └─ common/        # BaseEntity(soft delete 포함), 전역 예외처리, 공통 config
 ```
 
-새 도메인을 추가할 때도 이 구조(Entity/Controller/Service/Repository/dto)를 따른다.
+새 도메인을 추가할 때도 이 구조 (Entity/Controller/Service/Repository/dto)를 따른다.
 레이어를 가로지르는 공용 로직은 `common/`에 둔다.
 
 ## 코딩 컨벤션
@@ -45,7 +45,7 @@ src/main/kotlin/com/pms/
 ## Soft Delete 규칙
 
 - `projects`, `milestones`, `tickets`는 soft delete 대상이다 (`deleted_at` 컬럼).
-- `@SQLDelete` + `@Where(clause = "deleted_at IS NULL")` 패턴을 따른다.
+- `@SQLDelete` + `@SQLRestriction(clause = "deleted_at IS NULL")` 패턴을 따른다.
 - `subtasks`, `labels`, `activity_logs`는 hard delete로 유지한다 (soft delete 적용하지 않음).
 - 복구 API는 별도 엔드포인트로 분리한다 (`PATCH /{resource}/{id}/restore` 형태).
 
