@@ -75,4 +75,19 @@ class TicketService(
 
         return tickets.map { it.toListResponse() }
     }
+
+    fun getTicket(ticketId: Long): TicketResponse {
+        // 1. 티켓 조회
+        val ticket = ticketRepository.findByIdOrNull(ticketId) ?: throw EntityNotFoundException.ticket(ticketId)
+        projectRepository.findByIdOrNull(ticket.projectId) ?: throw EntityNotFoundException.project(ticket.projectId)
+
+        // 2. 티켓-라벨 조회
+        val labelIds = ticketLabelRepository.findByTicketId(ticketId)
+            .map { tl -> tl.labelId }
+
+        val labels = labelRepository.findAllById(labelIds).sortedBy { it.name }
+
+        // 3. 반환
+        return TicketResponse.from(ticket, labels.map { it.toLabelResponse() })
+    }
 }

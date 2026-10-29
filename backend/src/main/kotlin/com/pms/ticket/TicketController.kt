@@ -8,13 +8,7 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.Positive
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.validation.annotation.Validated
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
-import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RequestParam
-import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.*
 
 @RestController
 @RequestMapping("/api/tickets")
@@ -28,8 +22,14 @@ class TicketController(
     }
 
     @GetMapping
-    fun getTickets(@RequestParam(required = false) @Validated @Positive projectId: Long?): ResponseEntity<ApiResponse<List<TicketListResponse>>> {
+    fun getTickets(@RequestParam(required = false) @Positive(message = "프로젝트ID는 1 이상이어야 합니다.") projectId: Long?): ResponseEntity<ApiResponse<List<TicketListResponse>>> {
         val response = ticketService.getTickets(projectId)
+        return ResponseEntity.ok(ApiResponse.success(response))
+    }
+
+    @GetMapping("/{ticketId}")
+    fun getTicket(@PathVariable @Positive(message = "티켓ID는 1 이상이어야 합니다.") ticketId: Long): ResponseEntity<ApiResponse<TicketResponse>> {
+        val response = ticketService.getTicket(ticketId)
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 }

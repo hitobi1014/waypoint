@@ -380,4 +380,102 @@ class TicketServiceTest {
         // when & then
         assertTrue(ticketService.getTickets(null).isEmpty())
     }
+
+    // ---------- getTicket ----------
+
+    private fun ticket(id: Long = 7L, projectId: Long = 1L) = Ticket(
+        id = id,
+        projectId = projectId,
+        milestoneId = 3L,
+        title = "상세 티켓",
+        description = "상세 설명",
+        status = TicketStatus.IN_PROGRESS,
+        priority = TicketPriority.HIGH,
+        dueDate = LocalDate.of(2024, 5, 1),
+        estimatedHours = BigDecimal("2.50"),
+        externalRef = "#12",
+        position = 4,
+    )
+
+    @Test
+    @DisplayName("getTicket - 티켓과 라벨을 조회하고 라벨은 이름순으로 응답")
+    fun `getTicket returns ticket with labels sorted by name`() {
+        // given
+        val queriedIds = slot<Iterable<Long>>()
+        every { ticketRepository.findById(7L) } returns Optional.of(ticket())
+        every { ticketLabelRepository.findByTicketId(7L) } returns listOf(
+            TicketLabel(ticketId = 7L, labelId = 2L),
+            TicketLabel(ticketId = 7L, labelId = 1L),
+        )
+        every { labelRepository.findAllById(capture(queriedIds)) } returns listOf(
+            Label(id = 2L, name = "feature", color = "#00ff00", description = "기능"),
+            Label(id = 1L, name = "bug", color = "#ff0000"),
+        )
+
+        // when
+        val response = ticketService.getTicket(7L)
+
+        // then - 티켓 필드
+        assertEquals(7L, response.id)
+        assertEquals(1L, response.projectId)
+        assertEquals(3L, response.milestoneId)
+        assertEquals("상세 티켓", response.title)
+        assertEquals("상세 설명", response.description)
+        assertEquals(TicketStatus.IN_PROGRESS, response.status)
+        assertEquals(TicketPriority.HIGH, response.priority)
+        assertEquals(LocalDate.of(2024, 5, 1), response.dueDate)
+        assertEquals(BigDecimal("2.50"), response.estimatedHours)
+        assertEquals("#12", response.externalRef)
+        assertEquals(4, response.position)
+
+        // then - 라벨 (ticket_labels의 labelId로 조회, 이름순 정렬)
+        assertEquals(listOf(2L, 1L), queriedIds.captured.toList())
+        assertEquals(listOf("bug", "feature"), response.labels.map { it.name })
+        assertEquals(listOf(1L, 2L), response.labels.map { it.id })
+        assertEquals("기능", response.labels[1].description)
+    }
+
+    @Test
+    @DisplayName("getTicket - 라벨이 없으면 빈 라벨 리스트")
+    fun `getTicket returns empty labels when ticket has no labels`() {
+        // given
+        every { ticketRepository.findById(7L) } returns Optional.of(ticket())
+        every { ticketLabelRepository.findByTicketId(7L) } returns emptyList()
+
+        // when
+        val response = ticketService.getTicket(7L)
+
+        // then
+        assertTrue(response.labels.isEmpty())
+        assertEquals(7L, response.id)
+    }
+
+    @Test
+    @DisplayName("getTicket - 티켓이 없으면 EntityNotFoundException, 라벨을 조회하지 않음")
+    fun `getTicket throws when ticket not found`() {
+        // given
+        every { ticketRepository.findById(999L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.getTicket(999L)
+        }
+        assertEquals(ErrorCode.TICKET_NOT_FOUND, e.errorCode)
+        verify(exactly = 0) { ticketLabelRepository.findByTicketId(any()) }
+    }
+
+    @Test
+    @DisplayName("getTicket - 티켓의 프로젝트가 삭제되었으면 EntityNotFoundException, 라벨을 조회하지 않음")
+    fun `getTicket throws when project of ticket is deleted`() {
+        // given
+        every { ticketRepository.findById(7L) } returns Optional.of(ticket(projectId = 2L))
+        every { projectRepository.findById(2L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.getTicket(7L)
+        }
+        assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
+        verify(exactly = 0) { ticketLabelRepository.findByTicketId(any()) }
+    }
 }

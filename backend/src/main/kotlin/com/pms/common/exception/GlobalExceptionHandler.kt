@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 
 /**
@@ -52,6 +53,33 @@ class GlobalExceptionHandler {
                 message = it.defaultMessage ?: "Invalid value"
             )
         }
+
+        val errorResponse = ErrorResponse(
+            code = ErrorCode.INVALID_INPUT_VALUE.code,
+            message = "입력값 검증에 실패했습니다",
+            fieldErrors = fieldErrors
+        )
+
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error(errorResponse))
+    }
+
+    /**
+     * 파라미터 검증 실패 (@PathVariable, @RequestParam에 붙은 @Positive 등)
+     */
+    @ExceptionHandler(HandlerMethodValidationException::class)
+    fun handleHandlerMethodValidation(e: HandlerMethodValidationException): ResponseEntity<ApiResponse<Unit>> {
+        val fieldErrors = e.parameterValidationResults.flatMap { result ->
+            result.resolvableErrors.map {
+                FieldError(
+                    field = result.methodParameter.parameterName ?: "parameter",
+                    rejectedValue = result.argument,
+                    message = it.defaultMessage ?: "Invalid value"
+                )
+            }
+        }
+        logger.warn("Parameter validation failed: ${fieldErrors.map { "${it.field}: ${it.message}" }}")
 
         val errorResponse = ErrorResponse(
             code = ErrorCode.INVALID_INPUT_VALUE.code,
