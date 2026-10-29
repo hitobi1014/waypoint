@@ -1,4 +1,7 @@
-import type { KanbanColumn as KanbanCol } from '@/features/ticket/types.ts';
+import type {
+  KanbanColumn as KanbanCol,
+  TicketListResponse,
+} from '@/features/ticket/types.ts';
 import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.ts';
 import { cn } from '@/lib/utils.ts';
 import { TicketCard } from '@/features/ticket/components/TicketCard.tsx';
@@ -6,8 +9,13 @@ import { TicketCard } from '@/features/ticket/components/TicketCard.tsx';
 interface KanbanColumnProps {
   column: KanbanCol;
   projectNames: Map<number, string>;
+  onTicketClick: (ticket: TicketListResponse) => void;
 }
-export const KanbanColumn = ({ column, projectNames }: KanbanColumnProps) => {
+export const KanbanColumn = ({
+  column,
+  projectNames,
+  onTicketClick,
+}: KanbanColumnProps) => {
   const statusConfig = TICKET_STATUS_CONFIG[column.status];
 
   return (
@@ -37,6 +45,7 @@ export const KanbanColumn = ({ column, projectNames }: KanbanColumnProps) => {
               key={ticket.id}
               ticket={ticket}
               projectName={projectNames.get(ticket.projectId)}
+              onClick={onTicketClick}
             />
           ))
         )}

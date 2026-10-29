@@ -1,11 +1,19 @@
+import { useMemo } from 'react';
+import { parseISO } from 'date-fns';
 import type { FormMode } from '@/types/form.ts';
 import type { CreateTicketRequest, Ticket } from '@/features/ticket/types.ts';
-import { useCreateTicket } from '@/features/ticket/api/useTickets.ts';
-import { useForm } from 'react-hook-form';
+import type { Milestone } from '@/features/milestone/types.ts';
 import {
-  ticketFormSchema,
+  useCreateTicket,
+  useUpdateTicket,
+} from '@/features/ticket/api/useTickets.ts';
+import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  createTicketFormSchema,
   type TicketFormValues,
 } from '@/features/ticket/schemas/ticketSchema.ts';
+import { getMilestonePeriod } from '@/features/ticket/utils/dueDateRange.ts';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toApiDate } from '@/utils/dateUtils.ts';
 import { toast } from '@/components/ui/toast.tsx';
@@ -27,18 +35,35 @@ export const useTicketForm = ({
   projectId,
   onSuccess,
 }: UseTicketFormParams) => {
+  const queryClient = useQueryClient();
   const createTicket = useCreateTicket();
+  const updateTicket = useUpdateTicket();
+
+  // 마일스톤 기간 검증용: 마일스톤 필드가 이미 받아둔 캐시를 재사용
+  const resolver = useMemo(
+    () =>
+      zodResolver(
+        createTicketFormSchema((pid, milestoneId) => {
+          const milestone = queryClient
+            .getQueryData<Milestone[]>(['milestones', pid])
+            ?.find((m) => m.id === milestoneId);
+          return milestone ? getMilestonePeriod(milestone) : undefined;
+        }),
+      ),
+    [queryClient],
+  );
 
   const form = useForm<TicketFormValues>({
-    resolver: zodResolver(ticketFormSchema),
+    resolver,
     defaultValues: {
       title: initialData?.title || '',
-      projectId: projectId ?? initialData?.projectId,
+      // 수정 시에는 티켓 자신의 프로젝트가 우선 (목록 필터 projectId로 덮어쓰지 않는다)
+      projectId: initialData?.projectId ?? projectId,
       status: initialData?.status || 'BACKLOG',
       priority: initialData?.priority || 'MEDIUM',
       description: initialData?.description ?? null,
       milestoneId: initialData?.milestoneId ?? null,
-      dueDate: initialData?.dueDate ? new Date(initialData.dueDate) : null,
+      dueDate: initialData?.dueDate ? parseISO(initialData.dueDate) : null,
       estimatedHours: initialData?.estimatedHours ?? null,
       labelIds: initialData?.labels?.map((l) => l.id) || [],
     },
@@ -51,16 +76,13 @@ export const useTicketForm = ({
     };
 
     try {
-      if (mode === 'create') {
-        await createTicket.mutateAsync(dto);
+      if (mode === 'edit' && initialData) {
+        await updateTicket.mutateAsync({ id: initialData.id, data: dto });
       } else {
-        // TODO 미구현 상태 곧 구현 예정
-        // await updateTicket(initialData?.id, dto);
-        console.log('Update:', dto);
+        await createTicket.mutateAsync(dto);
       }
       toast.add({ type: 'success', description: TICKET_SUCCESS_MESSAGE[mode] });
       onSuccess();
-      form.reset();
     } catch (error: unknown) {
       toast.add({
         type: 'error',

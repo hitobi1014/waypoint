@@ -12,9 +12,10 @@ import {
 
 interface KanbanBoardProps {
   tickets: TicketListResponse[];
+  onTicketClick: (ticket: TicketListResponse) => void;
 }
 
-export const KanbanBoard = ({ tickets }: KanbanBoardProps) => {
+export const KanbanBoard = ({ tickets, onTicketClick }: KanbanBoardProps) => {
   const { data: projects = [] } = useProjects();
 
   // projectId -> 프로젝트명 (카드에 프로젝트명 표시용)
@@ -39,6 +40,7 @@ export const KanbanBoard = ({ tickets }: KanbanBoardProps) => {
           key={column.status}
           column={column}
           projectNames={projectNames}
+          onTicketClick={onTicketClick}
         />
       ))}
     </div>

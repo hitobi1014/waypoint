@@ -10,14 +10,30 @@ import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts'
 interface TicketCardProps {
   ticket: TicketListResponse;
   projectName?: string;
+  onClick: (ticket: TicketListResponse) => void;
 }
 
-export const TicketCard = ({ ticket, projectName }: TicketCardProps) => {
+export const TicketCard = ({
+  ticket,
+  projectName,
+  onClick,
+}: TicketCardProps) => {
   const projectId = useProjectIdParam();
   const priorityConfig = TICKET_PRIORITY_CONFIG[ticket.priority];
 
   return (
-    <Card className="cursor-pointer transition-shadow hover:shadow-md">
+    <Card
+      role="button"
+      tabIndex={0}
+      onClick={() => onClick(ticket)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick(ticket);
+        }
+      }}
+      className="cursor-pointer transition-shadow hover:shadow-md"
+    >
       <CardHeader className="p-3">
         <div className="flex items-start justify-between gap-2">
           <h4 className="line-clamp-2 text-sm font-medium">{ticket.title}</h4>

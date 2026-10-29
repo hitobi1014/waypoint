@@ -44,9 +44,7 @@ export interface CreateTicketRequest {
   labelIds?: number[]; // Label ID 배열
 }
 
-export interface UpdateTicketRequest extends CreateTicketRequest {
-  id: number;
-}
+export type UpdateTicketRequest = CreateTicketRequest;
 
 // 칸반보드 컬럼 타입
 export interface KanbanColumn {

@@ -15,6 +15,7 @@ import { StatusField } from '@/features/ticket/components/fields/StatusField.tsx
 import { MilestoneIdField } from '@/features/ticket/components/fields/MilestoneIdField.tsx';
 import { ProjectIdField } from '@/features/ticket/components/fields/ProjectIdField.tsx';
 import { useLabels } from '@/features/label/api/useLabels.ts';
+import { useDueDateRange } from '@/features/ticket/hooks/useDueDateRange.ts';
 import type { TicketFormValues } from '@/features/ticket/schemas/ticketSchema.ts';
 
 export const TicketFormFields = () => {
@@ -25,6 +26,10 @@ export const TicketFormFields = () => {
     formState: { errors },
   } = useFormContext<TicketFormValues>();
   const { data: labels = [] } = useLabels();
+  const projectId = watch('projectId');
+  const milestoneId = watch('milestoneId');
+  // 오늘 이후 + 선택한 마일스톤 기간 내로 마감일 제한
+  const { minDate, maxDate } = useDueDateRange(projectId, milestoneId);
 
   return (
     <FieldGroup className="flex-1">
@@ -69,7 +74,7 @@ export const TicketFormFields = () => {
           control={control}
           render={({ field }) => (
             <MilestoneIdField
-              projectId={watch('projectId')}
+              projectId={projectId}
               value={field.value}
               onValueChange={field.onChange}
             />
@@ -100,8 +105,12 @@ export const TicketFormFields = () => {
             control={control}
             render={({ field }) => (
               <CustomDatePicker
+                // 마일스톤이 바뀌면 달력 초기 월을 새 범위 기준으로 다시 계산
+                key={milestoneId ?? 'none'}
                 value={field.value ?? undefined}
                 onChange={field.onChange}
+                minDate={minDate}
+                maxDate={maxDate}
               />
             )}
           />

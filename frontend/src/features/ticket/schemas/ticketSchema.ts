@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { startOfDay } from 'date-fns';
 import { ticketStatusSchema } from '@/features/ticket/constants/ticketStatus.ts';
 import { ticketPrioritySchema } from '@/features/ticket/constants/ticketPriority.ts';
 
-// 티켓 생성/수정 폼
-export const ticketFormSchema = z.object({
+// 티켓 생성/수정 폼 (마일스톤 필드와 무관한 기본 필드)
+const ticketFormBaseSchema = z.object({
   // 필수 필드
   title: z
     .string()
@@ -51,4 +52,32 @@ export const ticketFormSchema = z.object({
   labelIds: z.array(z.number()),
 });
 
-export type TicketFormValues = z.infer<typeof ticketFormSchema>;
+export type TicketFormValues = z.infer<typeof ticketFormBaseSchema>;
+
+/** 마일스톤의 마감일 허용 범위 조회 함수 (스키마는 마일스톤 데이터를 직접 알지 못하므로 주입) */
+type GetMilestoneRange = (
+  projectId: number,
+  milestoneId: number,
+) => { start?: Date; end?: Date } | undefined;
+
+export const createTicketFormSchema = (getMilestoneRange: GetMilestoneRange) =>
+  ticketFormBaseSchema.superRefine((values, ctx) => {
+    const { dueDate, projectId, milestoneId } = values;
+    if (!dueDate || milestoneId == null) return;
+
+    const range = getMilestoneRange(projectId, milestoneId);
+    if (!range) return;
+
+    // 달력은 직접 입력을 막지 못하므로 제출 시에도 마일스톤 기간을 검증
+    const day = startOfDay(dueDate);
+    if (
+      (range.start && day < startOfDay(range.start)) ||
+      (range.end && day > startOfDay(range.end))
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['dueDate'],
+        message: '마감일은 마일스톤 기간 내에서 선택해주세요',
+      });
+    }
+  });
