@@ -1,4 +1,4 @@
-import type { Ticket } from '@/features/ticket/types.ts';
+import type { TicketListResponse } from '@/features/ticket/types.ts';
 import { TICKET_PRIORITY_CONFIG } from '@/features/ticket/constants/ticketPriority.ts';
 import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
 import CustomBadge from '@/components/CustomBadge.tsx';
@@ -8,10 +8,11 @@ import { format } from 'date-fns';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 
 interface TicketCardProps {
-  ticket: Ticket;
+  ticket: TicketListResponse;
+  projectName?: string;
 }
 
-export const TicketCard = ({ ticket }: TicketCardProps) => {
+export const TicketCard = ({ ticket, projectName }: TicketCardProps) => {
   const projectId = useProjectIdParam();
   const priorityConfig = TICKET_PRIORITY_CONFIG[ticket.priority];
 
@@ -28,10 +29,8 @@ export const TicketCard = ({ ticket }: TicketCardProps) => {
       </CardHeader>
       <CardContent className="space-y-2 p-3 pt-0">
         {/* 프로젝트 필터가 전체일 때만 프로젝트명 표시 */}
-        {projectId === undefined && (
-          <p className="text-muted-foreground text-xs">
-            📁 {ticket.projectName}
-          </p>
+        {projectId === undefined && projectName && (
+          <p className="text-muted-foreground text-xs">📁 {projectName}</p>
         )}
 
         {/* 마감일 */}

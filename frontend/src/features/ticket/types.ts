@@ -21,6 +21,17 @@ export interface Ticket {
   updatedAt: string;
 }
 
+export interface TicketListResponse {
+  id: number;
+  projectId: number;
+  milestoneId: number | null;
+  title: string;
+  status: TicketStatus;
+  priority: TicketPriority;
+  dueDate: string | null;
+  position: number;
+}
+
 export interface CreateTicketRequest {
   title: string;
   description?: string | null;
@@ -41,5 +52,5 @@ export interface UpdateTicketRequest extends CreateTicketRequest {
 export interface KanbanColumn {
   status: TicketStatus;
   label: string;
-  tickets: Ticket[];
+  tickets: TicketListResponse[];
 }

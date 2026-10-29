@@ -5,8 +5,9 @@ import { TicketCard } from '@/features/ticket/components/TicketCard.tsx';
 
 interface KanbanColumnProps {
   column: KanbanCol;
+  projectNames: Map<number, string>;
 }
-export const KanbanColumn = ({ column }: KanbanColumnProps) => {
+export const KanbanColumn = ({ column, projectNames }: KanbanColumnProps) => {
   const statusConfig = TICKET_STATUS_CONFIG[column.status];
 
   return (
@@ -32,7 +33,11 @@ export const KanbanColumn = ({ column }: KanbanColumnProps) => {
           </div>
         ) : (
           column.tickets.map((ticket) => (
-            <TicketCard key={ticket.id} ticket={ticket} />
+            <TicketCard
+              key={ticket.id}
+              ticket={ticket}
+              projectName={projectNames.get(ticket.projectId)}
+            />
           ))
         )}
       </div>
