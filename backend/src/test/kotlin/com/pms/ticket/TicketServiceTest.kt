@@ -12,6 +12,7 @@ import com.pms.milestone.fixture.MilestoneFixture
 import com.pms.project.ProjectRepository
 import com.pms.project.fixture.ProjectFixture
 import com.pms.ticket.dto.CreateTicketRequest
+import com.pms.ticket.dto.UpdateTicketRequest
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
@@ -51,6 +52,7 @@ class TicketServiceTest {
 
     private val savedTicket = slot<Ticket>()
     private val savedTicketLabels = slot<Iterable<TicketLabel>>()
+    private val deletedTicketLabels = slot<Iterable<TicketLabel>>()
 
     @BeforeEach
     fun setUp() {
@@ -74,6 +76,7 @@ class TicketServiceTest {
         }
         every { labelRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
         every { ticketLabelRepository.saveAll(capture(savedTicketLabels)) } answers { savedTicketLabels.captured.toList() }
+        every { ticketLabelRepository.deleteAll(capture(deletedTicketLabels)) } returns Unit
     }
 
     private fun request(
@@ -477,5 +480,293 @@ class TicketServiceTest {
         }
         assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
         verify(exactly = 0) { ticketLabelRepository.findByTicketId(any()) }
+    }
+
+    // ---------- updateTicket ----------
+
+    private fun updateRequest(
+        milestoneId: Long? = null,
+        status: TicketStatus = TicketStatus.IN_PROGRESS,
+        dueDate: LocalDate? = null,
+        labelIds: List<Long>? = null,
+    ) = UpdateTicketRequest(
+        milestoneId = milestoneId,
+        title = "수정된 제목",
+        description = "수정된 설명",
+        status = status,
+        priority = TicketPriority.LOW,
+        dueDate = dueDate,
+        estimatedHours = BigDecimal("5.00"),
+        externalRef = "#99",
+        labelIds = labelIds,
+    )
+
+    /** 기존 티켓(id=7, 프로젝트 1, IN_PROGRESS, position=4)과 기존 라벨 연결을 stub */
+    private fun stubExisting(
+        existing: Ticket = ticket(),
+        savedLabelIds: List<Long> = emptyList(),
+    ): Ticket {
+        every { ticketRepository.findById(existing.id!!) } returns Optional.of(existing)
+        every { ticketLabelRepository.findByTicketId(existing.id!!) } returns
+            savedLabelIds.map { TicketLabel(ticketId = existing.id!!, labelId = it) }
+        return existing
+    }
+
+    private fun label(id: Long, name: String) = Label(id = id, name = name, color = "#000000")
+
+    @Test
+    @DisplayName("updateTicket - 필드를 수정하고 응답으로 매핑 (상태 동일하면 position 유지)")
+    fun `updateTicket updates fields and keeps position when status unchanged`() {
+        // given
+        val existing = stubExisting()
+
+        // when
+        val response = ticketService.updateTicket(7L, updateRequest(status = TicketStatus.IN_PROGRESS, dueDate = LocalDate.of(2024, 6, 1)))
+
+        // then - Entity (Dirty Checking 대상)
+        assertEquals("수정된 제목", existing.title)
+        assertEquals("수정된 설명", existing.description)
+        assertEquals(TicketPriority.LOW, existing.priority)
+        assertNull(existing.milestoneId)
+        assertEquals(LocalDate.of(2024, 6, 1), existing.dueDate)
+        assertEquals(BigDecimal("5.00"), existing.estimatedHours)
+        assertEquals("#99", existing.externalRef)
+        assertEquals(4, existing.position)
+
+        // then - 응답
+        assertEquals(7L, response.id)
+        assertEquals("수정된 제목", response.title)
+        assertEquals(4, response.position)
+        verify(exactly = 0) { ticketRepository.findMaxPosition(any(), any()) }
+        verify(exactly = 0) { ticketRepository.save(any()) }
+    }
+
+    @Test
+    @DisplayName("updateTicket - 상태가 바뀌면 티켓의 프로젝트 기준 새 컬럼의 맨 끝(max+1)으로 이동")
+    fun `updateTicket moves to end of new column when status changed`() {
+        // given
+        val existing = stubExisting(ticket(projectId = 1L))
+        every { ticketRepository.findMaxPosition(1L, TicketStatus.DONE) } returns 9
+
+        // when
+        val response = ticketService.updateTicket(7L, updateRequest(status = TicketStatus.DONE))
+
+        // then
+        assertEquals(TicketStatus.DONE, existing.status)
+        assertEquals(10, existing.position)
+        assertEquals(10, response.position)
+        verify(exactly = 1) { ticketRepository.findMaxPosition(1L, TicketStatus.DONE) }
+    }
+
+    @Test
+    @DisplayName("updateTicket - 새 컬럼이 비어 있으면 position은 0")
+    fun `updateTicket position is zero when new column is empty`() {
+        // given
+        val existing = stubExisting()
+        every { ticketRepository.findMaxPosition(1L, TicketStatus.REVIEW) } returns -1
+
+        // when
+        ticketService.updateTicket(7L, updateRequest(status = TicketStatus.REVIEW))
+
+        // then
+        assertEquals(0, existing.position)
+    }
+
+    // ----- 라벨 -----
+
+    @Test
+    @DisplayName("updateTicket - 요청 라벨과 기존 라벨의 차이만 반영 (추가 = 요청 - 기존, 삭제 = 기존 - 요청)")
+    fun `updateTicket applies label diff`() {
+        // given - 기존 {1,2,3}, 요청 {2,3,4}
+        stubExisting(savedLabelIds = listOf(1L, 2L, 3L))
+        every { labelRepository.findAllById(any<Iterable<Long>>()) } returns listOf(
+            label(4L, "z-label"), label(2L, "b-label"), label(3L, "a-label"),
+        )
+
+        // when
+        val response = ticketService.updateTicket(7L, updateRequest(labelIds = listOf(2L, 3L, 4L)))
+
+        // then
+        assertEquals(listOf(4L), savedTicketLabels.captured.map { it.labelId })
+        assertEquals(listOf(1L), deletedTicketLabels.captured.map { it.labelId })
+        assertTrue(savedTicketLabels.captured.all { it.ticketId == 7L })
+        // 응답 라벨은 이름순
+        assertEquals(listOf("a-label", "b-label", "z-label"), response.labels.map { it.name })
+    }
+
+    @Test
+    @DisplayName("updateTicket - labelIds가 null이면 기존 라벨 전체 삭제")
+    fun `updateTicket removes all labels when labelIds is null`() {
+        // given
+        stubExisting(savedLabelIds = listOf(1L, 2L))
+
+        // when
+        val response = ticketService.updateTicket(7L, updateRequest(labelIds = null))
+
+        // then
+        assertEquals(listOf(1L, 2L), deletedTicketLabels.captured.map { it.labelId })
+        assertEquals(0, savedTicketLabels.captured.count())
+        assertTrue(response.labels.isEmpty())
+    }
+
+    @Test
+    @DisplayName("updateTicket - labelIds가 빈 리스트여도 기존 라벨 전체 삭제")
+    fun `updateTicket removes all labels when labelIds is empty`() {
+        // given
+        stubExisting(savedLabelIds = listOf(1L))
+
+        // when
+        ticketService.updateTicket(7L, updateRequest(labelIds = emptyList()))
+
+        // then
+        assertEquals(listOf(1L), deletedTicketLabels.captured.map { it.labelId })
+        assertEquals(0, savedTicketLabels.captured.count())
+    }
+
+    @Test
+    @DisplayName("updateTicket - 요청 라벨이 기존과 같으면 추가/삭제 없음")
+    fun `updateTicket does nothing for labels when same`() {
+        // given
+        stubExisting(savedLabelIds = listOf(1L, 2L))
+        every { labelRepository.findAllById(any<Iterable<Long>>()) } returns listOf(label(1L, "a"), label(2L, "b"))
+
+        // when
+        val response = ticketService.updateTicket(7L, updateRequest(labelIds = listOf(2L, 1L)))
+
+        // then
+        assertEquals(0, deletedTicketLabels.captured.count())
+        assertEquals(0, savedTicketLabels.captured.count())
+        assertEquals(2, response.labels.size)
+    }
+
+    @Test
+    @DisplayName("updateTicket - 요청 라벨의 중복 ID는 한 번만 추가")
+    fun `updateTicket removes duplicate label ids`() {
+        // given
+        stubExisting(savedLabelIds = emptyList())
+        every { labelRepository.findAllById(any<Iterable<Long>>()) } returns listOf(label(4L, "a"))
+
+        // when
+        ticketService.updateTicket(7L, updateRequest(labelIds = listOf(4L, 4L)))
+
+        // then
+        assertEquals(listOf(4L), savedTicketLabels.captured.map { it.labelId })
+    }
+
+    @Test
+    @DisplayName("updateTicket - 존재하지 않는 라벨이 있으면 EntityNotFoundException, 아무것도 변경하지 않음")
+    fun `updateTicket throws when label not found and changes nothing`() {
+        // given
+        val existing = stubExisting(savedLabelIds = listOf(1L))
+        every { labelRepository.findAllById(any<Iterable<Long>>()) } returns listOf(label(1L, "a"))
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.updateTicket(7L, updateRequest(labelIds = listOf(1L, 2L)))
+        }
+        assertEquals(ErrorCode.LABEL_NOT_FOUND, e.errorCode)
+        assertEquals("상세 티켓", existing.title)
+        verify(exactly = 0) { ticketLabelRepository.deleteAll(any<Iterable<TicketLabel>>()) }
+        verify(exactly = 0) { ticketLabelRepository.saveAll(any<Iterable<TicketLabel>>()) }
+    }
+
+    // ----- 티켓 / 프로젝트 / 마일스톤 검증 -----
+
+    @Test
+    @DisplayName("updateTicket - 티켓이 없으면 EntityNotFoundException")
+    fun `updateTicket throws when ticket not found`() {
+        // given
+        every { ticketRepository.findById(999L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.updateTicket(999L, updateRequest())
+        }
+        assertEquals(ErrorCode.TICKET_NOT_FOUND, e.errorCode)
+        verify(exactly = 0) { ticketLabelRepository.findByTicketId(any()) }
+    }
+
+    @Test
+    @DisplayName("updateTicket - 티켓의 프로젝트가 삭제되었으면 EntityNotFoundException")
+    fun `updateTicket throws when project of ticket is deleted`() {
+        // given
+        stubExisting(ticket(projectId = 2L))
+        every { projectRepository.findById(2L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.updateTicket(7L, updateRequest())
+        }
+        assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
+    }
+
+    @Test
+    @DisplayName("updateTicket - 마일스톤이 없으면 EntityNotFoundException")
+    fun `updateTicket throws when milestone not found`() {
+        // given
+        stubExisting()
+        every { milestoneRepository.findById(999L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.updateTicket(7L, updateRequest(milestoneId = 999L))
+        }
+        assertEquals(ErrorCode.MILESTONE_NOT_FOUND, e.errorCode)
+    }
+
+    @Test
+    @DisplayName("updateTicket - 티켓의 프로젝트와 다른 프로젝트의 마일스톤이면 InvalidInputException")
+    fun `updateTicket throws when milestone belongs to another project`() {
+        // given - 티켓은 프로젝트 1, 마일스톤은 프로젝트 2
+        stubExisting(ticket(projectId = 1L))
+        every { milestoneRepository.findById(5L) } returns
+            Optional.of(MilestoneFixture.create(id = 5L, projectId = 2L))
+
+        // when & then
+        assertThrows(InvalidInputException::class.java) {
+            ticketService.updateTicket(7L, updateRequest(milestoneId = 5L))
+        }
+    }
+
+    @Test
+    @DisplayName("updateTicket - dueDate가 마일스톤 기간을 벗어나면 InvalidInputException, 티켓은 변경되지 않음")
+    fun `updateTicket throws when dueDate out of milestone period`() {
+        // given - 마일스톤 기간: 2024-01-01 ~ 2024-03-31
+        val existing = stubExisting()
+        every { milestoneRepository.findById(5L) } returns Optional.of(
+            MilestoneFixture.create(
+                id = 5L, projectId = 1L,
+                startDate = LocalDate.of(2024, 1, 1), dueDate = LocalDate.of(2024, 3, 31),
+            )
+        )
+
+        // when & then
+        assertThrows(InvalidInputException::class.java) {
+            ticketService.updateTicket(7L, updateRequest(milestoneId = 5L, dueDate = LocalDate.of(2024, 4, 1)))
+        }
+        assertEquals("상세 티켓", existing.title)
+    }
+
+    @Test
+    @DisplayName("updateTicket - 유효한 마일스톤으로 변경하고, null이면 마일스톤 해제")
+    fun `updateTicket assigns and clears milestone`() {
+        // given
+        val existing = stubExisting()
+        every { milestoneRepository.findById(5L) } returns
+            Optional.of(MilestoneFixture.create(id = 5L, projectId = 1L))
+
+        // when - 지정
+        val assigned = ticketService.updateTicket(7L, updateRequest(milestoneId = 5L))
+
+        // then
+        assertEquals(5L, existing.milestoneId)
+        assertEquals(5L, assigned.milestoneId)
+
+        // when - 해제
+        val cleared = ticketService.updateTicket(7L, updateRequest(milestoneId = null))
+
+        // then
+        assertNull(existing.milestoneId)
+        assertNull(cleared.milestoneId)
     }
 }
