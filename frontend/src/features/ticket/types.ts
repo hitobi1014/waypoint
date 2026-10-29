@@ -44,7 +44,7 @@ export interface CreateTicketRequest {
   labelIds?: number[]; // Label ID 배열
 }
 
-export type UpdateTicketRequest = CreateTicketRequest;
+export type UpdateTicketRequest = Omit<CreateTicketRequest, 'projectId'>;
 
 // 칸반보드 컬럼 타입
 export interface KanbanColumn {

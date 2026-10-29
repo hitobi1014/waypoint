@@ -1,7 +1,11 @@
 import { useMemo } from 'react';
 import { parseISO } from 'date-fns';
 import type { FormMode } from '@/types/form.ts';
-import type { CreateTicketRequest, Ticket } from '@/features/ticket/types.ts';
+import type {
+  CreateTicketRequest,
+  Ticket,
+  UpdateTicketRequest,
+} from '@/features/ticket/types.ts';
 import type { Milestone } from '@/features/milestone/types.ts';
 import {
   useCreateTicket,
@@ -70,16 +74,22 @@ export const useTicketForm = ({
   });
 
   const onSubmit = form.handleSubmit(async (data) => {
-    const dto: CreateTicketRequest = {
-      ...data,
-      dueDate: toApiDate(data.dueDate),
+    // projectId는 생성에만 필요하므로 분리하고, 나머지는 생성/수정이 공유한다
+    const { projectId, ...fields } = data;
+    const updateDto: UpdateTicketRequest = {
+      ...fields,
+      dueDate: toApiDate(fields.dueDate),
     };
 
     try {
       if (mode === 'edit' && initialData) {
-        await updateTicket.mutateAsync({ ticketId: initialData.id, data: dto });
+        await updateTicket.mutateAsync({
+          ticketId: initialData.id,
+          data: updateDto,
+        });
       } else {
-        await createTicket.mutateAsync(dto);
+        const createDto: CreateTicketRequest = { ...updateDto, projectId };
+        await createTicket.mutateAsync(createDto);
       }
       toast.add({ type: 'success', description: TICKET_SUCCESS_MESSAGE[mode] });
       onSuccess();

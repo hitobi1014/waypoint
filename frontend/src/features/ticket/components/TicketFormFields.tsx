@@ -1,5 +1,10 @@
 import { Controller, useFormContext } from 'react-hook-form';
-import { Field, FieldError, FieldGroup } from '@/components/ui/field';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -18,7 +23,13 @@ import { useLabels } from '@/features/label/api/useLabels.ts';
 import { useDueDateRange } from '@/features/ticket/hooks/useDueDateRange.ts';
 import type { TicketFormValues } from '@/features/ticket/schemas/ticketSchema.ts';
 
-export const TicketFormFields = () => {
+interface TicketFormFieldsProps {
+  isProjectDisabled?: boolean;
+}
+
+export const TicketFormFields = ({
+  isProjectDisabled,
+}: TicketFormFieldsProps) => {
   const {
     register,
     control,
@@ -61,9 +72,16 @@ export const TicketFormFields = () => {
             <ProjectIdField
               value={field.value}
               onValueChange={field.onChange}
+              disabled={isProjectDisabled}
             />
           )}
         />
+        {isProjectDisabled && (
+          <FieldDescription className="text-muted-foreground text-xs">
+            프로젝트는 변경할 수 없습니다
+          </FieldDescription>
+        )}
+
         <FieldError errors={[errors.projectId]} />
       </Field>
       {/*4.마일스톤*/}

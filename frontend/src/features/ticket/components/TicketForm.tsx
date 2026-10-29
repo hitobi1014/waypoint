@@ -32,7 +32,7 @@ export const TicketForm = ({
         onSubmit={onSubmit}
         className="flex h-full flex-col space-y-4 px-4 py-2"
       >
-        <TicketFormFields />
+        <TicketFormFields isProjectDisabled={mode === 'edit'} />
 
         <SheetFooter className="border-t p-4">
           <div className="flex w-full items-center justify-end gap-2">
