@@ -77,7 +77,7 @@ export const useTicketForm = ({
 
     try {
       if (mode === 'edit' && initialData) {
-        await updateTicket.mutateAsync({ id: initialData.id, data: dto });
+        await updateTicket.mutateAsync({ ticketId: initialData.id, data: dto });
       } else {
         await createTicket.mutateAsync(dto);
       }

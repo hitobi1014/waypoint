@@ -42,8 +42,13 @@ export const useUpdateTicket = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: UpdateTicketRequest }) =>
-      api.patch<Ticket>(`/tickets/${id}`, data),
+    mutationFn: ({
+      ticketId,
+      data,
+    }: {
+      ticketId: number;
+      data: UpdateTicketRequest;
+    }) => api.patch<Ticket>(`/tickets/${ticketId}`, data),
     onSuccess: async () => {
       // 열려 있는 패널의 상세는 즉시 refetch하지 않고(폼이 스켈레톤으로 바뀌는 깜빡임 방지)
       // stale 처리만 해서 다음에 열 때 새로 받는다
