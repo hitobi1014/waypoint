@@ -1,6 +1,8 @@
 package com.pms.ticket
 
 import com.pms.common.dto.ApiResponse
+import com.pms.common.constant.ValidationMessages.PROJECT_ID_POSITIVE
+import com.pms.common.constant.ValidationMessages.TICKET_ID_POSITIVE
 import com.pms.ticket.dto.CreateTicketRequest
 import com.pms.ticket.dto.TicketListResponse
 import com.pms.ticket.dto.TicketResponse
@@ -23,23 +25,24 @@ class TicketController(
     }
 
     @GetMapping
-    fun getTickets(@RequestParam(required = false) @Positive(message = "프로젝트ID는 1 이상이어야 합니다.") projectId: Long?): ResponseEntity<ApiResponse<List<TicketListResponse>>> {
+    fun getTickets(@RequestParam(required = false) @Positive(message = PROJECT_ID_POSITIVE) projectId: Long?): ResponseEntity<ApiResponse<List<TicketListResponse>>> {
         val response = ticketService.getTickets(projectId)
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 
     @GetMapping("/{ticketId}")
-    fun getTicket(@PathVariable @Positive(message = "티켓ID는 1 이상이어야 합니다.") ticketId: Long): ResponseEntity<ApiResponse<TicketResponse>> {
+    fun getTicket(@PathVariable @Positive(message = TICKET_ID_POSITIVE) ticketId: Long): ResponseEntity<ApiResponse<TicketResponse>> {
         val response = ticketService.getTicket(ticketId)
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 
     @PatchMapping("/{ticketId}")
     fun updateTicket(
-        @PathVariable @Positive(message = "티켓ID는 1 이상이어야 합니다.") ticketId: Long,
+        @PathVariable @Positive(message = TICKET_ID_POSITIVE) ticketId: Long,
         @Valid @RequestBody updateTicketRequest: UpdateTicketRequest
     ): ResponseEntity<ApiResponse<TicketResponse>> {
         val response = ticketService.updateTicket(ticketId, updateTicketRequest)
         return ResponseEntity.ok(ApiResponse.success(response))
     }
+
 }
