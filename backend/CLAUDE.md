@@ -77,7 +77,7 @@ src/main/kotlin/com/pms/
 
 ## Soft Delete 규칙
 
-- `projects`, `milestones`, `tickets`는 soft delete 대상이다 (`deleted_at` 컬럼).
+- `projects`, `milestones`는 soft delete 대상이다 (`deleted_at` 컬럼).
 - `@SQLDelete` + `@SQLRestriction(clause = "deleted_at IS NULL")` 패턴을 따른다.
 - `subtasks`, `labels`, `activity_logs`는 hard delete로 유지한다 (soft delete 적용하지 않음).
 - 복구 API는 별도 엔드포인트로 분리한다 (`PATCH /{resource}/{id}/restore` 형태).
