@@ -13,9 +13,14 @@ import {
 interface KanbanBoardProps {
   tickets: TicketListResponse[];
   onTicketClick: (ticket: TicketListResponse) => void;
+  onDelete: (ticket: TicketListResponse) => void;
 }
 
-export const KanbanBoard = ({ tickets, onTicketClick }: KanbanBoardProps) => {
+export const KanbanBoard = ({
+  tickets,
+  onTicketClick,
+  onDelete,
+}: KanbanBoardProps) => {
   const { data: projects = [] } = useProjects();
 
   // projectId -> 프로젝트명 (카드에 프로젝트명 표시용)
@@ -41,6 +46,7 @@ export const KanbanBoard = ({ tickets, onTicketClick }: KanbanBoardProps) => {
           column={column}
           projectNames={projectNames}
           onTicketClick={onTicketClick}
+          onDelete={onDelete}
         />
       ))}
     </div>

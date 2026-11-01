@@ -1,0 +1,79 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog.tsx';
+import { TriangleAlert } from 'lucide-react';
+import { toast } from '@/components/ui/toast.tsx';
+import { useDeleteTicket } from '@/features/ticket/api/useTickets.ts';
+import {
+  TICKET_DELETE_FAILURE_MESSAGE,
+  TICKET_DELETE_SUCCESS_MESSAGE,
+} from '@/features/ticket/constants/apiMessage.ts';
+
+interface DeleteTicketDialogProps {
+  onClose: () => void;
+  ticketId: number;
+  ticketTitle: string;
+}
+
+export const DeleteTicketDialog = ({
+  onClose,
+  ticketId,
+  ticketTitle,
+}: DeleteTicketDialogProps) => {
+  const deleteTicket = useDeleteTicket();
+
+  const handleDelete = async () => {
+    try {
+      await deleteTicket.mutateAsync({ ticketId });
+      toast.add({
+        type: 'success',
+        description: TICKET_DELETE_SUCCESS_MESSAGE,
+      });
+      onClose();
+    } catch (error) {
+      console.error(error);
+      toast.add({
+        type: 'error',
+        description: TICKET_DELETE_FAILURE_MESSAGE,
+        priority: 'high',
+      });
+    }
+  };
+
+  return (
+    <AlertDialog open={true} onOpenChange={(o) => !o && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogMedia>
+            <TriangleAlert className="text-destructive" />
+          </AlertDialogMedia>
+          <AlertDialogTitle>티켓을 삭제하시겠습니까?</AlertDialogTitle>
+          <AlertDialogDescription>
+            티켓: [{ticketTitle}]가 삭제됩니다.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={deleteTicket.isPending}>
+            취소
+          </AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={handleDelete}
+            disabled={deleteTicket.isPending}
+          >
+            {deleteTicket.isPending ? '삭제 중...' : '삭제'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};

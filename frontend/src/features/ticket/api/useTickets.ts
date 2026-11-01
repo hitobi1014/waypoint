@@ -63,3 +63,16 @@ export const useUpdateTicket = () => {
     },
   });
 };
+
+export const useDeleteTicket = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ ticketId }: { ticketId: number }) =>
+      api.delete(`/tickets/${ticketId}`),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['tickets'],
+      }),
+  });
+};

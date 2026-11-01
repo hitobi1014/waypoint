@@ -6,10 +6,16 @@ import { KanbanBoardSkeleton } from '@/features/ticket/components/KanbanBoardSke
 import TicketPanel from '@/features/ticket/components/TicketPanel.tsx';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import type { FormMode } from '@/types/form.ts';
+import { DeleteTicketDialog } from '@/features/ticket/components/modal/DeleteTicketDialog.tsx';
+import type { TicketListResponse } from '@/features/ticket/types.ts';
 
 const TicketList = () => {
   const projectId = useProjectIdParam();
   const { data: tickets = [], isLoading, isError } = useTickets(projectId);
+
+  const [deleteTarget, setDeleteTarget] = useState<TicketListResponse | null>(
+    null,
+  );
 
   // 패널은 페이지에 하나만 두고, 생성(헤더 버튼)/수정(카드 클릭) 모두 여기서 연다.
   // 닫힐 때 mode/ticketId를 지우지 않아야 닫힘 애니메이션 중 내용이 바뀌지 않는다.
@@ -36,6 +42,7 @@ const TicketList = () => {
       <KanbanBoard
         tickets={tickets}
         onTicketClick={(ticket) => openEdit(ticket.id)}
+        onDelete={setDeleteTarget}
       />
     );
   };
@@ -54,6 +61,15 @@ const TicketList = () => {
         ticketId={selectedTicketId}
         projectId={projectId}
       />
+      {deleteTarget && (
+        <DeleteTicketDialog
+          onClose={() => {
+            setDeleteTarget(null);
+          }}
+          ticketId={deleteTarget.id}
+          ticketTitle={deleteTarget.title}
+        />
+      )}
     </div>
   );
 };

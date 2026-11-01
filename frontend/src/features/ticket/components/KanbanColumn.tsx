@@ -10,11 +10,13 @@ interface KanbanColumnProps {
   column: KanbanCol;
   projectNames: Map<number, string>;
   onTicketClick: (ticket: TicketListResponse) => void;
+  onDelete: (ticket: TicketListResponse) => void;
 }
 export const KanbanColumn = ({
   column,
   projectNames,
   onTicketClick,
+  onDelete,
 }: KanbanColumnProps) => {
   const statusConfig = TICKET_STATUS_CONFIG[column.status];
 
@@ -46,6 +48,7 @@ export const KanbanColumn = ({
               ticket={ticket}
               projectName={projectNames.get(ticket.projectId)}
               onClick={onTicketClick}
+              onDelete={onDelete}
             />
           ))
         )}
