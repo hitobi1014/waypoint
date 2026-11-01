@@ -131,6 +131,16 @@ class TicketService(
         return TicketResponse.from(ticket, labels.sortedBy { it.name }.map { it.toLabelResponse() })
     }
 
+    @Transactional
+    fun deleteTicket(ticketId: Long) {
+        // 1. 티켓 & 프로젝트 존재 검증
+        val ticket = ticketRepository.findByIdOrNull(ticketId) ?: throw EntityNotFoundException.ticket(ticketId)
+        validateProjectExists(ticket.projectId)
+
+        // 2. 티켓 삭제 -> CASCADE로 ticket-label 엔티티 삭제
+        ticketRepository.delete(ticket)
+    }
+
     private fun validateProjectExists(id: Long) {
         projectRepository.findByIdOrNull(id) ?: throw EntityNotFoundException.project(id)
     }

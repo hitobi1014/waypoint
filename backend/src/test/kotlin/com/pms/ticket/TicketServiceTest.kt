@@ -769,4 +769,49 @@ class TicketServiceTest {
         assertNull(existing.milestoneId)
         assertNull(cleared.milestoneId)
     }
+
+    // ---------- 티켓 삭제 ----------
+
+    @Test
+    @DisplayName("deleteTicket - 티켓을 삭제한다")
+    fun `deleteTicket deletes ticket`() {
+        // given
+        val existing = stubExisting()
+        every { ticketRepository.delete(any()) } returns Unit
+
+        // when
+        ticketService.deleteTicket(7L)
+
+        // then
+        verify(exactly = 1) { ticketRepository.delete(existing) }
+    }
+
+    @Test
+    @DisplayName("deleteTicket - 티켓이 없으면 EntityNotFoundException, 삭제하지 않음")
+    fun `deleteTicket throws when ticket not found`() {
+        // given
+        every { ticketRepository.findById(999L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.deleteTicket(999L)
+        }
+        assertEquals(ErrorCode.TICKET_NOT_FOUND, e.errorCode)
+        verify(exactly = 0) { ticketRepository.delete(any()) }
+    }
+
+    @Test
+    @DisplayName("deleteTicket - 티켓의 프로젝트가 삭제되었으면 EntityNotFoundException, 삭제하지 않음")
+    fun `deleteTicket throws when project of ticket is deleted`() {
+        // given
+        stubExisting(ticket(projectId = 2L))
+        every { projectRepository.findById(2L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.deleteTicket(7L)
+        }
+        assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
+        verify(exactly = 0) { ticketRepository.delete(any()) }
+    }
 }

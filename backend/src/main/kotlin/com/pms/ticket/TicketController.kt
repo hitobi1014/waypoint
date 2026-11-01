@@ -45,4 +45,9 @@ class TicketController(
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 
+    @DeleteMapping("/{ticketId}")
+    fun deleteTicket(@PathVariable @Positive(message = TICKET_ID_POSITIVE) ticketId: Long): ResponseEntity<ApiResponse<Void>> {
+        ticketService.deleteTicket(ticketId)
+        return ResponseEntity.noContent().build()
+    }
 }
