@@ -26,3 +26,6 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# 마크다운 파일 제외
+ai/*.md
