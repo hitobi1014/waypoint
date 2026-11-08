@@ -1,16 +1,12 @@
 package com.pms.ticket
 
-import com.pms.common.entity.SoftDeletableEntity
+import com.pms.common.entity.BaseEntity
 import jakarta.persistence.*
-import org.hibernate.annotations.SQLDelete
-import org.hibernate.annotations.SQLRestriction
 import java.math.BigDecimal
 import java.time.LocalDate
 
 @Entity
 @Table(name = "tickets")
-@SQLDelete(sql = "UPDATE tickets SET deleted_at = NOW() WHERE id = ?")
-@SQLRestriction("deleted_at IS NULL")
 class Ticket(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -42,12 +38,14 @@ class Ticket(
     @Column(name = "estimated_hours", precision = 10, scale = 2)
     var estimatedHours: BigDecimal? = null,
 
+    // GitHub Issue/PR 번호 매핑
     @Column(name = "external_ref")
     var externalRef: String? = null,
 
+    // 티켓 순서 order
     @Column(nullable = false)
     var position: Int = 0
-) : SoftDeletableEntity() {
+) : BaseEntity() {
 
     fun updateInfo(title: String, description: String?) {
         this.title = title

@@ -9,13 +9,16 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
-import { TicketPanel } from '@/features/ticket/components/TicketPanel.tsx';
+import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 
-export function TicketFilters() {
+interface TicketFiltersProps {
+  onCreate: () => void;
+}
+
+export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: projects = [] } = useProjects();
-  const projectIdParam = searchParams.get('projectId');
-  const projectId = projectIdParam ? Number(projectIdParam) : undefined;
+  const projectId = useProjectIdParam();
 
   // 선택한 프로젝트 찾기
   const selectedProject = projects.find((p) => p.id === projectId);
@@ -51,15 +54,9 @@ export function TicketFilters() {
       </Select>
 
       {/*TODO 추후 필터 추가: 우선순위 등 */}
-      <TicketPanel
-        mode="create"
-        projectId={projectId}
-        trigger={
-          <Button>
-            <Plus className="h-4 w-4" />새 티켓
-          </Button>
-        }
-      />
+      <Button onClick={onCreate}>
+        <Plus className="h-4 w-4" />새 티켓
+      </Button>
     </div>
   );
-}
+};

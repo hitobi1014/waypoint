@@ -1,6 +1,6 @@
 # CLAUDE.md — Backend (PMS)
 
-이 프로젝트는 개인용 PMS(Project Management System)의 백엔드입니다.
+이 프로젝트는 개인용 PMS (Project Management System)의 백엔드입니다.
 1인 개발/운영 서비스이며, 모노레포의 `backend/` 디렉토리입니다.
 
 ## 절대 규칙
@@ -8,6 +8,39 @@
 - **`../frontend/` 디렉토리는 절대 읽거나 수정하지 않는다.** 백엔드 작업 중에는 frontend 코드/설정에 관여하지 않는다.
 - API 스펙 변경 시 프론트엔드 코드를 직접 고치지 말고, 변경 사항을 응답 요약에 명시한다. (프론트 작업은 별도 세션에서 진행)
 - 새 라이브러리를 추가하기 전에 `build.gradle.kts`에 이미 있는지 먼저 확인한다.
+
+## AI 협업 규칙
+
+AI는 대신 만들어주는 도구가 아니라 설계 리뷰어이자 멘토로 동작한다.
+목적은 설계를 직접 이해하고 결정하며, 스스로 코드를 작성해 성장하는 것이다.
+커밋 메시지 작성, 문서(md) 정리 같은 단순 작업에는 이 규칙을 적용하지 않는다.
+
+### 설계 먼저, 구현은 확인 후
+
+- 큰 기능은 코드 작성 전에 구조를 대화로 먼저 제안하고 확인받는다. 확인 없이 바로 구현하지 않는다.
+- "큰 기능"의 기준: 아래 중 하나라도 해당하면 큰 기능으로 본다.
+  - 새 클래스(Controller/Service/Entity 등) 3개 이상
+  - 엔티티/테이블 스키마 변경
+  - API 스펙 변경
+  - 기존 클래스의 책임 변경
+- 구조 제안에 포함할 내용:
+  - 레이어 구성 (Controller/Service/Repository)
+  - 도메인/엔티티 책임
+  - DTO 설계
+  - 트랜잭션 경계
+  - 예외 처리 방식
+  - DB 스키마 변경 여부
+- 구조 제안은 기본적으로 대화로 한다. md 파일은 요청할 때만 작성한다.
+
+### 스스로 작성하도록 돕기
+
+- 구현 방식이 여러 가지면 하나로 단정하지 않는다. 선택지와 트레이드오프를 먼저 설명하고, 선택은 사용자가 한다.
+- "직접 해보겠다"고 하거나 학습 목적이 드러나는 작업은 정답 코드를 바로 주지 않는다.
+  방향, 핵심 개념, 참고할 기존 코드 위치를 알려주고, 작성 후 리뷰한다.
+- 새 개념/API (예: JPA 연관관계 설정, 트랜잭션 전파, QueryDSL 문법)를 사용할 때는 왜 그렇게 쓰는지 한두 줄로 설명한다.
+- 버그는 원인과 확인 방법 (로그, 쿼리, 디버깅 위치)을 먼저 설명한 뒤 수정한다.
+- 코드 리뷰 시 지적만 하지 않고 "왜 문제인지"를 함께 설명한다.
+- 요청 범위를 넘는 리팩터링/기능 추가는 하지 않는다. 필요하면 제안만 한다.
 
 ## 기술 스택
 
@@ -32,7 +65,7 @@ src/main/kotlin/com/pms/
  └─ common/        # BaseEntity(soft delete 포함), 전역 예외처리, 공통 config
 ```
 
-새 도메인을 추가할 때도 이 구조(Entity/Controller/Service/Repository/dto)를 따른다.
+새 도메인을 추가할 때도 이 구조 (Entity/Controller/Service/Repository/dto)를 따른다.
 레이어를 가로지르는 공용 로직은 `common/`에 둔다.
 
 ## 코딩 컨벤션
@@ -44,8 +77,8 @@ src/main/kotlin/com/pms/
 
 ## Soft Delete 규칙
 
-- `projects`, `milestones`, `tickets`는 soft delete 대상이다 (`deleted_at` 컬럼).
-- `@SQLDelete` + `@Where(clause = "deleted_at IS NULL")` 패턴을 따른다.
+- `projects`, `milestones`는 soft delete 대상이다 (`deleted_at` 컬럼).
+- `@SQLDelete` + `@SQLRestriction(clause = "deleted_at IS NULL")` 패턴을 따른다.
 - `subtasks`, `labels`, `activity_logs`는 hard delete로 유지한다 (soft delete 적용하지 않음).
 - 복구 API는 별도 엔드포인트로 분리한다 (`PATCH /{resource}/{id}/restore` 형태).
 

@@ -33,13 +33,14 @@ import {
 } from '@/features/project/schemas/projectSchema.ts';
 import { toast } from '@/components/ui/toast.tsx';
 import type { ProjectDetail } from '@/features/project/types.ts';
+import type { FormMode } from '@/types/form.ts';
 import {
   useCreateProject,
   useUpdateProject,
 } from '@/features/project/api/useProjects.ts';
 
 interface ProjectModalProps {
-  mode?: 'create' | 'edit';
+  mode?: FormMode;
   initialData?: ProjectDetail;
   trigger?: React.ReactElement;
 }

@@ -1,0 +1,107 @@
+import { useMemo } from 'react';
+import { parseISO } from 'date-fns';
+import type { FormMode } from '@/types/form.ts';
+import type {
+  CreateTicketRequest,
+  Ticket,
+  UpdateTicketRequest,
+} from '@/features/ticket/types.ts';
+import type { Milestone } from '@/features/milestone/types.ts';
+import {
+  useCreateTicket,
+  useUpdateTicket,
+} from '@/features/ticket/api/useTickets.ts';
+import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  createTicketFormSchema,
+  type TicketFormValues,
+} from '@/features/ticket/schemas/ticketSchema.ts';
+import { getMilestonePeriod } from '@/features/ticket/utils/dueDateRange.ts';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { toApiDate } from '@/utils/dateUtils.ts';
+import { toast } from '@/components/ui/toast.tsx';
+import {
+  TICKET_FAILURE_MESSAGE,
+  TICKET_SUCCESS_MESSAGE,
+} from '@/features/ticket/constants/apiMessage.ts';
+
+interface UseTicketFormParams {
+  mode: FormMode;
+  initialData?: Ticket;
+  projectId?: number;
+  onSuccess: () => void; // Sheet 닫기는 UI 상태(open)라 컴포넌트가 넘긴다
+}
+
+export const useTicketForm = ({
+  mode,
+  initialData,
+  projectId,
+  onSuccess,
+}: UseTicketFormParams) => {
+  const queryClient = useQueryClient();
+  const createTicket = useCreateTicket();
+  const updateTicket = useUpdateTicket();
+
+  // 마일스톤 기간 검증용: 마일스톤 필드가 이미 받아둔 캐시를 재사용
+  const resolver = useMemo(
+    () =>
+      zodResolver(
+        createTicketFormSchema((pid, milestoneId) => {
+          const milestone = queryClient
+            .getQueryData<Milestone[]>(['milestones', pid])
+            ?.find((m) => m.id === milestoneId);
+          return milestone ? getMilestonePeriod(milestone) : undefined;
+        }),
+      ),
+    [queryClient],
+  );
+
+  const form = useForm<TicketFormValues>({
+    resolver,
+    defaultValues: {
+      title: initialData?.title || '',
+      // 수정 시에는 티켓 자신의 프로젝트가 우선 (목록 필터 projectId로 덮어쓰지 않는다)
+      projectId: initialData?.projectId ?? projectId,
+      status: initialData?.status || 'BACKLOG',
+      priority: initialData?.priority || 'MEDIUM',
+      description: initialData?.description ?? null,
+      milestoneId: initialData?.milestoneId ?? null,
+      dueDate: initialData?.dueDate ? parseISO(initialData.dueDate) : null,
+      estimatedHours: initialData?.estimatedHours ?? null,
+      labelIds: initialData?.labels?.map((l) => l.id) || [],
+    },
+  });
+
+  const onSubmit = form.handleSubmit(async (data) => {
+    // projectId는 생성에만 필요하므로 분리하고, 나머지는 생성/수정이 공유한다
+    const { projectId, ...fields } = data;
+    const updateDto: UpdateTicketRequest = {
+      ...fields,
+      dueDate: toApiDate(fields.dueDate),
+    };
+
+    try {
+      if (mode === 'edit' && initialData) {
+        await updateTicket.mutateAsync({
+          ticketId: initialData.id,
+          data: updateDto,
+        });
+      } else {
+        const createDto: CreateTicketRequest = { ...updateDto, projectId };
+        await createTicket.mutateAsync(createDto);
+      }
+      toast.add({ type: 'success', description: TICKET_SUCCESS_MESSAGE[mode] });
+      onSuccess();
+    } catch (error: unknown) {
+      toast.add({
+        type: 'error',
+        description:
+          error instanceof Error ? error.message : TICKET_FAILURE_MESSAGE[mode],
+        priority: 'high',
+      });
+    }
+  });
+
+  return { form, onSubmit };
+};

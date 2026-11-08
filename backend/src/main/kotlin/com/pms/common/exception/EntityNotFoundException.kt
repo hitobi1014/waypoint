@@ -28,5 +28,12 @@ class EntityNotFoundException(
                 "마일스톤 ID: $id 를 찾을 수 없습니다"
             )
         }
+
+        fun label(id: Long): EntityNotFoundException {
+            return EntityNotFoundException(
+                ErrorCode.LABEL_NOT_FOUND,
+                "라벨 ID: $id 를 찾을 수 없습니다"
+            )
+        }
     }
 }

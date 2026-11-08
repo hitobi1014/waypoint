@@ -1,0 +1,37 @@
+package com.pms.ticket.dto
+
+import com.pms.ticket.TicketPriority
+import com.pms.ticket.TicketStatus
+import jakarta.validation.constraints.Digits
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
+import jakarta.validation.constraints.PositiveOrZero
+import jakarta.validation.constraints.Size
+import java.math.BigDecimal
+import java.time.LocalDate
+
+data class UpdateTicketRequest(
+    @field:Positive(message = "마일스톤ID는 1 이상이어야 합니다.")
+    val milestoneId: Long?,
+
+    @field:NotBlank(message = "티켓 제목은 필수입니다")
+    @field:Size(max = 100, message = "티켓 제목은 100자를 초과할 수 없습니다.")
+    val title: String,
+
+    @field:Size(max = 2000, message = "설명은 2000자를 초과할 수 없습니다.")
+    val description: String?,
+
+    val status: TicketStatus,
+    val priority: TicketPriority,
+
+    val dueDate: LocalDate?,
+
+    @field:PositiveOrZero(message = "예상 시간은 0 이상이어야 합니다.")
+    @field:Digits(integer = 8, fraction = 2)
+    val estimatedHours: BigDecimal?,
+
+    @field:Size(max = 255, message = "최대 길이는 255자입니다")
+    val externalRef: String?,
+
+    val labelIds: List<Long>?,
+)

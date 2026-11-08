@@ -11,11 +11,13 @@ import { useProjects } from '@/features/project/api/useProjects.ts';
 interface ProjectIdFieldProps {
   value?: number | null;
   onValueChange: (value: number) => void;
+  disabled?: boolean;
 }
 
 export const ProjectIdField = ({
   value,
   onValueChange,
+  disabled,
 }: ProjectIdFieldProps) => {
   const { data: projects = [] } = useProjects();
 
@@ -27,6 +29,7 @@ export const ProjectIdField = ({
     <Select
       value={value != null ? String(value) : null}
       onValueChange={(v) => v && onValueChange(Number(v))}
+      disabled={disabled}
     >
       <SelectTrigger id="ticket-project">
         <SelectValue placeholder="프로젝트 선택">{displayValue}</SelectValue>

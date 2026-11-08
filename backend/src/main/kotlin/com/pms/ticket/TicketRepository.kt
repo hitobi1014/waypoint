@@ -90,4 +90,37 @@ interface TicketRepository : JpaRepository<Ticket, Long> {
      * DONE 제외한 티켓 총 개수 (더보기 표시용)
      */
     fun countByProjectIdAndStatusNot(projectId: Long, status: TicketStatus): Long
+
+    /**
+     * 같은 프로젝트, 상태(칸반 컬럼)의 마지막 position (티켓 없으면 -1)
+     */
+    @Query(
+        """
+            SELECT COALESCE(MAX(t.position), -1) 
+            FROM Ticket t
+            WHERE t.projectId = :projectId AND t.status = :status
+        """
+    )
+    fun findMaxPosition(projectId: Long, status: TicketStatus): Int
+
+    /**
+     * 특정 프로젝트의 티켓 목록 (상태 > position > id 순)
+     */
+    fun findByProjectIdOrderByStatusAscPositionAscIdAsc(projectId: Long): List<Ticket>
+
+    /**
+     * 삭제되지 않은 프로젝트의 티켓 전체 목록 (프로젝트 > 상태 > position > id 순)
+     *
+     * 티켓은 projectId만 가지므로 프로젝트가 soft delete 되어도 티켓은 남아 있다.
+     * 서브쿼리의 Project에는 @SQLRestriction이 적용되어 삭제된 프로젝트의 티켓은 제외된다.
+     */
+    @Query(
+        """
+            SELECT t
+            FROM Ticket t
+            WHERE t.projectId IN (SELECT p.id FROM Project p)
+            ORDER BY t.projectId, t.status, t.position, t.id
+        """
+    )
+    fun findAllInActiveProjects(): List<Ticket>
 }
