@@ -1,5 +1,6 @@
 package com.pms.ticket
 
+import com.pms.common.entity.BaseEntity
 import com.pms.common.exception.EntityNotFoundException
 import com.pms.common.exception.ErrorCode
 import com.pms.common.exception.InvalidInputException
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
 
@@ -322,14 +324,24 @@ class TicketServiceTest {
 
     // ---------- getTickets ----------
 
+    // BaseEntity.updatedAt은 auditing이 채우는 lateinit이라 단위 테스트에서는 리플렉션으로 초기화한다
+    private fun Ticket.withUpdatedAt(at: Instant = Instant.parse("2024-05-01T00:00:00Z")): Ticket = apply {
+        BaseEntity::class.java.getDeclaredField("updatedAt").apply {
+            isAccessible = true
+            set(this@withUpdatedAt, at)
+        }
+    }
+
     @Test
     @DisplayName("getTickets - projectId가 있으면 프로젝트 존재 확인 후 해당 프로젝트 티켓만 조회")
     fun `getTickets with projectId returns project tickets`() {
         // given
         every { ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(1L) } returns listOf(
-            Ticket(id = 1L, projectId = 1L, title = "티켓 1", position = 0),
-            Ticket(id = 2L, projectId = 1L, title = "티켓 2", status = TicketStatus.DONE, position = 1),
+            Ticket(id = 1L, projectId = 1L, title = "티켓 1", position = 0).withUpdatedAt(),
+            Ticket(id = 2L, projectId = 1L, title = "티켓 2", status = TicketStatus.DONE, position = 1).withUpdatedAt(),
         )
+        every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
 
         // when
         val result = ticketService.getTickets(1L)
@@ -347,9 +359,11 @@ class TicketServiceTest {
     fun `getTickets without projectId returns all tickets`() {
         // given
         every { ticketRepository.findAllInActiveProjects() } returns listOf(
-            Ticket(id = 1L, projectId = 1L, title = "프로젝트1 티켓"),
-            Ticket(id = 2L, projectId = 2L, title = "프로젝트2 티켓"),
+            Ticket(id = 1L, projectId = 1L, title = "프로젝트1 티켓").withUpdatedAt(),
+            Ticket(id = 2L, projectId = 2L, title = "프로젝트2 티켓").withUpdatedAt(),
         )
+        every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
 
         // when
         val result = ticketService.getTickets(null)
@@ -375,13 +389,75 @@ class TicketServiceTest {
     }
 
     @Test
-    @DisplayName("getTickets - 티켓이 없으면 빈 리스트")
+    @DisplayName("getTickets - 티켓이 없으면 빈 리스트, 라벨/마일스톤을 조회하지 않음")
     fun `getTickets returns empty list`() {
         // given
         every { ticketRepository.findAllInActiveProjects() } returns emptyList()
 
         // when & then
         assertTrue(ticketService.getTickets(null).isEmpty())
+        verify(exactly = 0) { ticketLabelRepository.findByTicketIdIn(any()) }
+        verify(exactly = 0) { milestoneRepository.findAllById(any<Iterable<Long>>()) }
+    }
+
+    @Test
+    @DisplayName("getTickets - 추가 필드(estimatedHours, updatedAt, labels, milestoneTitle)를 매핑하고 라벨은 이름순")
+    fun `getTickets maps estimatedHours updatedAt labels and milestoneTitle`() {
+        // given
+        val updatedAt = Instant.parse("2024-06-01T12:00:00Z")
+        every { ticketRepository.findAllInActiveProjects() } returns listOf(
+            Ticket(id = 1L, projectId = 1L, milestoneId = 3L, title = "티켓 1", estimatedHours = BigDecimal("2.50"))
+                .withUpdatedAt(updatedAt),
+            Ticket(id = 2L, projectId = 1L, title = "티켓 2").withUpdatedAt(), // 라벨/마일스톤 없음
+        )
+        every { ticketLabelRepository.findByTicketIdIn(listOf(1L, 2L)) } returns listOf(
+            TicketLabel(ticketId = 1L, labelId = 2L),
+            TicketLabel(ticketId = 1L, labelId = 1L),
+        )
+        every { labelRepository.findAllById(any<Iterable<Long>>()) } returns listOf(
+            Label(id = 2L, name = "feature", color = "#00ff00"),
+            Label(id = 1L, name = "bug", color = "#ff0000"),
+        )
+        every { milestoneRepository.findAllById(listOf(3L)) } returns listOf(
+            MilestoneFixture.create(id = 3L, title = "마일스톤 3"),
+        )
+
+        // when
+        val result = ticketService.getTickets(null)
+
+        // then - 라벨/마일스톤이 있는 티켓
+        assertEquals(BigDecimal("2.50"), result[0].estimatedHours)
+        assertEquals(updatedAt, result[0].updatedAt)
+        assertEquals(listOf("bug", "feature"), result[0].labels.map { it.name })
+        assertEquals("마일스톤 3", result[0].milestoneTitle)
+
+        // then - 라벨/마일스톤이 없는 티켓
+        assertTrue(result[1].labels.isEmpty())
+        assertNull(result[1].milestoneTitle)
+
+        // then - 티켓 수와 무관하게 일괄 조회 1번씩
+        verify(exactly = 1) { ticketLabelRepository.findByTicketIdIn(any()) }
+        verify(exactly = 1) { labelRepository.findAllById(any<Iterable<Long>>()) }
+        verify(exactly = 1) { milestoneRepository.findAllById(any<Iterable<Long>>()) }
+        verify(exactly = 0) { ticketLabelRepository.findByTicketId(any()) }
+    }
+
+    @Test
+    @DisplayName("getTickets - 삭제된 마일스톤(조회 안 됨)이면 milestoneId는 유지하고 milestoneTitle은 null")
+    fun `getTickets returns null milestoneTitle when milestone not found`() {
+        // given
+        every { ticketRepository.findAllInActiveProjects() } returns listOf(
+            Ticket(id = 1L, projectId = 1L, milestoneId = 3L, title = "티켓 1").withUpdatedAt(),
+        )
+        every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { milestoneRepository.findAllById(listOf(3L)) } returns emptyList()
+
+        // when
+        val result = ticketService.getTickets(null)
+
+        // then
+        assertEquals(3L, result[0].milestoneId)
+        assertNull(result[0].milestoneTitle)
     }
 
     // ---------- getTicket ----------

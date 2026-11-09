@@ -1,8 +1,11 @@
 package com.pms.ticket.dto
 
+import com.pms.label.dto.LabelResponse
 import com.pms.ticket.Ticket
 import com.pms.ticket.TicketPriority
 import com.pms.ticket.TicketStatus
+import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 
 data class TicketListResponse(
@@ -14,17 +17,30 @@ data class TicketListResponse(
     val priority: TicketPriority,
     val dueDate: LocalDate?,
     val position: Int,
-)
 
-fun Ticket.toListResponse(): TicketListResponse {
-    return TicketListResponse(
-        id = requireNotNull(id),
-        projectId = projectId,
-        milestoneId = milestoneId,
-        title = title,
-        status = status,
-        priority = priority,
-        dueDate = dueDate,
-        position = position,
-    )
+    // 추가목록
+    val estimatedHours: BigDecimal?,
+    val updatedAt: Instant,
+    val labels: List<LabelResponse>,
+    val milestoneTitle: String?,
+) {
+    companion object {
+        fun from(ticket: Ticket, labels: List<LabelResponse>, milestoneName: String?): TicketListResponse {
+            return TicketListResponse(
+                id = requireNotNull(ticket.id),
+                projectId = ticket.projectId,
+                milestoneId = ticket.milestoneId,
+                title = ticket.title,
+                status = ticket.status,
+                priority = ticket.priority,
+                dueDate = ticket.dueDate,
+                position = ticket.position,
+                estimatedHours = ticket.estimatedHours,
+                updatedAt = ticket.updatedAt,
+                labels = labels,
+                milestoneTitle = milestoneName
+            )
+
+        }
+    }
 }
