@@ -17,7 +17,7 @@ export const mockTickets: Ticket[] = [
     estimatedHours: null,
     milestoneId: null,
     externalRef: null,
-    milestoneName: null,
+    milestoneTitle: null,
     position: 0,
   },
   {
@@ -35,7 +35,7 @@ export const mockTickets: Ticket[] = [
     estimatedHours: null,
     milestoneId: null,
     externalRef: null,
-    milestoneName: null,
+    milestoneTitle: null,
     position: 1,
   },
   // E-Commerce Platform 프로젝트 티켓
@@ -54,7 +54,7 @@ export const mockTickets: Ticket[] = [
     estimatedHours: null,
     milestoneId: null,
     externalRef: null,
-    milestoneName: null,
+    milestoneTitle: null,
     position: 2,
   },
   {
@@ -72,7 +72,7 @@ export const mockTickets: Ticket[] = [
     estimatedHours: null,
     milestoneId: null,
     externalRef: null,
-    milestoneName: null,
+    milestoneTitle: null,
     position: 3,
   },
   {
@@ -90,7 +90,7 @@ export const mockTickets: Ticket[] = [
     estimatedHours: null,
     milestoneId: null,
     externalRef: null,
-    milestoneName: null,
+    milestoneTitle: null,
     position: 4,
   },
 ];

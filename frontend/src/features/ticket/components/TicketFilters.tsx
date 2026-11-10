@@ -8,8 +8,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { List, Plus, SquareKanban } from 'lucide-react';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
+import { useTicketUIStore } from '@/features/ticket/store.ts';
+import { getToggleButtonClass } from '@/components/common/styles.ts';
 
 interface TicketFiltersProps {
   onCreate: () => void;
@@ -19,6 +21,7 @@ export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: projects = [] } = useProjects();
   const projectId = useProjectIdParam();
+  const { viewMode, setViewMode } = useTicketUIStore();
 
   // 선택한 프로젝트 찾기
   const selectedProject = projects.find((p) => p.id === projectId);
@@ -35,7 +38,7 @@ export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
   };
 
   return (
-    <div className="mt-4 flex items-center gap-4">
+    <div className="mt-4 flex items-center justify-between gap-4">
       <Select
         value={projectId !== undefined ? String(projectId) : 'all'}
         onValueChange={handleProjectChange}
@@ -52,11 +55,30 @@ export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
           ))}
         </SelectContent>
       </Select>
-
-      {/*TODO 추후 필터 추가: 우선순위 등 */}
-      <Button onClick={onCreate}>
-        <Plus className="h-4 w-4" />새 티켓
-      </Button>
+      <div className="flex items-center gap-4">
+        <div className="border-border flex gap-1 rounded-lg border p-1">
+          <button
+            type="button"
+            onClick={() => setViewMode('board')}
+            className={getToggleButtonClass(viewMode === 'board')}
+          >
+            <SquareKanban className="h-4 w-4" />
+            칸반보드
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={getToggleButtonClass(viewMode === 'list')}
+          >
+            <List className="h-4 w-4" />
+            리스트
+          </button>
+        </div>
+        {/*TODO 추후 필터 추가: 우선순위 등 */}
+        <Button onClick={onCreate}>
+          <Plus className="h-4 w-4" />새 티켓
+        </Button>
+      </div>
     </div>
   );
 };

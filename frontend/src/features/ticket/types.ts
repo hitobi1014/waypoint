@@ -11,7 +11,7 @@ export interface Ticket {
   projectId: number;
   projectName: string; // 칸반보드 카드에 표시용
   milestoneId: number | null;
-  milestoneName: string | null;
+  milestoneTitle: string | null;
   dueDate: string | null; // ISO date string
   estimatedHours: number | null;
   externalRef: string | null;
@@ -24,12 +24,18 @@ export interface Ticket {
 export interface TicketListResponse {
   id: number;
   projectId: number;
+  projectName: string;
   milestoneId: number | null;
   title: string;
   status: TicketStatus;
   priority: TicketPriority;
   dueDate: string | null;
   position: number;
+  // 리스트에 추가목록
+  labels: Label[];
+  milestoneTitle: string | null;
+  estimatedHours: number | null;
+  updatedAt: string;
 }
 
 export interface CreateTicketRequest {

@@ -3,16 +3,10 @@ import { TICKET_PRIORITY_CONFIG } from '@/features/ticket/constants/ticketPriori
 import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
 import CustomBadge from '@/components/CustomBadge.tsx';
 import { cn } from '@/lib/utils.ts';
-import { CalendarDays, Ellipsis } from 'lucide-react';
-import { format } from 'date-fns';
+import { CalendarDays } from 'lucide-react';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu.tsx';
-import { Button } from '@/components/ui/button.tsx';
+import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMenu.tsx';
+import { formatDisplayDate } from '@/utils/dateUtils.ts';
 
 interface TicketCardProps {
   ticket: TicketListResponse;
@@ -20,34 +14,6 @@ interface TicketCardProps {
   onClick: (ticket: TicketListResponse) => void;
   onDelete: (ticket: TicketListResponse) => void;
 }
-
-interface TicketDropdownProps {
-  onDeleteClick: () => void;
-}
-
-const TicketDropdown = ({ onDeleteClick }: TicketDropdownProps) => {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="티켓 메뉴"
-            onClick={(e) => e.stopPropagation()}
-          />
-        }
-      >
-        <Ellipsis />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-        <DropdownMenuItem variant="destructive" onClick={onDeleteClick}>
-          삭제
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-};
 
 export const TicketCard = ({
   ticket,
@@ -74,7 +40,7 @@ export const TicketCard = ({
       <CardHeader className="p-3">
         <div className="flex items-start justify-between gap-2">
           <h4 className="line-clamp-2 text-sm font-medium">{ticket.title}</h4>
-          <TicketDropdown onDeleteClick={() => onDelete(ticket)} />
+          <TicketActionsMenu onDelete={() => onDelete(ticket)} />
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-y-2 p-3 pt-0">
@@ -92,7 +58,7 @@ export const TicketCard = ({
           {ticket.dueDate && (
             <div className="flex items-center gap-1 text-xs">
               <CalendarDays className="h-3 w-3" />
-              {format(new Date(ticket.dueDate), 'yyyy/MM/dd')}
+              {formatDisplayDate(ticket.dueDate)}
             </div>
           )}
         </div>

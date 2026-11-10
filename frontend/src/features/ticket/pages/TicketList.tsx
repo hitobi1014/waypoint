@@ -8,10 +8,13 @@ import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts'
 import type { FormMode } from '@/types/form.ts';
 import { DeleteTicketDialog } from '@/features/ticket/components/modal/DeleteTicketDialog.tsx';
 import type { TicketListResponse } from '@/features/ticket/types.ts';
+import { useTicketUIStore } from '@/features/ticket/store.ts';
+import { TicketTable } from '@/features/ticket/components/table/TicketTable.tsx';
 
 const TicketList = () => {
   const projectId = useProjectIdParam();
   const { data: tickets = [], isLoading, isError } = useTickets(projectId);
+  const { viewMode } = useTicketUIStore();
 
   const [deleteTarget, setDeleteTarget] = useState<TicketListResponse | null>(
     null,
@@ -35,11 +38,23 @@ const TicketList = () => {
     setPanelOpen(true);
   };
 
-  const renderBoard = () => {
-    if (isLoading) return <KanbanBoardSkeleton />;
+  const renderContent = () => {
+    if (isLoading && viewMode === 'board') return <KanbanBoardSkeleton />;
     if (isError) return <div>티켓을 불러올 수 없습니다.</div>;
+
+    if (viewMode === 'board') {
+      return (
+        <KanbanBoard
+          tickets={tickets}
+          onTicketClick={(ticket) => openEdit(ticket.id)}
+          onDelete={setDeleteTarget}
+        />
+      );
+    }
+
     return (
-      <KanbanBoard
+      <TicketTable
+        isLoading={isLoading}
         tickets={tickets}
         onTicketClick={(ticket) => openEdit(ticket.id)}
         onDelete={setDeleteTarget}
@@ -53,7 +68,7 @@ const TicketList = () => {
         <h1 className="text-3xl font-bold">티켓 관리</h1>
         <TicketFilters onCreate={openCreate} />
       </header>
-      {renderBoard()}
+      {renderContent()}
       <TicketPanel
         open={panelOpen}
         onOpenChange={setPanelOpen}
