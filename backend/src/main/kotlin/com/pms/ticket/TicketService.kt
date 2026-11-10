@@ -74,18 +74,29 @@ class TicketService(
         val labelById = labelRepository.findAllById(labelIdsByTicketId.values.flatten().distinct())
             .associateBy { it.id }
 
-        // 4. 마일스톤 일괄 조회 (id -> title). soft delete된 마일스톤은 조회되지 않아 title이 null이 된다
+        // 4. 프로젝트 일괄 조회
+        val projectNameById =
+            projectRepository.findAllById(tickets.map { it.projectId }.distinct())
+                .associate { requireNotNull(it.id) to it.name }
+
+        // 5. 마일스톤 일괄 조회 (id -> title). soft delete된 마일스톤은 조회되지 않아 title이 null이 된다
         val milestoneTitleById = milestoneRepository.findAllById(tickets.mapNotNull { it.milestoneId }.distinct())
             .associate { it.id to it.title }
 
-        // 5. 조립 (라벨은 getTicket과 동일하게 이름순)
+        // 6. 조립 (라벨은 getTicket과 동일하게 이름순)
         return tickets.map { ticket ->
             val labels = labelIdsByTicketId[ticket.id].orEmpty()
                 .mapNotNull { labelById[it] }
                 .sortedBy { it.name }
                 .map { it.toLabelResponse() }
 
-            TicketListResponse.from(ticket, labels, ticket.milestoneId?.let { milestoneTitleById[it] })
+            TicketListResponse.from(
+                ticket,
+                labels,
+                projectName = projectNameById[ticket.projectId]
+                    ?: throw EntityNotFoundException.project(ticket.projectId),
+                milestoneTitle = ticket.milestoneId?.let { milestoneTitleById[it] }
+            )
         }
     }
 

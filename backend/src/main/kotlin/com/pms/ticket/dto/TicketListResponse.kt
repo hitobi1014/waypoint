@@ -11,6 +11,7 @@ import java.time.LocalDate
 data class TicketListResponse(
     val id: Long,
     val projectId: Long,
+    val projectName: String,
     val milestoneId: Long?,
     val title: String,
     val status: TicketStatus,
@@ -25,10 +26,16 @@ data class TicketListResponse(
     val milestoneTitle: String?,
 ) {
     companion object {
-        fun from(ticket: Ticket, labels: List<LabelResponse>, milestoneName: String?): TicketListResponse {
+        fun from(
+            ticket: Ticket,
+            labels: List<LabelResponse>,
+            projectName: String,
+            milestoneTitle: String?
+        ): TicketListResponse {
             return TicketListResponse(
                 id = requireNotNull(ticket.id),
                 projectId = ticket.projectId,
+                projectName = projectName,
                 milestoneId = ticket.milestoneId,
                 title = ticket.title,
                 status = ticket.status,
@@ -38,7 +45,7 @@ data class TicketListResponse(
                 estimatedHours = ticket.estimatedHours,
                 updatedAt = ticket.updatedAt,
                 labels = labels,
-                milestoneTitle = milestoneName
+                milestoneTitle = milestoneTitle
             )
 
         }

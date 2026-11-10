@@ -341,6 +341,9 @@ class TicketServiceTest {
             Ticket(id = 2L, projectId = 1L, title = "티켓 2", status = TicketStatus.DONE, position = 1).withUpdatedAt(),
         )
         every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { projectRepository.findAllById(any<Iterable<Long>>()) } returns listOf(
+            ProjectFixture.create(id = 1L, name = "프로젝트1"),
+        )
         every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
 
         // when
@@ -350,6 +353,7 @@ class TicketServiceTest {
         assertEquals(listOf(1L, 2L), result.map { it.id })
         assertEquals("티켓 1", result[0].title)
         assertEquals(TicketStatus.DONE, result[1].status)
+        assertEquals("프로젝트1", result[0].projectName)
         verify(exactly = 1) { projectRepository.findById(1L) }
         verify(exactly = 0) { ticketRepository.findAllInActiveProjects() }
     }
@@ -363,6 +367,10 @@ class TicketServiceTest {
             Ticket(id = 2L, projectId = 2L, title = "프로젝트2 티켓").withUpdatedAt(),
         )
         every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { projectRepository.findAllById(any<Iterable<Long>>()) } returns listOf(
+            ProjectFixture.create(id = 1L, name = "프로젝트1"),
+            ProjectFixture.create(id = 2L, name = "프로젝트2"),
+        )
         every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
 
         // when
@@ -370,6 +378,8 @@ class TicketServiceTest {
 
         // then
         assertEquals(listOf(1L, 2L), result.map { it.projectId })
+        assertEquals(listOf("프로젝트1", "프로젝트2"), result.map { it.projectName })
+        verify(exactly = 1) { projectRepository.findAllById(any<Iterable<Long>>()) } // 프로젝트도 일괄 조회 1번
         verify(exactly = 0) { projectRepository.findById(any()) }
         verify(exactly = 0) { ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(any()) }
     }
@@ -418,6 +428,9 @@ class TicketServiceTest {
             Label(id = 2L, name = "feature", color = "#00ff00"),
             Label(id = 1L, name = "bug", color = "#ff0000"),
         )
+        every { projectRepository.findAllById(listOf(1L)) } returns listOf(
+            ProjectFixture.create(id = 1L, name = "프로젝트1"),
+        )
         every { milestoneRepository.findAllById(listOf(3L)) } returns listOf(
             MilestoneFixture.create(id = 3L, title = "마일스톤 3"),
         )
@@ -426,6 +439,7 @@ class TicketServiceTest {
         val result = ticketService.getTickets(null)
 
         // then - 라벨/마일스톤이 있는 티켓
+        assertEquals("프로젝트1", result[0].projectName)
         assertEquals(BigDecimal("2.50"), result[0].estimatedHours)
         assertEquals(updatedAt, result[0].updatedAt)
         assertEquals(listOf("bug", "feature"), result[0].labels.map { it.name })
@@ -450,6 +464,7 @@ class TicketServiceTest {
             Ticket(id = 1L, projectId = 1L, milestoneId = 3L, title = "티켓 1").withUpdatedAt(),
         )
         every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { projectRepository.findAllById(listOf(1L)) } returns listOf(ProjectFixture.create(id = 1L))
         every { milestoneRepository.findAllById(listOf(3L)) } returns emptyList()
 
         // when
@@ -458,6 +473,24 @@ class TicketServiceTest {
         // then
         assertEquals(3L, result[0].milestoneId)
         assertNull(result[0].milestoneTitle)
+    }
+
+    @Test
+    @DisplayName("getTickets - 티켓의 프로젝트가 조회되지 않으면 PROJECT_NOT_FOUND")
+    fun `getTickets throws when ticket project not found`() {
+        // given
+        every { ticketRepository.findAllInActiveProjects() } returns listOf(
+            Ticket(id = 1L, projectId = 5L, title = "티켓 1").withUpdatedAt(),
+        )
+        every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { projectRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
+        every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.getTickets(null)
+        }
+        assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
     }
 
     // ---------- getTicket ----------
