@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 
@@ -110,6 +111,23 @@ class GlobalExceptionHandler {
 
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error(errorResponse))
+    }
+
+    /**
+     * 지원하지 않는 Content-Type (예: JSON 대신 form-urlencoded로 전송)
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException::class)
+    fun handleHttpMediaTypeNotSupported(e: HttpMediaTypeNotSupportedException): ResponseEntity<ApiResponse<Unit>> {
+        logger.warn("Unsupported media type: ${e.contentType}")
+
+        val errorResponse = ErrorResponse(
+            code = ErrorCode.UNSUPPORTED_MEDIA_TYPE.code,
+            message = "지원하지 않는 Content-Type 입니다. application/json 으로 요청해주세요"
+        )
+
+        return ResponseEntity
+            .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
             .body(ApiResponse.error(errorResponse))
     }
 
