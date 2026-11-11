@@ -12,12 +12,12 @@ import { Separator } from '@/components/ui/separator';
 // 그룹 사이에는 구분선이 표시된다
 const menuGroups = [
   [
-    { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
-    { path: '/projects', icon: FolderKanban, label: 'Projects' },
-    { path: '/tickets', icon: ListTodo, label: 'Tickets' },
-    { path: '/calendar', icon: Calendar, label: 'Calendar' },
+    { path: '/', icon: LayoutDashboard, label: '대시보드' },
+    { path: '/projects', icon: FolderKanban, label: '프로젝트' },
+    { path: '/tickets', icon: ListTodo, label: '티켓' },
+    { path: '/calendar', icon: Calendar, label: '캘린더' },
   ],
-  [{ path: '/labels', icon: Tag, label: 'Labels' }],
+  [{ path: '/labels', icon: Tag, label: '라벨' }],
 ];
 
 export default function Sidebar() {
@@ -28,7 +28,7 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="border-border bg-sidebar w-64 border-r">
+    <aside className="border-sidebar-border bg-sidebar w-64 border-r">
       <div className="border-sidebar-border flex h-16 items-center border-b px-6">
         <h1 className="text-sidebar-foreground text-xl font-semibold">
           Waypoint

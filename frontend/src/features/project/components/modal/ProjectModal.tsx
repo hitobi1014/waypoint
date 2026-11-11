@@ -178,7 +178,9 @@ export function ProjectModal({
               />
               {/* ✅ 에러 메시지 표시 */}
               {errors.name && (
-                <p className="text-sm text-red-500">{errors.name.message}</p>
+                <p className="text-destructive text-sm">
+                  {errors.name.message}
+                </p>
               )}
             </Field>
             <Field>
@@ -190,7 +192,7 @@ export function ProjectModal({
                 {...register('description')}
               />
               {errors.description && (
-                <p className="text-sm text-red-500">
+                <p className="text-destructive text-sm">
                   {errors.description.message}
                 </p>
               )}
@@ -223,7 +225,9 @@ export function ProjectModal({
                 )}
               />
               {errors.status && (
-                <p className="text-sm text-red-500">{errors.status.message}</p>
+                <p className="text-destructive text-sm">
+                  {errors.status.message}
+                </p>
               )}
             </Field>
             <div className="grid grid-cols-2 gap-4">
@@ -240,7 +244,7 @@ export function ProjectModal({
                   )}
                 />
                 {errors.startDate && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-destructive text-sm">
                     {errors.startDate.message}
                   </p>
                 )}
@@ -259,7 +263,7 @@ export function ProjectModal({
                   )}
                 />
                 {errors.dueDate && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-destructive text-sm">
                     {errors.dueDate.message}
                   </p>
                 )}

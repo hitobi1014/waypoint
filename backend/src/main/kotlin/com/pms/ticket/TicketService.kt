@@ -14,7 +14,6 @@ import com.pms.ticket.dto.CreateTicketRequest
 import com.pms.ticket.dto.TicketListResponse
 import com.pms.ticket.dto.TicketResponse
 import com.pms.ticket.dto.UpdateTicketRequest
-import com.pms.ticket.dto.toListResponse
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -65,7 +64,40 @@ class TicketService(
             ticketRepository.findAllInActiveProjects()
         }
 
-        return tickets.map { it.toListResponse() }
+        if (tickets.isEmpty()) return emptyList()
+
+        // 2. 티켓-라벨 일괄 조회 (티켓마다 조회하면 N+1이 되므로 IN 쿼리 1번 후 티켓별로 그룹핑)
+        val labelIdsByTicketId = ticketLabelRepository.findByTicketIdIn(tickets.map { requireNotNull(it.id) })
+            .groupBy({ it.ticketId }, { it.labelId })
+
+        // 3. 라벨 일괄 조회 (id -> Label)
+        val labelById = labelRepository.findAllById(labelIdsByTicketId.values.flatten().distinct())
+            .associateBy { it.id }
+
+        // 4. 프로젝트 일괄 조회
+        val projectNameById =
+            projectRepository.findAllById(tickets.map { it.projectId }.distinct())
+                .associate { requireNotNull(it.id) to it.name }
+
+        // 5. 마일스톤 일괄 조회 (id -> title). soft delete된 마일스톤은 조회되지 않아 title이 null이 된다
+        val milestoneTitleById = milestoneRepository.findAllById(tickets.mapNotNull { it.milestoneId }.distinct())
+            .associate { it.id to it.title }
+
+        // 6. 조립 (라벨은 getTicket과 동일하게 이름순)
+        return tickets.map { ticket ->
+            val labels = labelIdsByTicketId[ticket.id].orEmpty()
+                .mapNotNull { labelById[it] }
+                .sortedBy { it.name }
+                .map { it.toLabelResponse() }
+
+            TicketListResponse.from(
+                ticket,
+                labels,
+                projectName = projectNameById[ticket.projectId]
+                    ?: throw EntityNotFoundException.project(ticket.projectId),
+                milestoneTitle = ticket.milestoneId?.let { milestoneTitleById[it] }
+            )
+        }
     }
 
     fun getTicket(ticketId: Long): TicketResponse {

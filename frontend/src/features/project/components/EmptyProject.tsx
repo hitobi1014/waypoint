@@ -4,7 +4,7 @@ import NewProjectButton from '@/features/project/components/NewProjectButton.tsx
 export default function EmptyProject() {
   return (
     <div className="flex min-h-100 flex-col items-center justify-center rounded-lg border-2 border-dotted bg-white py-12">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-indigo-100">
+      <div className="bg-tone-navy mb-4 flex h-12 w-12 items-center justify-center rounded-lg">
         <FolderKanban className="text-primary h-6 w-6" />
       </div>
       <div className="mb-6 text-center">

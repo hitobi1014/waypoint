@@ -10,10 +10,22 @@ export type TicketPriority = z.infer<typeof ticketPrioritySchema>;
 type PriorityConfig = { label: string; badgeClassName: string };
 
 export const TICKET_PRIORITY_CONFIG: Record<TicketPriority, PriorityConfig> = {
-  LOW: { label: '낮음', badgeClassName: cn('bg-slate-100 text-slate-800') },
-  MEDIUM: { label: '보통', badgeClassName: cn('bg-blue-100 text-blue-800') },
-  HIGH: { label: '높음', badgeClassName: cn('bg-orange-100 text-orange-800') },
-  URGENT: { label: '긴급', badgeClassName: cn('bg-red-100 text-red-800') },
+  LOW: {
+    label: '낮음',
+    badgeClassName: cn('bg-tone-neutral text-tone-neutral-ink'),
+  },
+  MEDIUM: {
+    label: '보통',
+    badgeClassName: cn('bg-tone-navy text-tone-navy-ink'),
+  },
+  HIGH: {
+    label: '높음',
+    badgeClassName: cn('bg-tone-amber text-tone-amber-ink'),
+  },
+  URGENT: {
+    label: '긴급',
+    badgeClassName: cn('bg-tone-danger text-tone-danger-ink'),
+  },
 };
 
 export const TICKET_PRIORITY_OPTIONS = Object.entries(

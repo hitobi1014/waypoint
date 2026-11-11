@@ -68,10 +68,8 @@ export const MilestoneCard = ({
       onKeyDown={handleKeyDown}
       className={cn(
         'bg-card rounded-lg border p-4 transition-shadow hover:shadow-sm',
-        isOverdue && 'border-l-4 border-red-200 border-l-red-500 bg-red-50',
-        !isOverdue &&
-          isInProgress &&
-          'border-l-4 border-blue-200 border-l-blue-500 bg-blue-50',
+        isOverdue && 'border-l-tone-danger-solid border-l-4',
+        !isOverdue && isInProgress && 'border-l-tone-navy-solid border-l-4',
       )}
     >
       {/*status, menu*/}
@@ -122,14 +120,14 @@ export const MilestoneCard = ({
             className={cn(
               'flex items-center gap-x-2',
               isOverdue
-                ? 'font-semibold text-red-700'
+                ? 'text-tone-danger-ink font-semibold'
                 : 'text-muted-foreground',
             )}
           >
             <Calendar className="size-4" />
             <span>{formatPeriod(milestone.startDate, milestone.dueDate)}</span>
             {isOverdue && (
-              <span className="flex items-center gap-x-1 rounded-sm bg-red-100 px-1.5 py-0.5 text-xs">
+              <span className="bg-tone-danger flex items-center gap-x-1 rounded-sm px-1.5 py-0.5 text-xs">
                 <CircleAlert className="size-3" />
                 {overdueDays}일 지남
               </span>
@@ -140,11 +138,8 @@ export const MilestoneCard = ({
               <Progress
                 value={progress}
                 className="w-28"
-                indicatorClassName={isOverdue ? 'bg-red-500' : 'bg-blue-500'}
-                trackClassName={cn(
-                  'h-1.5',
-                  isOverdue ? 'bg-red-200' : 'bg-blue-200',
-                )}
+                indicatorClassName={'bg-tone-navy-solid'}
+                trackClassName={cn('h-1.5', 'bg-muted')}
               />
               <span className="text-muted-foreground text-xs">
                 {completedTicketCount}/{ticketCount}

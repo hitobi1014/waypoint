@@ -13,7 +13,7 @@ export const formatDisplayDate = (
 };
 
 // 시간 필요시
-export const formatDisplayDateTime = (value: DateInput, fallback: '-') =>
+export const formatDisplayDateTime = (value: DateInput, fallback?: string) =>
   formatDisplayDate(value, 'yyyy/MM/dd HH:mm', fallback);
 
 /**

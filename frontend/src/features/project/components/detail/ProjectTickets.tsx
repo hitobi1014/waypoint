@@ -32,7 +32,7 @@ export const ProjectTickets = ({
           <h2 className="font-semibold">티켓 ({totalTickets})</h2>
           <Link
             to={`/tickets?projectId=${id}`}
-            className="hover:text-foreground flex cursor-pointer items-center gap-2 text-sm font-semibold text-blue-600"
+            className="hover:text-foreground text-tone-navy-ink flex cursor-pointer items-center gap-2 text-sm font-semibold"
           >
             보드에서 보기
           </Link>

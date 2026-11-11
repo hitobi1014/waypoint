@@ -21,7 +21,7 @@ export const GithubInfoCard = ({ repoUrl, repoName }: GithubInfoCardProps) => {
             {/* 좌측: GitHub 아이콘 + 저장소 이름 */}
             <div className="flex items-center gap-2">
               <img src={GithubIcon} alt="GitHub" className="h-6 w-6" />
-              <span className="text-sm font-medium text-blue-600">
+              <span className="text-tone-navy-ink text-sm font-medium">
                 {repoName}
               </span>
             </div>

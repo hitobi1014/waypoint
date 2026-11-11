@@ -3,11 +3,11 @@ import { LayoutGrid, List } from 'lucide-react';
 import { ProjectCard } from '@/features/project/components/ProjectCard.tsx';
 import { ProjectTable } from '@/features/project/components/ProjectTable.tsx';
 import type { ProjectListItem } from '@/features/project/types.ts';
-import { cn } from '@/lib/utils.ts';
 import { useProjects } from '@/features/project/api/useProjects.ts';
 import { useProjectUIStore } from '@/features/project/store.ts';
 import EmptyProject from '@/features/project/components/EmptyProject.tsx';
 import NewProjectButton from '@/features/project/components/NewProjectButton.tsx';
+import { getToggleButtonClass } from '@/components/common/styles.ts';
 
 export function ProjectList() {
   const { data: projects = [], isLoading, isError } = useProjects();
@@ -16,14 +16,6 @@ export function ProjectList() {
   const handleProjectClick = (project: ProjectListItem) => {
     navigate(`/projects/${project.id}`);
   };
-
-  const getToggleButtonClass = (isActive: boolean) =>
-    cn(
-      'flex items-center gap-1 rounded px-2 py-1 text-sm font-medium transition-colors',
-      isActive
-        ? 'bg-primary text-primary-foreground'
-        : 'text-muted-foreground hover:text-foreground',
-    );
 
   return (
     <div className="p-8">

@@ -36,17 +36,17 @@ export const TicketStatusProgressBar = ({
 
   // 상태별 색상 매핑 (프로그레스 바용)
   const progressBarColors: Record<TicketStatus, string> = {
-    BACKLOG: 'bg-slate-500',
-    TODO: 'bg-blue-500',
-    IN_PROGRESS: 'bg-amber-500',
-    REVIEW: 'bg-purple-500',
-    DONE: 'bg-green-500',
+    BACKLOG: 'bg-tone-neutral-solid',
+    TODO: 'bg-tone-navy-solid',
+    IN_PROGRESS: 'bg-tone-khaki-solid',
+    REVIEW: 'bg-tone-slate-solid',
+    DONE: 'bg-tone-olive-solid',
   };
 
   return (
     <div className="space-y-2">
       {/* 진행 바 */}
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
+      <div className="bg-muted flex h-2 w-full overflow-hidden rounded-full">
         {orderedStatuses.map((status) => {
           const percentage = getPercentage(statusCounts[status]);
           if (percentage === 0) return null;

@@ -22,7 +22,7 @@ export const ProjectMilestones = ({
           {/*TODO 마일스톤 view 이동 변경하기*/}
           <Link
             to={`/milestones/${id}`}
-            className="hover:text-foreground flex cursor-pointer items-center gap-2 text-sm font-semibold text-blue-600"
+            className="hover:text-foreground text-tone-navy-ink flex cursor-pointer items-center gap-2 text-sm font-semibold"
           >
             전체 보기
           </Link>

@@ -13,7 +13,9 @@ export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
 
   const startDate = formatDisplayDate(milestone.startDate);
   const dueDate = formatDisplayDate(milestone.dueDate);
-  const dueDateIsPast = isPastDate(milestone.dueDate);
+  // 완료(DONE)된 마일스톤은 마감일이 지나도 지연으로 보지 않는다
+  const dueDateIsPast =
+    milestone.status !== 'DONE' && isPastDate(milestone.dueDate);
 
   // 진행률 계산
   const progress =
@@ -26,7 +28,7 @@ export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
       return (
         <div className="flex items-center gap-x-2">
           <CircleAlert className="size-3" />
-          <p className="font-semibold text-red-700">
+          <p className="text-tone-danger-ink font-semibold">
             {startDate} ~ {dueDate} • 마감 지남
           </p>
         </div>
@@ -43,7 +45,7 @@ export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
     <div
       className={cn(
         'grid grid-cols-1 gap-1 p-2',
-        dueDateIsPast && 'rounded-md border border-red-200 bg-red-100',
+        dueDateIsPast && 'border-l-tone-danger-solid border-l-2 pl-3',
       )}
     >
       {/*title, status*/}
@@ -74,11 +76,13 @@ export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
       {/*progress bar + tickets*/}
       <div className="flex items-center gap-x-2">
         {/* 프로그레스 바 */}
-        <div className="flex-1 overflow-hidden rounded-full bg-slate-200">
+        <div className="bg-muted flex-1 overflow-hidden rounded-full">
           <div
             className={cn(
               'h-2 transition-all',
-              dueDateIsPast ? 'bg-red-500' : 'bg-blue-500',
+              milestone.status === 'DONE'
+                ? 'bg-tone-olive-solid'
+                : 'bg-tone-navy-solid',
             )}
             style={{ width: `${progress}%` }}
           />
