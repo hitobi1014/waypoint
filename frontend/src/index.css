@@ -5,13 +5,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * 색상 사용법은 frontend/docs/style-guide.md 참고.
+ * - 컴포넌트에서는 hex/Tailwind 기본 색 대신 아래 토큰 이름만 사용
+ * - 의미 있는 색(상태, 우선순위, 지연)은 tone-{neutral|navy|khaki|slate|olive|amber|danger}
+ *   뱃지: bg-tone-X text-tone-X-ink / 채움(dot, 진행률): bg-tone-X-solid
+ */
+
 :root {
     --text: #6b6375;
     --text-h: #08060d;
     --bg: #fff;
-    --border: oklch(0.922 0 0);
+    --border: #dfe1db;
     --code-bg: #f4f3ec;
-    --accent: oklch(0.97 0 0);
+    --accent: #e9ece6;
     --accent-bg: rgba(170, 59, 255, 0.1);
     --accent-border: rgba(170, 59, 255, 0.5);
     --social-bg: rgba(244, 243, 236, 0.5);
@@ -34,36 +41,64 @@
     @media (max-width: 1024px) {
         font-size: 16px;
     }
-    --background: oklch(0.985 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(49.5% 0.233 277.117);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --background: #f4f5f2;
+    --foreground: #1e2430;
+    --card: #ffffff;
+    --card-foreground: #1e2430;
+    --popover: #ffffff;
+    --popover-foreground: #1e2430;
+    --primary: #243452;
+    --primary-foreground: #ffffff;
+    --secondary: #eceee8;
+    --secondary-foreground: #1e2430;
+    --muted: #eceee8;
+    --muted-foreground: #667085;
+    --accent-foreground: #1e2430;
+    --destructive: #b4443a;
+    --input: #dfe1db;
+    --ring: #5b6f94;
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
     --radius: 0.625rem;
-    --sidebar: oklch(1 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0)
+    --sidebar: #1b2840;
+    --sidebar-foreground: #c9d1e0;
+    --sidebar-primary: #9a9468;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #2c3e5e;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #2c3e5e;
+    --sidebar-ring: #5b6f94;
+
+    /* 카키 포인트: shadcn --accent(hover 배경)와 별개의 브랜드 포인트 색 */
+    --khaki: #9a9468;
+    --khaki-soft: #ece9d6;
+    --khaki-ink: #5c5832;
+
+    /* 의미별 톤: 배경(soft) / 글자(ink) / 채움(solid) */
+    --tone-neutral: #e8eaed;
+    --tone-neutral-ink: #475467;
+    --tone-neutral-solid: #98a2b3;
+    --tone-navy: #e3e8f1;
+    --tone-navy-ink: #2b3a55;
+    --tone-navy-solid: #3e5a8c;
+    --tone-khaki: #ece9d6;
+    --tone-khaki-ink: #5c5832;
+    --tone-khaki-solid: #9a9468;
+    --tone-slate: #e1e6ec;
+    --tone-slate-ink: #3d4f66;
+    --tone-slate-solid: #6b7f99;
+    --tone-olive: #e1e8da;
+    --tone-olive-ink: #3f5a2e;
+    --tone-olive-solid: #6f8f4e;
+    --tone-amber: #f1e3cf;
+    --tone-amber-ink: #8a5a12;
+    --tone-amber-solid: #d49a3a;
+    --tone-danger: #f3dad6;
+    --tone-danger-ink: #9b2c22;
+    --tone-danger-solid: #c2574b;
 }
 
 /*나중에 dark모드로 설정할때 변경*/
@@ -95,6 +130,30 @@ p {
 }
 
 @theme inline {
+    --color-khaki: var(--khaki);
+    --color-khaki-soft: var(--khaki-soft);
+    --color-khaki-ink: var(--khaki-ink);
+    --color-tone-neutral: var(--tone-neutral);
+    --color-tone-neutral-ink: var(--tone-neutral-ink);
+    --color-tone-neutral-solid: var(--tone-neutral-solid);
+    --color-tone-navy: var(--tone-navy);
+    --color-tone-navy-ink: var(--tone-navy-ink);
+    --color-tone-navy-solid: var(--tone-navy-solid);
+    --color-tone-khaki: var(--tone-khaki);
+    --color-tone-khaki-ink: var(--tone-khaki-ink);
+    --color-tone-khaki-solid: var(--tone-khaki-solid);
+    --color-tone-slate: var(--tone-slate);
+    --color-tone-slate-ink: var(--tone-slate-ink);
+    --color-tone-slate-solid: var(--tone-slate-solid);
+    --color-tone-olive: var(--tone-olive);
+    --color-tone-olive-ink: var(--tone-olive-ink);
+    --color-tone-olive-solid: var(--tone-olive-solid);
+    --color-tone-amber: var(--tone-amber);
+    --color-tone-amber-ink: var(--tone-amber-ink);
+    --color-tone-amber-solid: var(--tone-amber-solid);
+    --color-tone-danger: var(--tone-danger);
+    --color-tone-danger-ink: var(--tone-danger-ink);
+    --color-tone-danger-solid: var(--tone-danger-solid);
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
