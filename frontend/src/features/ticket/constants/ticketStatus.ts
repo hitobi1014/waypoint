@@ -24,28 +24,28 @@ type TicketStatusConfig = {
 export const TICKET_STATUS_CONFIG: Record<TicketStatus, TicketStatusConfig> = {
   BACKLOG: {
     label: 'Backlog',
-    badgeClassName: cn('bg-slate-100 text-slate-800'),
-    dotClassName: cn('bg-slate-800'),
+    badgeClassName: cn('bg-tone-neutral text-tone-neutral-ink'),
+    dotClassName: cn('bg-tone-neutral-solid'),
   },
   TODO: {
     label: 'Todo',
-    badgeClassName: cn('bg-blue-100 text-blue-800'),
-    dotClassName: cn('bg-blue-800'),
+    badgeClassName: cn('bg-tone-navy text-tone-navy-ink'),
+    dotClassName: cn('bg-tone-navy-solid'),
   },
   IN_PROGRESS: {
     label: 'In Progress',
-    badgeClassName: cn('bg-amber-100 text-amber-800'),
-    dotClassName: cn('bg-amber-800'),
+    badgeClassName: cn('bg-tone-khaki text-tone-khaki-ink'),
+    dotClassName: cn('bg-tone-khaki-solid'),
   },
   REVIEW: {
     label: 'Review',
-    badgeClassName: cn('bg-purple-100 text-purple-800'),
-    dotClassName: cn('bg-purple-800'),
+    badgeClassName: cn('bg-tone-slate text-tone-slate-ink'),
+    dotClassName: cn('bg-tone-slate-solid'),
   },
   DONE: {
     label: 'Done',
-    badgeClassName: cn('bg-green-100 text-green-800'),
-    dotClassName: cn('bg-green-800'),
+    badgeClassName: cn('bg-tone-olive text-tone-olive-ink'),
+    dotClassName: cn('bg-tone-olive-solid'),
   },
 };
 

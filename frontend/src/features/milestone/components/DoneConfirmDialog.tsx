@@ -33,7 +33,7 @@ export const DoneConfirmDialog = ({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia>
-            <TriangleAlert className="text-amber-500" />
+            <TriangleAlert className="text-tone-amber-solid" />
           </AlertDialogMedia>
           <AlertDialogTitle>미완료 티켓이 남아 있습니다</AlertDialogTitle>
           <AlertDialogDescription>

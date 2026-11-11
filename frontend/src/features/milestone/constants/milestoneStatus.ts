@@ -21,17 +21,17 @@ export const MILESTONE_STATUS_CONFIG: Record<
 > = {
   PLANNED: {
     label: 'Planned',
-    badgeColor: 'bg-purple-400',
-    textColor: 'text-purple-800',
+    badgeColor: 'bg-tone-neutral-solid',
+    textColor: 'text-tone-neutral-ink',
   },
   IN_PROGRESS: {
     label: 'In Progress',
-    badgeColor: 'bg-blue-400',
-    textColor: 'text-blue-800',
+    badgeColor: 'bg-tone-navy-solid',
+    textColor: 'text-tone-navy-ink',
   },
   DONE: {
     label: 'Done',
-    badgeColor: 'bg-green-400',
-    textColor: 'text-green-800',
+    badgeColor: 'bg-tone-olive-solid',
+    textColor: 'text-tone-olive-ink',
   },
 };
