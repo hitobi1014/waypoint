@@ -14,6 +14,7 @@ import com.pms.project.ProjectRepository
 import com.pms.project.fixture.ProjectFixture
 import com.pms.ticket.dto.CreateTicketRequest
 import com.pms.ticket.dto.UpdateTicketRequest
+import com.pms.ticket.dto.UpdateTicketStatusRequest
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
@@ -495,13 +496,13 @@ class TicketServiceTest {
 
     // ---------- getTicket ----------
 
-    private fun ticket(id: Long = 7L, projectId: Long = 1L) = Ticket(
+    private fun ticket(id: Long = 7L, projectId: Long = 1L, status: TicketStatus = TicketStatus.IN_PROGRESS) = Ticket(
         id = id,
         projectId = projectId,
         milestoneId = 3L,
         title = "상세 티켓",
         description = "상세 설명",
-        status = TicketStatus.IN_PROGRESS,
+        status = status,
         priority = TicketPriority.HIGH,
         dueDate = LocalDate.of(2024, 5, 1),
         estimatedHours = BigDecimal("2.50"),
@@ -922,5 +923,111 @@ class TicketServiceTest {
         }
         assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
         verify(exactly = 0) { ticketRepository.delete(any()) }
+    }
+
+    // ---------- 티켓 상태 변경 ----------
+
+    @Test
+    @DisplayName("updateTicketStatus - 티켓의 상태만 변경한다")
+    fun `updateTicketStatus changes only status`() {
+        // given
+        val existing = stubExisting(ticket(status = TicketStatus.BACKLOG))
+        val titleBefore = existing.title
+        val priorityBefore = existing.priority
+
+        // when
+        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.REVIEW))
+
+        // then
+        assertEquals(TicketStatus.REVIEW, existing.status)
+        assertEquals(titleBefore, existing.title)
+        assertEquals(priorityBefore, existing.priority)
+    }
+
+    @Test
+    @DisplayName("updateTicketStatus - 모든 TicketStatus 값으로 변경 가능")
+    fun `updateTicketStatus accepts every status`() {
+        TicketStatus.entries.forEach { target ->
+            // given
+            val existing = stubExisting(ticket(status = TicketStatus.BACKLOG))
+
+            // when
+            ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(target))
+
+            // then
+            assertEquals(target, existing.status)
+        }
+    }
+
+    @Test
+    @DisplayName("updateTicketStatus - 상태가 바뀌면 새 컬럼의 맨 끝(최대 position + 1)으로 이동")
+    fun `updateTicketStatus moves ticket to end of new column`() {
+        // given
+        val existing = stubExisting(ticket(projectId = 1L, status = TicketStatus.TODO))
+        every { ticketRepository.findMaxPosition(1L, TicketStatus.DONE) } returns 5
+
+        // when
+        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.DONE))
+
+        // then
+        assertEquals(TicketStatus.DONE, existing.status)
+        assertEquals(6, existing.position)
+    }
+
+    @Test
+    @DisplayName("updateTicketStatus - 새 컬럼이 비어있으면 position 0")
+    fun `updateTicketStatus sets position 0 when new column is empty`() {
+        // given
+        val existing = stubExisting(ticket(status = TicketStatus.TODO))
+        every { ticketRepository.findMaxPosition(any(), TicketStatus.DONE) } returns -1
+
+        // when
+        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.DONE))
+
+        // then
+        assertEquals(0, existing.position)
+    }
+
+    @Test
+    @DisplayName("updateTicketStatus - 같은 상태면 position 유지, position 조회도 하지 않음")
+    fun `updateTicketStatus keeps position when status unchanged`() {
+        // given
+        val existing = stubExisting(ticket(status = TicketStatus.TODO))
+        val positionBefore = existing.position
+
+        // when
+        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.TODO))
+
+        // then
+        assertEquals(positionBefore, existing.position)
+        verify(exactly = 0) { ticketRepository.findMaxPosition(any(), any()) }
+    }
+
+    @Test
+    @DisplayName("updateTicketStatus - 티켓이 없으면 EntityNotFoundException")
+    fun `updateTicketStatus throws when ticket not found`() {
+        // given
+        every { ticketRepository.findById(999L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.updateTicketStatus(999L, UpdateTicketStatusRequest(TicketStatus.DONE))
+        }
+        assertEquals(ErrorCode.TICKET_NOT_FOUND, e.errorCode)
+    }
+
+    @Test
+    @DisplayName("updateTicketStatus - 티켓의 프로젝트가 삭제되었으면 EntityNotFoundException, 상태는 변경되지 않음")
+    fun `updateTicketStatus throws when project of ticket is deleted`() {
+        // given
+        val existing = stubExisting(ticket(projectId = 2L, status = TicketStatus.TODO))
+        every { projectRepository.findById(2L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.DONE))
+        }
+        assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
+        assertEquals(TicketStatus.TODO, existing.status)
     }
 }

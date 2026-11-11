@@ -10,10 +10,7 @@ import com.pms.label.dto.toLabelResponse
 import com.pms.milestone.Milestone
 import com.pms.milestone.MilestoneRepository
 import com.pms.project.ProjectRepository
-import com.pms.ticket.dto.CreateTicketRequest
-import com.pms.ticket.dto.TicketListResponse
-import com.pms.ticket.dto.TicketResponse
-import com.pms.ticket.dto.UpdateTicketRequest
+import com.pms.ticket.dto.*
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -171,6 +168,23 @@ class TicketService(
 
         // 2. 티켓 삭제 -> CASCADE로 ticket-label 엔티티 삭제
         ticketRepository.delete(ticket)
+    }
+
+    /**
+     * 화면에서 낙관적 업데이트 하기에 따로 변환해서 반환 안함
+     */
+    @Transactional
+    fun updateTicketStatus(ticketId: Long, request: UpdateTicketStatusRequest) {
+        // 1. 티켓 검증 & 프로젝트 검증
+        val ticket = ticketRepository.findByIdOrNull(ticketId) ?: throw EntityNotFoundException.ticket(ticketId)
+        validateProjectExists(ticket.projectId)
+
+        // 2. 상태가 바뀌면 다른 칸반 컬럼으로 이동하므로 새 컬럼의 맨 끝에 배치 (Dirty Checking으로 저장)
+        if (request.status != ticket.status) {
+            val position = ticketRepository.findMaxPosition(ticket.projectId, request.status) + 1
+            ticket.changeStatus(request.status)
+            ticket.updatePosition(position)
+        }
     }
 
     private fun validateProjectExists(id: Long) {
