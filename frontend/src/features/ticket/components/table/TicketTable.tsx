@@ -36,8 +36,9 @@ export const TicketTable = ({
   const columnCount = projectId === undefined ? 10 : 9;
 
   return (
-    <Table>
-      <TableHeader>
+    // 스크롤 컨테이너가 남은 높이를 채우고, 헤더는 sticky로 고정한다
+    <Table containerClassName="min-h-0 flex-1 scrollbar-subtle">
+      <TableHeader className="bg-background sticky top-0 z-10 shadow-[0_1px_0_var(--border)]">
         <TableRow>
           <TableHead>제목</TableHead>
           <TableHead>상태</TableHead>
