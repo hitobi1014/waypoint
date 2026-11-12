@@ -7,6 +7,7 @@ import { CalendarDays } from 'lucide-react';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMenu.tsx';
 import { formatDisplayDate } from '@/utils/dateUtils.ts';
+import { useDraggable } from '@dnd-kit/react';
 
 interface TicketCardProps {
   ticket: TicketListResponse;
@@ -23,9 +24,13 @@ export const TicketCard = ({
 }: TicketCardProps) => {
   const projectId = useProjectIdParam();
   const priorityConfig = TICKET_PRIORITY_CONFIG[ticket.priority];
+  const { ref, isDragging } = useDraggable({
+    id: ticket.id,
+  });
 
   return (
     <Card
+      ref={ref}
       tabIndex={0}
       onClick={() => onClick(ticket)}
       onKeyDown={(e) => {
@@ -35,7 +40,10 @@ export const TicketCard = ({
           onClick(ticket);
         }
       }}
-      className="cursor-pointer transition-shadow hover:shadow-md"
+      className={cn(
+        'cursor-pointer transition-shadow hover:shadow-md',
+        isDragging && 'opacity-50',
+      )}
     >
       <CardHeader className="p-3">
         <div className="flex items-start justify-between gap-2">

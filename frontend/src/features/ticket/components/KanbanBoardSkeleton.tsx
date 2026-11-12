@@ -2,9 +2,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export const KanbanBoardSkeleton = () => {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-5">
+    <div className="flex gap-4 overflow-x-hidden">
       {Array.from({ length: 5 }).map((_, columnIndex) => (
-        <div key={columnIndex} className="flex flex-col gap-3">
+        <div key={columnIndex} className="flex w-72 shrink-0 flex-col gap-3">
           {/* 컬럼 헤더 스켈레톤 */}
           <div className="flex items-center gap-2">
             <Skeleton className="h-3 w-3 rounded-full" />

@@ -63,12 +63,15 @@ const TicketList = () => {
   };
 
   return (
-    <div className="p-8">
+    <div className="flex h-full flex-col p-8">
       <header className="mb-6">
         <h1 className="text-3xl font-bold">티켓 관리</h1>
         <TicketFilters onCreate={openCreate} />
       </header>
-      {renderContent()}
+      {/* 칸반/리스트 모두 헤더를 제외한 남은 높이 안에서 스크롤 */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {renderContent()}
+      </div>
       <TicketPanel
         open={panelOpen}
         onOpenChange={setPanelOpen}
