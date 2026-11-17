@@ -3,7 +3,7 @@ import { TICKET_PRIORITY_CONFIG } from '@/features/ticket/constants/ticketPriori
 import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
 import CustomBadge from '@/components/CustomBadge.tsx';
 import { cn } from '@/lib/utils.ts';
-import { CalendarDays, FolderCode } from 'lucide-react';
+import { CalendarDays, Folder } from 'lucide-react';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMenu.tsx';
 import { formatDisplayDate } from '@/utils/dateUtils.ts';
@@ -63,7 +63,7 @@ export const TicketCard = ({
         {/* 프로젝트 필터가 전체일 때만 프로젝트명 표시 */}
         {projectId === undefined && projectName && (
           <p className="text-muted-foreground flex items-center gap-x-1 text-xs">
-            <FolderCode className="h-4 w-4" /> {projectName}
+            <Folder className="h-4 w-4" /> {projectName}
           </p>
         )}
         <div className="flex justify-between gap-2">
