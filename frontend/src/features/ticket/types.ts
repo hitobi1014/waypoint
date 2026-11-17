@@ -63,3 +63,15 @@ export interface KanbanColumn {
   label: string;
   tickets: TicketListResponse[];
 }
+
+export interface TicketFilters {
+  status: TicketStatus[];
+  priority: TicketPriority[];
+  label: number[];
+}
+
+export const EMPTY_TICKET_FILTERS: TicketFilters = {
+  status: [],
+  priority: [],
+  label: [],
+};

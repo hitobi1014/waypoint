@@ -1,20 +1,38 @@
 import { useState } from 'react';
 import { useTickets } from '@/features/ticket/api/useTickets.ts';
-import { TicketFilters } from '@/features/ticket/components/TicketFilters.tsx';
 import { KanbanBoard } from '@/features/ticket/components/KanbanBoard.tsx';
 import { KanbanBoardSkeleton } from '@/features/ticket/components/KanbanBoardSkeleton.tsx';
 import TicketPanel from '@/features/ticket/components/TicketPanel.tsx';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import type { FormMode } from '@/types/form.ts';
 import { DeleteTicketDialog } from '@/features/ticket/components/modal/DeleteTicketDialog.tsx';
-import type { TicketListResponse } from '@/features/ticket/types.ts';
+import {
+  EMPTY_TICKET_FILTERS,
+  type TicketFilters as TicketFiltersType,
+  type TicketListResponse,
+} from '@/features/ticket/types.ts';
 import { useTicketUIStore } from '@/features/ticket/store.ts';
 import { TicketTable } from '@/features/ticket/components/table/TicketTable.tsx';
+import { TicketFilterBar } from '@/features/ticket/components/filter/TicketFilterBar.tsx';
+import { Separator } from '@/components/ui/separator';
+import { TicketFilters } from '@/features/ticket/components/TicketFilters.tsx';
+import { filterTickets } from '@/features/ticket/utils/filterTickets.ts';
 
 const TicketList = () => {
   const projectId = useProjectIdParam();
   const { data: tickets = [], isLoading, isError } = useTickets(projectId);
   const { viewMode } = useTicketUIStore();
+
+  // 필터 state
+  const [filters, setFilters] =
+    useState<TicketFiltersType>(EMPTY_TICKET_FILTERS);
+
+  const filterTicketList = filterTickets(
+    tickets,
+    filters.status,
+    filters.priority,
+    filters.label,
+  );
 
   const [deleteTarget, setDeleteTarget] = useState<TicketListResponse | null>(
     null,
@@ -45,7 +63,7 @@ const TicketList = () => {
     if (viewMode === 'board') {
       return (
         <KanbanBoard
-          tickets={tickets}
+          tickets={filterTicketList}
           onTicketClick={(ticket) => openEdit(ticket.id)}
           onDelete={setDeleteTarget}
         />
@@ -55,7 +73,7 @@ const TicketList = () => {
     return (
       <TicketTable
         isLoading={isLoading}
-        tickets={tickets}
+        tickets={filterTicketList}
         onTicketClick={(ticket) => openEdit(ticket.id)}
         onDelete={setDeleteTarget}
       />
@@ -67,6 +85,12 @@ const TicketList = () => {
       <header className="mb-6">
         <h1 className="text-3xl font-bold">티켓 관리</h1>
         <TicketFilters onCreate={openCreate} />
+        <Separator className="my-2" />
+        <TicketFilterBar
+          tickets={tickets}
+          value={filters}
+          onChange={setFilters}
+        />
       </header>
       {/* 칸반/리스트 모두 헤더를 제외한 남은 높이 안에서 스크롤 */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
