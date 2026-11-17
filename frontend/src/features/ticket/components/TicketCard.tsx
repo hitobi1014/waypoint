@@ -8,6 +8,13 @@ import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts'
 import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMenu.tsx';
 import { formatDisplayDate } from '@/utils/dateUtils.ts';
 import { useDraggable } from '@dnd-kit/react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip.tsx';
+import { useOverflowCount } from '@/features/ticket/hooks/useOverflowCount.ts';
+import { LabelDotBadge } from '@/features/label/components/LabelDotBadge.tsx';
 
 interface TicketCardProps {
   ticket: TicketListResponse;
@@ -24,13 +31,14 @@ export const TicketCard = ({
 }: TicketCardProps) => {
   const projectId = useProjectIdParam();
   const priorityConfig = TICKET_PRIORITY_CONFIG[ticket.priority];
-  const { ref, isDragging } = useDraggable({
+  const { ref: dragRef, isDragging } = useDraggable({
     id: ticket.id,
   });
+  const { ref, hiddenCount } = useOverflowCount<HTMLDivElement>(ticket.labels);
 
   return (
     <Card
-      ref={ref}
+      ref={dragRef}
       tabIndex={0}
       onClick={() => onClick(ticket)}
       onKeyDown={(e) => {
@@ -72,6 +80,45 @@ export const TicketCard = ({
             </div>
           )}
         </div>
+        {ticket.labels.length > 0 && (
+          <div className="flex items-start gap-1">
+            {/* 한 줄 높이로 고정: 넘친 라벨은 둘째 줄로 밀려 가려진다 */}
+            <div
+              ref={ref}
+              className="flex h-5 min-w-0 flex-1 flex-wrap gap-1 overflow-hidden"
+            >
+              {ticket.labels.map((label) => (
+                <LabelDotBadge
+                  key={label.id}
+                  name={label.name}
+                  color={label.color}
+                />
+              ))}
+            </div>
+            {hiddenCount > 0 && (
+              <Tooltip>
+                <TooltipTrigger
+                  delay={0}
+                  render={
+                    <span className="bg-muted text-muted-foreground shrink-0 cursor-default rounded-full px-2 text-xs leading-5" />
+                  }
+                >
+                  +{hiddenCount}
+                </TooltipTrigger>
+                <TooltipContent className="bg-background flex-wrap">
+                  {/* 줄바꿈으로 밀린 라벨은 항상 배열 뒤쪽이다 */}
+                  {ticket.labels.slice(-hiddenCount).map((label) => (
+                    <LabelDotBadge
+                      key={label.id}
+                      name={label.name}
+                      color={label.color}
+                    />
+                  ))}
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
