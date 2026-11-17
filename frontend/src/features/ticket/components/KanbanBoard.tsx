@@ -9,6 +9,11 @@ import {
   TICKET_STATUS_CONFIG,
   TICKET_STATUS_VALUES,
 } from '@/features/ticket/constants/ticketStatus.ts';
+import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
+import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
+import { useStatusUpdateTicket } from '@/features/ticket/api/useTickets.ts';
+import { toast } from '@/components/ui/toast.tsx';
+import { TICKET_STATUS_UPDATE_FAILURE_MESSAGE } from '@/features/ticket/constants/apiMessage.ts';
 
 interface KanbanBoardProps {
   tickets: TicketListResponse[];
@@ -21,7 +26,9 @@ export const KanbanBoard = ({
   onTicketClick,
   onDelete,
 }: KanbanBoardProps) => {
+  const projectId = useProjectIdParam();
   const { data: projects = [] } = useProjects();
+  const updateStatus = useStatusUpdateTicket(projectId);
 
   // projectId -> 프로젝트명 (카드에 프로젝트명 표시용)
   const projectNames = useMemo(
@@ -38,17 +45,50 @@ export const KanbanBoard = ({
     }));
   }, [tickets]);
 
+  const handleDragEnd = (event: DragEndEvent) => {
+    if (event.canceled) return;
+
+    const { source, target } = event.operation;
+    if (source == null || target == null) return;
+
+    // target.id는 string | number라서 실제 status 값인지 검사해서 좁힌다
+    const newStatus = TICKET_STATUS_VALUES.find(
+      (status) => status === target.id,
+    );
+    if (newStatus == null) return;
+
+    const ticketId = Number(source.id);
+    const ticket = tickets.find((t) => t.id === ticketId);
+    // 티켓이 없거나 같은 컬럼에 놓았으면 변경 없음
+    if (ticket == null || ticket.status === newStatus) return;
+
+    // 낙관적 업데이트로 이미 화면이 바뀌므로 실패했을 때만 알린다
+    updateStatus.mutate(
+      { ticketId, status: newStatus },
+      {
+        onError: () =>
+          toast.add({
+            type: 'error',
+            priority: 'high',
+            description: TICKET_STATUS_UPDATE_FAILURE_MESSAGE,
+          }),
+      },
+    );
+  };
+
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-5">
-      {columns.map((column) => (
-        <KanbanColumnComponent
-          key={column.status}
-          column={column}
-          projectNames={projectNames}
-          onTicketClick={onTicketClick}
-          onDelete={onDelete}
-        />
-      ))}
+    <div className="scrollbar-subtle flex min-h-0 flex-1 gap-4 overflow-x-auto">
+      <DragDropProvider onDragEnd={handleDragEnd}>
+        {columns.map((column) => (
+          <KanbanColumnComponent
+            key={column.status}
+            column={column}
+            projectNames={projectNames}
+            onTicketClick={onTicketClick}
+            onDelete={onDelete}
+          />
+        ))}
+      </DragDropProvider>
     </div>
   );
 };

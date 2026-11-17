@@ -34,6 +34,9 @@ enum class ErrorCode(
     DUPLICATE_RESOURCE(HttpStatus.CONFLICT, "DUPLICATE_RESOURCE", "이미 존재하는 리소스입니다"),
     LABEL_NAME_DUPLICATE(HttpStatus.CONFLICT, "LABEL_NAME_DUPLICATE", "이미 존재하는 라벨 이름입니다"),
 
+    // 415 Unsupported Media Type
+    UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "지원하지 않는 미디어 타입입니다"),
+
     // 500 Internal Server Error
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "서버 내부 오류가 발생했습니다");
 

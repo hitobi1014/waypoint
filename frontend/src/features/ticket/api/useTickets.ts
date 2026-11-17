@@ -4,8 +4,10 @@ import type {
   Ticket,
   TicketListResponse,
   UpdateTicketRequest,
+  UpdateTicketStatusRequest,
 } from '@/features/ticket/types.ts';
 import { api } from '@/lib/api.ts';
+import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 
 export const useTickets = (projectId?: number) => {
   return useQuery<TicketListResponse[]>({
@@ -74,5 +76,58 @@ export const useDeleteTicket = () => {
       queryClient.invalidateQueries({
         queryKey: ['tickets'],
       }),
+  });
+};
+
+// 칸반 드래그&드롭으로 상태만 변경 (낙관적 업데이트)
+export const useStatusUpdateTicket = (projectId?: number) => {
+  const queryClient = useQueryClient();
+  // useTickets의 queryKey와 정확히 같아야 캐시를 찾을 수 있다
+  const listKey = ['tickets', projectId];
+
+  return useMutation({
+    mutationFn: ({
+      ticketId,
+      status,
+    }: {
+      ticketId: number;
+      status: TicketStatus;
+    }) =>
+      // 서버가 @RequestBody(DTO)로 받으므로 문자열이 아니라 객체로 보낸다
+      api.patch<void>(`/tickets/${ticketId}/status`, {
+        status,
+      } satisfies UpdateTicketStatusRequest),
+
+    onMutate: async ({ ticketId, status }) => {
+      // 진행 중인 목록 refetch가 낙관적 값을 덮어쓰지 않도록 취소
+      await queryClient.cancelQueries({ queryKey: listKey });
+
+      const previous = queryClient.getQueryData<TicketListResponse[]>(listKey);
+
+      queryClient.setQueryData<TicketListResponse[]>(listKey, (old) =>
+        old?.map((t) => (t.id === ticketId ? { ...t, status } : t)),
+      );
+
+      // onError에서 되돌릴 수 있도록 이전 값을 context로 반환
+      return { previous };
+    },
+
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(listKey, context.previous);
+      }
+    },
+
+    // 성공/실패와 상관없이 서버 기준으로 다시 동기화
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        queryKey: ['tickets', 'detail'],
+        refetchType: 'none',
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['tickets'],
+        predicate: (query) => query.queryKey[1] !== 'detail',
+      });
+    },
   });
 };

@@ -230,6 +230,16 @@ p {
     --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* 평소에는 숨기고 마우스를 올렸을 때만 얇게 보이는 스크롤바 */
+@utility scrollbar-subtle {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+
+    &:hover {
+        scrollbar-color: color-mix(in oklab, var(--muted-foreground) 40%, transparent) transparent;
+    }
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;

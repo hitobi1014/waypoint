@@ -6,10 +6,12 @@ import com.pms.common.dto.FieldError
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 
@@ -89,6 +91,43 @@ class GlobalExceptionHandler {
 
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error(errorResponse))
+    }
+
+    /**
+     * 요청 본문 역직렬화 실패
+     * - 필수 필드 누락 / null (Kotlin non-null 파라미터)
+     * - enum 허용 범위 밖의 값
+     * - JSON 형식 오류
+     */
+    @ExceptionHandler(HttpMessageNotReadableException::class)
+    fun handleHttpMessageNotReadable(e: HttpMessageNotReadableException): ResponseEntity<ApiResponse<Unit>> {
+        logger.warn("Request body not readable: ${e.mostSpecificCause.message}")
+
+        val errorResponse = ErrorResponse(
+            code = ErrorCode.INVALID_INPUT_VALUE.code,
+            message = "요청 본문이 올바르지 않습니다. 필수 필드 누락 또는 허용되지 않는 값(enum)이 있는지 확인해주세요"
+        )
+
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error(errorResponse))
+    }
+
+    /**
+     * 지원하지 않는 Content-Type (예: JSON 대신 form-urlencoded로 전송)
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException::class)
+    fun handleHttpMediaTypeNotSupported(e: HttpMediaTypeNotSupportedException): ResponseEntity<ApiResponse<Unit>> {
+        logger.warn("Unsupported media type: ${e.contentType}")
+
+        val errorResponse = ErrorResponse(
+            code = ErrorCode.UNSUPPORTED_MEDIA_TYPE.code,
+            message = "지원하지 않는 Content-Type 입니다. application/json 으로 요청해주세요"
+        )
+
+        return ResponseEntity
+            .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
             .body(ApiResponse.error(errorResponse))
     }
 

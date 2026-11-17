@@ -52,9 +52,26 @@ export interface CreateTicketRequest {
 
 export type UpdateTicketRequest = Omit<CreateTicketRequest, 'projectId'>;
 
+// 상태만 변경 (PATCH /tickets/{id}/status)
+export interface UpdateTicketStatusRequest {
+  status: TicketStatus;
+}
+
 // 칸반보드 컬럼 타입
 export interface KanbanColumn {
   status: TicketStatus;
   label: string;
   tickets: TicketListResponse[];
 }
+
+export interface TicketFilters {
+  status: TicketStatus[];
+  priority: TicketPriority[];
+  label: number[];
+}
+
+export const EMPTY_TICKET_FILTERS: TicketFilters = {
+  status: [],
+  priority: [],
+  label: [],
+};
