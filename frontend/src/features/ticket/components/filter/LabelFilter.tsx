@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { MultiSelectFilter } from '@/features/ticket/components/filter/MultiSelectFilter.tsx';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input.tsx';
-import { matchesQuery } from '@/lib/search.ts';
+import { matchesKoreanSearch } from '@/features/ticket/utils/searchUtils.ts';
 
 interface LabelFilterProps {
   selected: number[];
@@ -21,7 +21,7 @@ export const LabelFilter = ({
   // value: T;
   // label: string; // 기본 표시
   const options = labels
-    .filter((label) => matchesQuery(label.name, searchValue))
+    .filter((label) => matchesKoreanSearch(label.name, searchValue))
     .map((label) => ({
       value: label.id,
       label: label.name,

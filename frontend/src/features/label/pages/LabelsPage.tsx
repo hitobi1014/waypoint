@@ -14,7 +14,7 @@ import { LabelFormDialog } from '@/features/label/components/LabelFormDialog.tsx
 import { LabelRow } from '@/features/label/components/LabelRow.tsx';
 import { useDeleteLabel, useLabels } from '@/features/label/api/useLabels.ts';
 import type { Label } from '@/features/label/types.ts';
-import { matchesQuery } from '@/lib/search.ts';
+import { matchesKoreanSearch } from '@/features/ticket/utils/searchUtils.ts';
 
 type ModalState = { mode: 'create' } | { mode: 'edit'; label: Label } | null;
 
@@ -25,7 +25,7 @@ export const LabelsPage = () => {
   const [modal, setModal] = useState<ModalState>(null);
 
   const filteredLabels = useMemo(
-    () => labels.filter((label) => matchesQuery(label.name, query)),
+    () => labels.filter((label) => matchesKoreanSearch(label.name, query)),
     [labels, query],
   );
 
