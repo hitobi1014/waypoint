@@ -5,8 +5,6 @@ import {
   FieldError,
   FieldGroup,
 } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import {
   InputGroup,
   InputGroupAddon,
@@ -23,13 +21,14 @@ import { useLabels } from '@/features/label/api/useLabels.ts';
 import { useDueDateRange } from '@/features/ticket/hooks/useDueDateRange.ts';
 import type { TicketFormValues } from '@/features/ticket/schemas/ticketSchema.ts';
 
-interface TicketFormFieldsProps {
+interface TicketMetaFieldsProps {
   isProjectDisabled?: boolean;
 }
 
-export const TicketFormFields = ({
+// 폼 우측: 프로젝트, 마일스톤, 상태, 마감일, 우선순위, 예상 시간, 라벨 (속성 성격의 필드)
+export const TicketMetaFields = ({
   isProjectDisabled,
-}: TicketFormFieldsProps) => {
+}: TicketMetaFieldsProps) => {
   const {
     register,
     control,
@@ -43,26 +42,7 @@ export const TicketFormFields = ({
   const { minDate, maxDate } = useDueDateRange(projectId, milestoneId);
 
   return (
-    <FieldGroup className="flex-1">
-      {/*1. 제목*/}
-      <Field>
-        <CustomFieldLabel htmlFor="ticket-title" required={true}>
-          제목
-        </CustomFieldLabel>
-        <Input
-          id="ticket-title"
-          placeholder="티켓 제목을 입력하세요"
-          {...register('title')}
-        />
-        <FieldError errors={[errors.title]} />
-      </Field>
-      {/*2. 설명*/}
-      <Field>
-        <CustomFieldLabel htmlFor="ticket-description">설명</CustomFieldLabel>
-        <Textarea id="ticket-description" {...register('description')} />
-        <FieldError errors={[errors.description]} />
-      </Field>
-      {/*3.프로젝트*/}
+    <FieldGroup>
       <Field>
         <CustomFieldLabel htmlFor="ticket-project">프로젝트</CustomFieldLabel>
         <Controller
@@ -81,10 +61,9 @@ export const TicketFormFields = ({
             프로젝트는 변경할 수 없습니다
           </FieldDescription>
         )}
-
         <FieldError errors={[errors.projectId]} />
       </Field>
-      {/*4.마일스톤*/}
+
       <Field>
         <CustomFieldLabel htmlFor="ticket-milestone">마일스톤</CustomFieldLabel>
         <Controller
@@ -100,7 +79,6 @@ export const TicketFormFields = ({
         />
       </Field>
 
-      {/*5. 상태 / 마감일*/}
       <div className="grid grid-cols-2 gap-4">
         <Field>
           <CustomFieldLabel htmlFor="ticket-status" required={true}>
@@ -115,7 +93,6 @@ export const TicketFormFields = ({
           />
         </Field>
 
-        {/*마감일*/}
         <Field>
           <CustomFieldLabel>마감일</CustomFieldLabel>
           <Controller
@@ -136,7 +113,6 @@ export const TicketFormFields = ({
         </Field>
       </div>
 
-      {/*6. 우선순위*/}
       <Field>
         <CustomFieldLabel>우선순위</CustomFieldLabel>
         <Controller
@@ -148,7 +124,6 @@ export const TicketFormFields = ({
         />
       </Field>
 
-      {/*7. 예상 소요시간*/}
       <Field>
         <CustomFieldLabel>예상 소요시간</CustomFieldLabel>
         <InputGroup>
@@ -164,7 +139,7 @@ export const TicketFormFields = ({
         </InputGroup>
         <FieldError errors={[errors.estimatedHours]} />
       </Field>
-      {/*8. 라벨*/}
+
       <Field>
         <CustomFieldLabel>라벨</CustomFieldLabel>
         <Controller

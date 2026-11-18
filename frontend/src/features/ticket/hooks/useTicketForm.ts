@@ -30,7 +30,7 @@ interface UseTicketFormParams {
   mode: FormMode;
   initialData?: Ticket;
   projectId?: number;
-  onSuccess: () => void; // Sheet 닫기는 UI 상태(open)라 컴포넌트가 넘긴다
+  onSuccess: (ticket: Ticket) => void; // 저장 후 이동은 라우팅이라 컴포넌트가 넘긴다
 }
 
 export const useTicketForm = ({
@@ -82,17 +82,18 @@ export const useTicketForm = ({
     };
 
     try {
+      let saved: Ticket;
       if (mode === 'edit' && initialData) {
-        await updateTicket.mutateAsync({
+        saved = await updateTicket.mutateAsync({
           ticketId: initialData.id,
           data: updateDto,
         });
       } else {
         const createDto: CreateTicketRequest = { ...updateDto, projectId };
-        await createTicket.mutateAsync(createDto);
+        saved = await createTicket.mutateAsync(createDto);
       }
       toast.add({ type: 'success', description: TICKET_SUCCESS_MESSAGE[mode] });
-      onSuccess();
+      onSuccess(saved);
     } catch (error: unknown) {
       toast.add({
         type: 'error',

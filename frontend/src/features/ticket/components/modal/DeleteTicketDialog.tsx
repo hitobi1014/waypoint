@@ -19,12 +19,14 @@ import {
 
 interface DeleteTicketDialogProps {
   onClose: () => void;
+  onDeleted?: () => void; // 삭제 성공 시에만 호출 (상세 페이지에서 목록으로 이동할 때 사용)
   ticketId: number;
   ticketTitle: string;
 }
 
 export const DeleteTicketDialog = ({
   onClose,
+  onDeleted,
   ticketId,
   ticketTitle,
 }: DeleteTicketDialogProps) => {
@@ -37,6 +39,7 @@ export const DeleteTicketDialog = ({
         type: 'success',
         description: TICKET_DELETE_SUCCESS_MESSAGE,
       });
+      onDeleted?.();
       onClose();
     } catch (error) {
       console.error(error);

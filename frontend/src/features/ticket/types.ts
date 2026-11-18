@@ -9,16 +9,15 @@ export interface Ticket {
   status: TicketStatus;
   priority: TicketPriority;
   projectId: number;
-  projectName: string; // 칸반보드 카드에 표시용
   milestoneId: number | null;
-  milestoneTitle: string | null;
   dueDate: string | null; // ISO date string
   estimatedHours: number | null;
   externalRef: string | null;
   position: number;
   labels: Label[];
-  createdAt: string;
-  updatedAt: string;
+  // 상세 응답에 추가 예정 (백엔드 반영 전에는 없을 수 있어 optional)
+  createdAt?: string; // ISO datetime
+  updatedAt?: string; // ISO datetime
 }
 
 export interface TicketListResponse {

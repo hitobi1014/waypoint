@@ -4,6 +4,9 @@ import { Dashboard } from '@/features/dashboard/pages/Dashboard';
 import { ProjectList } from '@/features/project/pages/ProjectList';
 import ProjectDetail from '@/features/project/pages/ProjectDetail';
 import TicketList from '@/features/ticket/pages/TicketList';
+import TicketCreatePage from '@/features/ticket/pages/TicketCreatePage';
+import TicketDetailPage from '@/features/ticket/pages/TicketDetailPage';
+import TicketEditPage from '@/features/ticket/pages/TicketEditPage';
 import { Calendar } from '@/features/calendar/pages/Calendar';
 import { LabelsPage } from '@/features/label/pages/LabelsPage';
 import MilestoneDetail from '@/features/milestone/pages/MilestoneDetail.tsx';
@@ -32,6 +35,18 @@ export const router = createBrowserRouter([
       {
         path: 'tickets',
         element: <TicketList />,
+      },
+      {
+        path: 'tickets/new',
+        element: <TicketCreatePage />,
+      },
+      {
+        path: 'tickets/:ticketId',
+        element: <TicketDetailPage />,
+      },
+      {
+        path: 'tickets/:ticketId/edit',
+        element: <TicketEditPage />,
       },
       {
         path: 'calendar',

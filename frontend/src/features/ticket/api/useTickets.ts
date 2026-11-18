@@ -72,10 +72,15 @@ export const useDeleteTicket = () => {
   return useMutation({
     mutationFn: ({ ticketId }: { ticketId: number }) =>
       api.delete(`/tickets/${ticketId}`),
-    onSuccess: () =>
-      queryClient.invalidateQueries({
+    onSuccess: (_data, { ticketId }) => {
+      // 상세 페이지가 열려 있으면 삭제된 티켓을 다시 조회하다 404(+재시도)로 이동이 지연되므로 먼저 캐시에서 제거
+      queryClient.removeQueries({
+        queryKey: ['tickets', 'detail', ticketId],
+      });
+      return queryClient.invalidateQueries({
         queryKey: ['tickets'],
-      }),
+      });
+    },
   });
 };
 
