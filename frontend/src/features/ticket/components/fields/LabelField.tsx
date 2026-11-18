@@ -10,9 +10,14 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { ExternalLink, Search, X } from 'lucide-react';
+import { ExternalLink, Plus, Search, X } from 'lucide-react';
 import type { Label } from '@/features/label/types';
-import { matchesKoreanSearch } from '@/features/ticket/utils/searchUtils.ts';
+import {
+  isChoseongQuery,
+  matchesKoreanSearch,
+} from '@/features/ticket/utils/searchUtils.ts';
+import { LabelFormDialog } from '@/features/label/components/LabelFormDialog.tsx';
+import { LABEL_NAME_MAX_LENGTH } from '@/features/label/schemas/labelSchema.ts';
 import { LabelItem } from '@/features/ticket/components/fields/LabelItem.tsx';
 
 interface LabelFieldProps {
@@ -25,6 +30,8 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
+  // 라벨 생성 모달에 넘길 이름 (null이면 모달 닫힘). 팝오버 밖에서 렌더링해야 팝오버가 닫혀도 유지된다
+  const [createName, setCreateName] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -50,6 +57,15 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
   const visibleLabels = isSearching
     ? options.filter((option) => matchesKoreanSearch(option.name, search))
     : options.filter((option) => !value.includes(option.id));
+
+  // 초성만 입력한 검색어(ㅌㅅㅌ)는 이름으로 쓸 일이 거의 없어 생성을 제안하지 않는다
+  const canCreate =
+    isSearching && visibleLabels.length === 0 && !isChoseongQuery(search);
+
+  const openCreate = () => {
+    setCreateName(search.trim().slice(0, LABEL_NAME_MAX_LENGTH));
+    handleOpenChange(false); // 모달과 팝오버의 포커스가 충돌하지 않도록 팝오버는 닫는다
+  };
 
   const toggle = (id: number) => {
     onChange(
@@ -108,12 +124,14 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
               </>
             )}
 
-            {/* Labels 섹션 */}
-            <div className="px-3 py-2">
-              <p className="text-muted-foreground text-xs font-semibold">
-                Labels
-              </p>
-            </div>
+            {/* Labels 섹션: 검색 중에는 헤더 없이 결과(또는 생성 버튼)만 보여준다 */}
+            {!isSearching && (
+              <div className="px-3 py-2">
+                <p className="text-muted-foreground text-xs font-semibold">
+                  Labels
+                </p>
+              </div>
+            )}
             <div className="px-2 pb-2">
               {visibleLabels.length > 0 ? (
                 visibleLabels.map((label) => (
@@ -124,6 +142,16 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
                     onToggle={() => toggle(label.id)}
                   />
                 ))
+              ) : canCreate ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full justify-between"
+                  onClick={openCreate}
+                >
+                  <span className="truncate">라벨 생성 '{search.trim()}'</span>
+                  <Plus className="size-4" />
+                </Button>
               ) : (
                 <p className="text-muted-foreground px-2 py-4 text-center text-sm">
                   {isSearching ? '검색 결과가 없습니다' : '라벨이 없습니다'}
@@ -178,6 +206,17 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
             </Badge>
           ))}
         </div>
+      )}
+
+      {createName !== null && (
+        <LabelFormDialog
+          mode="create"
+          initialName={createName}
+          open
+          onOpenChange={(isOpen) => !isOpen && setCreateName(null)}
+          // 만든 라벨은 바로 선택한다
+          onCreated={(label) => onChange([...value, label.id])}
+        />
       )}
     </div>
   );
