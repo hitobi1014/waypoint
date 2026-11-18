@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Popover,
   PopoverContent,
@@ -6,13 +7,13 @@ import {
 } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Search, X } from 'lucide-react';
+import { ExternalLink, Search, X } from 'lucide-react';
 import type { Label } from '@/features/label/types';
 import { matchesKoreanSearch } from '@/features/ticket/utils/searchUtils.ts';
+import { LabelItem } from '@/features/ticket/components/fields/LabelItem.tsx';
 
 interface LabelFieldProps {
   options: Label[];
@@ -21,6 +22,7 @@ interface LabelFieldProps {
 }
 
 export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -33,7 +35,10 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
 
   const handleOpenChange = (newOpen: boolean) => {
     setOpen(newOpen);
-    if (!newOpen) {
+    if (newOpen) {
+      // 새 탭(라벨 관리)에서 수정한 내용은 이 탭의 캐시에 반영되지 않으므로 열 때마다 새로 받는다
+      queryClient.invalidateQueries({ queryKey: ['labels'] });
+    } else {
       setSearch(''); // Popover 닫히면 검색어 초기화
     }
   };
@@ -126,6 +131,23 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
               )}
             </div>
           </ScrollArea>
+
+          {/* 스크롤 영역 밖에 고정: 라벨이 많아도 항상 보인다 */}
+          <div className="border-t p-1">
+            {/* 새 탭으로 열어 작성 중인 폼 입력값이 사라지지 않게 한다 */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground w-full justify-start"
+              nativeButton={false}
+              render={
+                <a href="/labels" target="_blank" rel="noopener noreferrer" />
+              }
+            >
+              <ExternalLink className="size-3.5" />
+              라벨 관리
+            </Button>
+          </div>
         </PopoverContent>
       </Popover>
 
@@ -160,46 +182,3 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
     </div>
   );
 };
-
-interface LabelItemProps {
-  label: Label;
-  checked: boolean;
-  onToggle: () => void;
-}
-
-function LabelItem({ label, checked, onToggle }: LabelItemProps) {
-  return (
-    <div
-      className="hover:bg-muted flex items-start gap-2 rounded-md px-2 py-2"
-      onClick={onToggle}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onToggle();
-        }
-      }}
-      role="button"
-      tabIndex={0}
-    >
-      <Checkbox
-        checked={checked}
-        onCheckedChange={onToggle}
-        onClick={(e) => e.stopPropagation()}
-      />
-      <div className="flex-1">
-        <div className="flex items-center gap-2">
-          <span
-            className="h-3 w-3 rounded-full"
-            style={{ backgroundColor: label.color }}
-          />
-          <span className="text-sm font-medium">{label.name}</span>
-        </div>
-        {label.description && (
-          <p className="text-muted-foreground mt-0.5 text-xs">
-            {label.description}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
