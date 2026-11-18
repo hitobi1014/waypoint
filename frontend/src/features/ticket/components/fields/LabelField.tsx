@@ -79,7 +79,7 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
             </div>
           </div>
 
-          <ScrollArea className="max-h-[300px]">
+          <ScrollArea viewportClassName="max-h-[300px]">
             {/* Selected 섹션 */}
             {selectedLabels.length > 0 && (
               <>
