@@ -147,11 +147,16 @@ function CommandSeparator({
   )
 }
 
+// Custom extension: indicator를 넘기면 앞쪽에 그리고 기본 우측 체크 아이콘은 숨긴다
+// (체크박스 모양 등 선택 표시를 바꾸기 위함. 넘기지 않으면 기존대로 data-checked일 때 우측 체크)
 function CommandItem({
   className,
   children,
+  indicator,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Item>) {
+}: React.ComponentProps<typeof CommandPrimitive.Item> & {
+  indicator?: React.ReactNode
+}) {
   return (
     <CommandPrimitive.Item
       data-slot="command-item"
@@ -161,8 +166,11 @@ function CommandItem({
       )}
       {...props}
     >
+      {indicator}
       {children}
-      <CheckIcon className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
+      {indicator === undefined && (
+        <CheckIcon className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
+      )}
     </CommandPrimitive.Item>
   )
 }

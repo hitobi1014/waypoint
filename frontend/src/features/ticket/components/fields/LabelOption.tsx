@@ -1,4 +1,5 @@
 import { CommandItem } from '@/components/ui/command';
+import { CheckboxIndicator } from '@/components/common/CheckboxIndicator.tsx';
 import type { Label } from '@/features/label/types';
 
 interface LabelOptionProps {
@@ -11,7 +12,9 @@ interface LabelOptionProps {
 export const LabelOption = ({ label, checked, onToggle }: LabelOptionProps) => (
   <CommandItem
     value={`label-${label.id}`}
-    data-checked={checked}
+    indicator={
+      <CheckboxIndicator checked={checked} className="mt-0.5 self-start" />
+    }
     onSelect={onToggle}
     className="items-start"
   >

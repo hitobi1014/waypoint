@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { CommandItem } from '@/components/ui/command.tsx';
+import { CheckboxIndicator } from '@/components/common/CheckboxIndicator.tsx';
 
 interface FilterOptionRowProps<T extends string | number> {
   value: T; // 옵션 값 (상태/우선순위 문자열, 라벨 id 숫자)
@@ -21,7 +22,7 @@ export const FilterOptionRow = <T extends string | number>({
       // cmdk의 항목 식별자라 문자열이어야 한다. 이 값은 cmdk 자체 필터의 비교 대상이기도 한데,
       // 필터링은 호출부가 하므로 MultiSelectFilter에서 shouldFilter={false}로 꺼 둔 상태에 기대고 있다
       value={String(value)}
-      data-checked={checked}
+      indicator={<CheckboxIndicator checked={checked} />}
       onSelect={() => onToggle(value)}
       className="items-start"
     >
