@@ -44,7 +44,9 @@ export const TicketMetaFields = ({
   return (
     <FieldGroup>
       <Field>
-        <CustomFieldLabel htmlFor="ticket-project">프로젝트</CustomFieldLabel>
+        <CustomFieldLabel htmlFor="ticket-project" required={true}>
+          프로젝트
+        </CustomFieldLabel>
         <Controller
           name="projectId"
           control={control}
@@ -114,7 +116,7 @@ export const TicketMetaFields = ({
       </div>
 
       <Field>
-        <CustomFieldLabel>우선순위</CustomFieldLabel>
+        <CustomFieldLabel required={true}>우선순위</CustomFieldLabel>
         <Controller
           control={control}
           name="priority"
