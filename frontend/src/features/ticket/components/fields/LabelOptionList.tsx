@@ -8,10 +8,7 @@ import {
   CommandSeparator,
 } from '@/components/ui/command';
 import { LabelOption } from '@/features/ticket/components/fields/LabelOption.tsx';
-import {
-  isChoseongQuery,
-  matchesKoreanSearch,
-} from '@/features/ticket/utils/searchUtils.ts';
+import { isChoseongQuery, matchesKoreanSearch } from '@/lib/searchUtils.ts';
 import type { Label } from '@/features/label/types';
 
 interface LabelOptionListProps {

@@ -14,7 +14,7 @@ import { LabelFormDialog } from '@/features/label/components/LabelFormDialog.tsx
 import { LabelRow } from '@/features/label/components/LabelRow.tsx';
 import { useDeleteLabel, useLabels } from '@/features/label/api/useLabels.ts';
 import type { Label } from '@/features/label/types.ts';
-import { matchesKoreanSearch } from '@/features/ticket/utils/searchUtils.ts';
+import { matchesKoreanSearch } from '@/lib/searchUtils.ts';
 
 type ModalState = { mode: 'create' } | { mode: 'edit'; label: Label } | null;
 
