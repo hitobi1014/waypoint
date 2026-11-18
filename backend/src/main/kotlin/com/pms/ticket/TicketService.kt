@@ -37,9 +37,9 @@ class TicketService(
         // 2. 부모 티켓 검증 (서브태스크로 생성하는 경우)
         val parent = request.parentTicketId?.let { findValidParent(it, request.projectId) }
 
-        // 3. 마일스톤 검증 (서브태스크는 요청에 마일스톤이 없으면 부모의 마일스톤을 기본값으로 사용)
-        val milestoneId = request.milestoneId ?: parent?.milestoneId
-        milestoneId?.let { validateMilestone(it, request.projectId, request.dueDate) }
+        // 3. 마일스톤 검증 (서브태스크도 요청 값을 그대로 사용. 부모 마일스톤 기본값 채우기는 프론트 몫이고,
+        //    null이면 마일스톤 없이 저장한다)
+        request.milestoneId?.let { validateMilestone(it, request.projectId, request.dueDate) }
 
         // 4. 라벨 검증 (티켓 저장 전에 수행)
         // - distinct(): 같은 라벨 ID가 중복으로 오면 ticket_labels 복합 PK(ticket_id, label_id) 충돌로 500이 나므로 제거
@@ -56,7 +56,7 @@ class TicketService(
         } else {
             ticketRepository.findMaxSubtaskPosition(requireNotNull(parent.id)) + 1
         }
-        val savedTicket = ticketRepository.save(request.toEntity(position, milestoneId))
+        val savedTicket = ticketRepository.save(request.toEntity(position))
 
         // 6. 티켓-라벨 연결 저장 (라벨 검증을 통과한 ID만 저장됨)
         ticketLabelRepository.saveAll(labelIds.map { TicketLabel(ticketId = savedTicket.id!!, labelId = it) })

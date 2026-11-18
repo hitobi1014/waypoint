@@ -1051,19 +1051,19 @@ class TicketServiceTest {
     // ---------- 서브태스크 ----------
 
     @Test
-    @DisplayName("createTicket - 서브태스크는 부모 마일스톤을 기본값으로 쓰고, position은 같은 부모의 서브태스크 맨 끝")
-    fun `createTicket creates subtask with parent milestone default and subtask position`() {
+    @DisplayName("createTicket - 서브태스크의 마일스톤이 null이면 부모 값으로 채우지 않고 null로 저장, position은 같은 부모의 서브태스크 맨 끝")
+    fun `createTicket creates subtask without milestone even if parent has one`() {
         // given
         every { ticketRepository.findById(7L) } returns Optional.of(ticket(id = 7L, milestoneId = 5L))
         every { ticketRepository.findMaxSubtaskPosition(7L) } returns 2
-        every { milestoneRepository.findById(5L) } returns Optional.of(MilestoneFixture.create(id = 5L, projectId = 1L))
 
         // when
         val response = ticketService.createTicket(request(milestoneId = null, parentTicketId = 7L))
 
         // then
         assertEquals(7L, savedTicket.captured.parentTicketId)
-        assertEquals(5L, savedTicket.captured.milestoneId)
+        assertNull(savedTicket.captured.milestoneId)
+        assertNull(response.milestoneId)
         assertEquals(3, savedTicket.captured.position)
         assertEquals(7L, response.parentTicketId)
         assertEquals("상세 티켓", response.parentTicketTitle)
@@ -1072,7 +1072,7 @@ class TicketServiceTest {
     }
 
     @Test
-    @DisplayName("createTicket - 서브태스크 요청에 마일스톤이 있으면 부모 값 대신 요청 값을 사용")
+    @DisplayName("createTicket - 서브태스크는 부모와 다른 마일스톤도 요청 값 그대로 저장")
     fun `createTicket subtask uses requested milestone over parent milestone`() {
         // given
         every { ticketRepository.findById(7L) } returns Optional.of(ticket(id = 7L, milestoneId = 5L))

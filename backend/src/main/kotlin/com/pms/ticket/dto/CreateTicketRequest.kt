@@ -43,10 +43,7 @@ data class CreateTicketRequest(
     @field:Positive(message = "부모 티켓ID는 1 이상이어야 합니다.")
     val parentTicketId: Long? = null,
 ) {
-    /**
-     * @param milestoneId 서브태스크는 요청에 마일스톤이 없으면 부모 값을 기본값으로 쓰므로 Service에서 결정해 넘긴다
-     */
-    fun toEntity(position: Int, milestoneId: Long? = this.milestoneId): Ticket {
+    fun toEntity(position: Int): Ticket {
         return Ticket(
             projectId = projectId,
             milestoneId = milestoneId,
