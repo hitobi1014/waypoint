@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Popover,
   PopoverContent,
@@ -12,6 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Search, X } from 'lucide-react';
 import type { Label } from '@/features/label/types';
+import { matchesKoreanSearch } from '@/features/ticket/utils/searchUtils.ts';
 
 interface LabelFieldProps {
   options: Label[];
@@ -37,14 +38,13 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
     }
   };
 
-  const filteredOptions = options.filter((option) =>
-    option.name.toLowerCase().includes(search.toLowerCase()),
-  );
-
+  const isSearching = search.trim() !== '';
   const selectedLabels = options.filter((option) => value.includes(option.id));
-  const unselectedLabels = filteredOptions.filter(
-    (option) => !value.includes(option.id),
-  );
+
+  // 검색 중에는 Selected 섹션을 숨기고, 선택 여부와 상관없이 검색에 맞는 라벨만 한 목록으로 보여준다
+  const visibleLabels = isSearching
+    ? options.filter((option) => matchesKoreanSearch(option.name, search))
+    : options.filter((option) => !value.includes(option.id));
 
   const toggle = (id: number) => {
     onChange(
@@ -63,7 +63,7 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
             </Button>
           }
         />
-        <PopoverContent className="w-80 p-0" align="start">
+        <PopoverContent className="w-80 p-0" align="start" side="bottom">
           {/* 검색창 */}
           <div className="p-3 pb-2">
             <div className="relative">
@@ -79,9 +79,10 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
             </div>
           </div>
 
-          <ScrollArea viewportClassName="max-h-[300px]">
+          {/* 검색 결과 수와 무관하게 높이를 거의 일정하게 유지: 높이가 변하면 팝오버가 위/아래로 뒤집힌다 */}
+          <ScrollArea viewportClassName="max-h-[220px] min-h-[200px]">
             {/* Selected 섹션 */}
-            {selectedLabels.length > 0 && (
+            {!isSearching && selectedLabels.length > 0 && (
               <>
                 <div className="px-3 py-2">
                   <p className="text-muted-foreground text-xs font-semibold">
@@ -109,18 +110,18 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
               </p>
             </div>
             <div className="px-2 pb-2">
-              {unselectedLabels.length > 0 ? (
-                unselectedLabels.map((label) => (
+              {visibleLabels.length > 0 ? (
+                visibleLabels.map((label) => (
                   <LabelItem
                     key={label.id}
                     label={label}
-                    checked={false}
+                    checked={value.includes(label.id)}
                     onToggle={() => toggle(label.id)}
                   />
                 ))
               ) : (
                 <p className="text-muted-foreground px-2 py-4 text-center text-sm">
-                  {search ? '검색 결과가 없습니다' : '라벨이 없습니다'}
+                  {isSearching ? '검색 결과가 없습니다' : '라벨이 없습니다'}
                 </p>
               )}
             </div>
