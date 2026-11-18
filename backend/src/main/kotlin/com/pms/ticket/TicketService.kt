@@ -1,11 +1,14 @@
 package com.pms.ticket
 
+import com.pms.common.exception.BusinessException
 import com.pms.common.exception.EntityNotFoundException
+import com.pms.common.exception.ErrorCode
 import com.pms.common.exception.InvalidInputException
 import com.pms.label.Label
 import com.pms.label.LabelRepository
 import com.pms.label.TicketLabel
 import com.pms.label.TicketLabelRepository
+import com.pms.label.dto.LabelResponse
 import com.pms.label.dto.toLabelResponse
 import com.pms.milestone.Milestone
 import com.pms.milestone.MilestoneRepository
@@ -31,10 +34,14 @@ class TicketService(
         // 1. 프로젝트 존재하는지 검증
         validateProjectExists(request.projectId)
 
-        // 2. 마일스톤 검증
-        request.milestoneId?.let { milestoneId -> validateMilestone(milestoneId, request.projectId, request.dueDate) }
+        // 2. 부모 티켓 검증 (서브태스크로 생성하는 경우)
+        val parent = request.parentTicketId?.let { findValidParent(it, request.projectId) }
 
-        // 3. 라벨 검증 (티켓 저장 전에 수행)
+        // 3. 마일스톤 검증 (서브태스크는 요청에 마일스톤이 없으면 부모의 마일스톤을 기본값으로 사용)
+        val milestoneId = request.milestoneId ?: parent?.milestoneId
+        milestoneId?.let { validateMilestone(it, request.projectId, request.dueDate) }
+
+        // 4. 라벨 검증 (티켓 저장 전에 수행)
         // - distinct(): 같은 라벨 ID가 중복으로 오면 ticket_labels 복합 PK(ticket_id, label_id) 충돌로 500이 나므로 제거
         // - findAllById(): 라벨마다 findByIdOrNull을 호출하면 N번 조회되므로 IN 쿼리 1번으로 조회 (빈 목록이면 쿼리 없이 빈 리스트 반환)
         // - 조회 결과에 없는 ID가 있으면 저장 전에 404(LABEL_NOT_FOUND)로 처리
@@ -42,14 +49,24 @@ class TicketService(
         val labels = labelRepository.findAllById(labelIds)
         validateLabelIds(ids = labelIds, labels = labels)
 
-        // 4. 티켓 저장
-        val position = ticketRepository.findMaxPosition(request.projectId, request.status) + 1
-        val savedTicket = ticketRepository.save(request.toEntity(position))
+        // 5. 티켓 저장
+        // - 일반 티켓: 같은 프로젝트/상태(칸반 컬럼)의 맨 끝, 서브태스크: 같은 부모의 서브태스크 맨 끝
+        val position = if (parent == null) {
+            ticketRepository.findMaxPosition(request.projectId, request.status) + 1
+        } else {
+            ticketRepository.findMaxSubtaskPosition(requireNotNull(parent.id)) + 1
+        }
+        val savedTicket = ticketRepository.save(request.toEntity(position, milestoneId))
 
-        // 5. 티켓-라벨 연결 저장 (라벨 검증을 통과한 ID만 저장됨)
+        // 6. 티켓-라벨 연결 저장 (라벨 검증을 통과한 ID만 저장됨)
         ticketLabelRepository.saveAll(labelIds.map { TicketLabel(ticketId = savedTicket.id!!, labelId = it) })
 
-        return TicketResponse.from(savedTicket, labels.sortedBy { it.name }.map { it.toLabelResponse() })
+        // 새로 만든 티켓은 서브태스크를 가질 수 없으므로 subtasks는 조회 없이 빈 목록
+        return TicketResponse.from(
+            savedTicket,
+            labels.sortedBy { it.name }.map { it.toLabelResponse() },
+            parentTicketTitle = parent?.title,
+        )
     }
 
     fun getTickets(projectId: Long?): List<TicketListResponse> {
@@ -80,7 +97,11 @@ class TicketService(
         val milestoneTitleById = milestoneRepository.findAllById(tickets.mapNotNull { it.milestoneId }.distinct())
             .associate { it.id to it.title }
 
-        // 6. 조립 (라벨은 getTicket과 동일하게 이름순)
+        // 6. 서브태스크 개수 일괄 조회 (부모별 전체/DONE, 서브태스크가 없는 부모는 결과에 없음)
+        val subtaskCountByParentId = ticketRepository.countSubtasksByParentIds(tickets.map { requireNotNull(it.id) })
+            .associateBy { it.parentTicketId }
+
+        // 7. 조립 (라벨은 getTicket과 동일하게 이름순)
         return tickets.map { ticket ->
             val labels = labelIdsByTicketId[ticket.id].orEmpty()
                 .mapNotNull { labelById[it] }
@@ -92,7 +113,9 @@ class TicketService(
                 labels,
                 projectName = projectNameById[ticket.projectId]
                     ?: throw EntityNotFoundException.project(ticket.projectId),
-                milestoneTitle = ticket.milestoneId?.let { milestoneTitleById[it] }
+                milestoneTitle = ticket.milestoneId?.let { milestoneTitleById[it] },
+                subtaskCount = subtaskCountByParentId[ticket.id]?.totalCount?.toInt() ?: 0,
+                doneSubtaskCount = subtaskCountByParentId[ticket.id]?.doneCount?.toInt() ?: 0,
             )
         }
     }
@@ -109,7 +132,7 @@ class TicketService(
         val labels = labelRepository.findAllById(labelIds).sortedBy { it.name }
 
         // 3. 반환
-        return TicketResponse.from(ticket, labels.map { it.toLabelResponse() })
+        return toTicketResponse(ticket, labels.map { it.toLabelResponse() })
     }
 
     @Transactional
@@ -134,21 +157,28 @@ class TicketService(
         val savedTicketLabels = ticketLabelRepository.findByTicketId(ticketId)
         val savedLabelIds = savedTicketLabels.map { it.labelId }.toSet()
         val requestLabelIdSet = requestLabelIds.toSet()
-        ticketLabelRepository.deleteAll(savedTicketLabels.filter { it.labelId !in requestLabelIdSet })
-        ticketLabelRepository.saveAll((requestLabelIds - savedLabelIds).map {
+        val labelsToDelete = savedTicketLabels.filter { it.labelId !in requestLabelIdSet }
+        val labelIdsToAdd = requestLabelIds - savedLabelIds
+        ticketLabelRepository.deleteAll(labelsToDelete)
+        ticketLabelRepository.saveAll(labelIdsToAdd.map {
             TicketLabel(
                 ticketId = ticketId,
                 labelId = it
             )
         })
+        // 라벨만 바뀌면 티켓 컬럼은 dirty가 아니라 updatedAt이 갱신되지 않으므로 명시적으로 갱신
+        if (labelsToDelete.isNotEmpty() || labelIdsToAdd.isNotEmpty()) ticket.touch()
 
         // 4. 티켓 수정 (Dirty Checking으로 저장)
         ticket.updateInfo(title = request.title, description = request.description)
         if (request.status != ticket.status) {
             // 상태가 바뀌면 다른 칸반 컬럼으로 이동하므로 새 컬럼의 맨 끝에 배치
+            // (서브태스크는 칸반 컬럼이 없으므로 position 유지)
             ticket.changeStatus(request.status)
-            val position = ticketRepository.findMaxPosition(ticket.projectId, request.status) + 1
-            ticket.updatePosition(position)
+            if (ticket.parentTicketId == null) {
+                val position = ticketRepository.findMaxPosition(ticket.projectId, request.status) + 1
+                ticket.updatePosition(position)
+            }
         }
         ticket.changePriority(request.priority)
         ticket.assignToMilestone(request.milestoneId)
@@ -157,7 +187,9 @@ class TicketService(
         ticket.updateExternalRef(request.externalRef) // TODO 추후 연결 -> 프론트에는 아직 입력 화면 없음
 
         // 5. 반환 (라벨은 getTicket과 동일하게 이름순)
-        return TicketResponse.from(ticket, labels.sortedBy { it.name }.map { it.toLabelResponse() })
+        // - flush: @LastModifiedDate는 flush 시점에 갱신되므로, 응답의 updatedAt이 수정 전 값이 되지 않게 먼저 반영한다
+        ticketRepository.flush()
+        return toTicketResponse(ticket, labels.sortedBy { it.name }.map { it.toLabelResponse() })
     }
 
     @Transactional
@@ -180,11 +212,53 @@ class TicketService(
         validateProjectExists(ticket.projectId)
 
         // 2. 상태가 바뀌면 다른 칸반 컬럼으로 이동하므로 새 컬럼의 맨 끝에 배치 (Dirty Checking으로 저장)
+        //    서브태스크는 칸반 컬럼이 없으므로 position 유지
         if (request.status != ticket.status) {
-            val position = ticketRepository.findMaxPosition(ticket.projectId, request.status) + 1
-            ticket.changeStatus(request.status)
-            ticket.updatePosition(position)
+            if (ticket.parentTicketId == null) {
+                val position = ticketRepository.findMaxPosition(ticket.projectId, request.status) + 1
+                ticket.changeStatus(request.status)
+                ticket.updatePosition(position)
+            } else {
+                ticket.changeStatus(request.status)
+            }
         }
+    }
+
+    /**
+     * 상세/수정 응답 조립. 서브태스크 관련 필드(부모 제목, 자식 목록)는 여기서 한 번에 채운다.
+     * - 서브태스크: 부모 제목 조회, subtasks는 빈 배열
+     * - 일반 티켓: 자식 목록을 position 순으로 조회
+     */
+    private fun toTicketResponse(ticket: Ticket, labels: List<LabelResponse>): TicketResponse {
+        val parentTitle = ticket.parentTicketId?.let { ticketRepository.findByIdOrNull(it)?.title }
+        val subtasks = if (ticket.parentTicketId == null) {
+            ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(requireNotNull(ticket.id))
+                .map { SubtaskSummaryResponse.from(it) }
+        } else {
+            emptyList()
+        }
+        return TicketResponse.from(ticket, labels, parentTitle, subtasks)
+    }
+
+    /**
+     * 서브태스크의 부모로 쓸 수 있는 티켓인지 검증하고 반환한다.
+     * - 부모가 없으면 404
+     * - 부모가 이미 서브태스크이면 400 (깊이 1단계까지만 허용)
+     * - 부모와 프로젝트가 다르면 400
+     */
+    private fun findValidParent(parentTicketId: Long, projectId: Long): Ticket {
+        val parent = ticketRepository.findByIdOrNull(parentTicketId)
+            ?: throw EntityNotFoundException.ticket(parentTicketId)
+        if (parent.parentTicketId != null) {
+            throw BusinessException(
+                ErrorCode.SUBTASK_DEPTH_EXCEEDED,
+                "티켓 ID: $parentTicketId 는 서브태스크이므로 하위 티켓을 만들 수 없습니다"
+            )
+        }
+        if (parent.projectId != projectId) {
+            throw InvalidInputException("부모 티켓 프로젝트ID(${parent.projectId})와 서브태스크 프로젝트ID(${projectId})가 다릅니다.")
+        }
+        return parent
     }
 
     private fun validateProjectExists(id: Long) {

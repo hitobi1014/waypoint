@@ -428,12 +428,12 @@ class TicketRepositoryTest {
     }
 
     // ========================================
-    // findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc 테스트
+    // findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc 테스트
     // ========================================
 
     @Test
-    @DisplayName("findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc - DONE 제외 최근 5개 조회")
-    fun `findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc returns recent active tickets`() {
+    @DisplayName("findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc - DONE 제외 최근 5개 조회")
+    fun `findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc returns recent active tickets`() {
         // given
         val project = projectRepository.save(Project(name = "프로젝트 A"))
 
@@ -456,7 +456,7 @@ class TicketRepositoryTest {
         entityManager.clear()
 
         // when
-        val result = ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(
+        val result = ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(
             project.id!!,
             TicketStatus.DONE
         )
@@ -478,8 +478,8 @@ class TicketRepositoryTest {
     }
 
     @Test
-    @DisplayName("findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc - 5개 미만일 때")
-    fun `findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc returns less than 5 when few tickets`() {
+    @DisplayName("findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc - 5개 미만일 때")
+    fun `findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc returns less than 5 when few tickets`() {
         // given
         val project = projectRepository.save(Project(name = "프로젝트 A"))
 
@@ -491,7 +491,7 @@ class TicketRepositoryTest {
         entityManager.clear()
 
         // when
-        val result = ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(
+        val result = ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(
             project.id!!,
             TicketStatus.DONE
         )
@@ -677,5 +677,65 @@ class TicketRepositoryTest {
 
         // then
         assertEquals(listOf("b-0", "b-1"), result.map { it.title })
+    }
+
+    // ========================================
+    // 서브태스크 (parent_ticket_id) 테스트
+    // ========================================
+
+    @Test
+    @DisplayName("서브태스크 - 목록/프로젝트 집계/최근 티켓/position 계산에서 제외")
+    fun `subtasks are excluded from top-level queries`() {
+        // given - 부모 1개(BACKLOG, position 0) + 서브태스크 2개
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+        val pid = project.id!!
+        val parent = ticketRepository.save(Ticket(projectId = pid, title = "부모", position = 0))
+        ticketRepository.save(Ticket(projectId = pid, title = "하위 1", position = 0, parentTicketId = parent.id))
+        ticketRepository.save(
+            Ticket(projectId = pid, title = "하위 2", status = TicketStatus.DONE, position = 5, parentTicketId = parent.id)
+        )
+        entityManager.flush()
+        entityManager.clear()
+
+        // then
+        assertEquals(listOf("부모"), ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(pid).map { it.title })
+        assertEquals(listOf("부모"), ticketRepository.findAllInActiveProjects().map { it.title })
+        assertEquals(1L, ticketRepository.countByProjectIdIn(listOf(pid))[0].count)
+        assertEquals(0, ticketRepository.calculateProgressByProjectIds(listOf(pid))[0].progress)
+        assertEquals(1L, ticketRepository.countByProjectIdGroupByStatus(pid).sumOf { it.count })
+        assertEquals(
+            listOf("부모"),
+            ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(pid, TicketStatus.DONE)
+                .map { it.title }
+        )
+        assertEquals(1L, ticketRepository.countByProjectIdAndStatusNot(pid, TicketStatus.TODO))
+        // DONE 서브태스크(position 5)가 칸반 컬럼 position 계산에 섞이지 않는다
+        assertEquals(-1, ticketRepository.findMaxPosition(pid, TicketStatus.DONE))
+    }
+
+    @Test
+    @DisplayName("서브태스크 - 부모별 서브태스크 목록(position순), 최대 position, 개수 집계")
+    fun `subtask queries by parent`() {
+        // given
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+        val pid = project.id!!
+        val parent = ticketRepository.save(Ticket(projectId = pid, title = "부모"))
+        val other = ticketRepository.save(Ticket(projectId = pid, title = "다른 부모", position = 1))
+        ticketRepository.save(Ticket(projectId = pid, title = "하위 B", position = 1, parentTicketId = parent.id))
+        ticketRepository.save(
+            Ticket(projectId = pid, title = "하위 A", status = TicketStatus.DONE, position = 0, parentTicketId = parent.id)
+        )
+        entityManager.flush()
+        entityManager.clear()
+
+        // then
+        assertEquals(listOf("하위 A", "하위 B"), ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(parent.id!!).map { it.title })
+        assertEquals(1, ticketRepository.findMaxSubtaskPosition(parent.id!!))
+        assertEquals(-1, ticketRepository.findMaxSubtaskPosition(other.id!!))
+
+        val counts = ticketRepository.countSubtasksByParentIds(listOf(parent.id!!, other.id!!))
+        assertEquals(1, counts.size) // 서브태스크가 없는 부모는 결과에 없다
+        assertEquals(2L, counts[0].totalCount)
+        assertEquals(1L, counts[0].doneCount)
     }
 }

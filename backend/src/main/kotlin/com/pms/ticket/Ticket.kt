@@ -3,6 +3,7 @@ package com.pms.ticket
 import com.pms.common.entity.BaseEntity
 import jakarta.persistence.*
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 
 @Entity
@@ -44,8 +45,21 @@ class Ticket(
 
     // 티켓 순서 order
     @Column(nullable = false)
-    var position: Int = 0
+    var position: Int = 0,
+
+    // 부모 티켓 ID (서브태스크일 때만 값 존재, 1 depth). val + updatable=false: 생성 후 변경 불가
+    @Column(name = "parent_ticket_id", updatable = false)
+    val parentTicketId: Long? = null
 ) : BaseEntity() {
+
+    /**
+     * 티켓 컬럼은 그대로지만 연관 데이터(예: 라벨)가 바뀐 경우 updatedAt을 명시적으로 갱신한다.
+     * (@LastModifiedDate는 엔티티가 dirty일 때만 동작하므로)
+     */
+    fun touch() {
+        this.updatedAt = Instant.now()
+    }
+
 
     fun updateInfo(title: String, description: String?) {
         this.title = title

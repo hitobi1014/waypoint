@@ -14,6 +14,7 @@ enum class ErrorCode(
     INVALID_INPUT_VALUE(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "입력값이 올바르지 않습니다"),
     INVALID_TYPE_VALUE(HttpStatus.BAD_REQUEST, "INVALID_TYPE", "타입이 올바르지 않습니다"),
     MISSING_REQUEST_PARAMETER(HttpStatus.BAD_REQUEST, "MISSING_PARAMETER", "필수 파라미터가 누락되었습니다"),
+    SUBTASK_DEPTH_EXCEEDED(HttpStatus.BAD_REQUEST, "SUBTASK_DEPTH_EXCEEDED", "서브태스크의 하위 티켓은 만들 수 없습니다"),
 
     // 401 Unauthorized
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "인증이 필요합니다"),
