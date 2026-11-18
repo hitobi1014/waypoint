@@ -15,9 +15,24 @@ export interface Ticket {
   externalRef: string | null;
   position: number;
   labels: Label[];
-  // 상세 응답에 추가 예정 (백엔드 반영 전에는 없을 수 있어 optional)
-  createdAt?: string; // ISO datetime
-  updatedAt?: string; // ISO datetime
+  // 서브태스크 (서브태스크 자신의 응답에서는 subtasks가 빈 배열)
+  parentTicketId: number | null;
+  parentTicketTitle: string | null;
+  subtasks: SubtaskSummary[];
+  subtaskCount: number;
+  doneSubtaskCount: number;
+  createdAt: string; // ISO datetime (UTC Instant)
+  updatedAt: string;
+}
+
+// 부모 티켓 상세 응답에 포함되는 서브태스크 요약
+export interface SubtaskSummary {
+  id: number;
+  title: string;
+  status: TicketStatus;
+  priority: TicketPriority;
+  dueDate: string | null;
+  position: number;
 }
 
 export interface TicketListResponse {
@@ -35,6 +50,8 @@ export interface TicketListResponse {
   milestoneTitle: string | null;
   estimatedHours: number | null;
   updatedAt: string;
+  subtaskCount: number;
+  doneSubtaskCount: number;
 }
 
 export interface CreateTicketRequest {
@@ -47,9 +64,13 @@ export interface CreateTicketRequest {
   dueDate?: string | null; // ISO 8601 (yyyy-MM-dd)
   estimatedHours?: number | null;
   labelIds?: number[]; // Label ID 배열
+  parentTicketId?: number | null; // 서브태스크 생성 시 부모 (수정 요청에는 없음)
 }
 
-export type UpdateTicketRequest = Omit<CreateTicketRequest, 'projectId'>;
+export type UpdateTicketRequest = Omit<
+  CreateTicketRequest,
+  'projectId' | 'parentTicketId'
+>;
 
 // 상태만 변경 (PATCH /tickets/{id}/status)
 export interface UpdateTicketStatusRequest {

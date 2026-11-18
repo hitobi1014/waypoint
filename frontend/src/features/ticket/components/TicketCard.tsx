@@ -13,6 +13,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip.tsx';
+import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
 import { useOverflowCount } from '@/features/ticket/hooks/useOverflowCount.ts';
 import { LabelDotBadge } from '@/features/label/components/LabelDotBadge.tsx';
 
@@ -72,13 +73,19 @@ export const TicketCard = ({
             className={cn('shrink-0', priorityConfig.badgeClassName)}
           />
 
-          {/* 마감일 */}
-          {ticket.dueDate && (
-            <div className="flex items-center gap-1 text-xs">
-              <CalendarDays className="h-3 w-3" />
-              {formatDisplayDate(ticket.dueDate)}
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <SubtaskProgress
+              total={ticket.subtaskCount}
+              done={ticket.doneSubtaskCount}
+            />
+            {/* 마감일 */}
+            {ticket.dueDate && (
+              <div className="flex items-center gap-1 text-xs">
+                <CalendarDays className="h-3 w-3" />
+                {formatDisplayDate(ticket.dueDate)}
+              </div>
+            )}
+          </div>
         </div>
         {ticket.labels.length > 0 && (
           <div className="flex items-start gap-1">

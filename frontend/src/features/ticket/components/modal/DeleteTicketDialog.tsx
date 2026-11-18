@@ -22,6 +22,7 @@ interface DeleteTicketDialogProps {
   onDeleted?: () => void; // 삭제 성공 시에만 호출 (상세 페이지에서 목록으로 이동할 때 사용)
   ticketId: number;
   ticketTitle: string;
+  subtaskCount?: number; // 있으면 함께 삭제된다는 안내를 보여준다
 }
 
 export const DeleteTicketDialog = ({
@@ -29,6 +30,7 @@ export const DeleteTicketDialog = ({
   onDeleted,
   ticketId,
   ticketTitle,
+  subtaskCount = 0,
 }: DeleteTicketDialogProps) => {
   const deleteTicket = useDeleteTicket();
 
@@ -61,6 +63,8 @@ export const DeleteTicketDialog = ({
           <AlertDialogTitle>티켓을 삭제하시겠습니까?</AlertDialogTitle>
           <AlertDialogDescription>
             티켓: [{ticketTitle}]가 삭제됩니다.
+            {subtaskCount > 0 &&
+              ` 서브태스크 ${subtaskCount}개도 함께 삭제됩니다.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
 

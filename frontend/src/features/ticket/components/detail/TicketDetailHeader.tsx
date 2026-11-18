@@ -41,6 +41,18 @@ export const TicketDetailHeader = ({
               <span>{projectName}</span>
             </>
           )}
+          {ticket.parentTicketId != null && (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link
+                to={`/tickets/${ticket.parentTicketId}`}
+                className="hover:text-foreground max-w-48 truncate"
+                title={ticket.parentTicketTitle ?? undefined}
+              >
+                {ticket.parentTicketTitle ?? `#${ticket.parentTicketId}`}
+              </Link>
+            </>
+          )}
           <span aria-hidden="true">/</span>
           <span className="text-foreground font-medium">#{ticket.id}</span>
         </nav>

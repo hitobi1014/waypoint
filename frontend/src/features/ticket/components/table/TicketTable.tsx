@@ -14,6 +14,7 @@ import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMen
 import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.ts';
 import { formatDisplayDate, formatDisplayDateTime } from '@/utils/dateUtils.ts';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
+import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
 import { TicketLabelCell } from '@/features/ticket/components/table/TicketLabelCell.tsx';
 import { EmptyTicketTable } from '@/features/ticket/components/table/EmptyTicketTable.tsx';
 import { TicketTableSkeleton } from '@/features/ticket/components/table/TicketTableSkeleton.tsx';
@@ -74,8 +75,16 @@ export const TicketTable = ({
                 }
               }}
             >
-              <TableCell className="max-w-52 truncate" title={ticket.title}>
-                {ticket.title}
+              <TableCell className="max-w-64">
+                <div className="flex items-center gap-2">
+                  <span className="truncate" title={ticket.title}>
+                    {ticket.title}
+                  </span>
+                  <SubtaskProgress
+                    total={ticket.subtaskCount}
+                    done={ticket.doneSubtaskCount}
+                  />
+                </div>
               </TableCell>
               <TableCell>
                 <CustomBadge

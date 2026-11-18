@@ -10,6 +10,7 @@ import {
 import { TicketDetailHeader } from '@/features/ticket/components/detail/TicketDetailHeader.tsx';
 import { TicketDetailBody } from '@/features/ticket/components/detail/TicketDetailBody.tsx';
 import { TicketDetailMeta } from '@/features/ticket/components/detail/TicketDetailMeta.tsx';
+import { SubtaskSection } from '@/features/ticket/components/detail/SubtaskSection.tsx';
 import { DeleteTicketDialog } from '@/features/ticket/components/modal/DeleteTicketDialog.tsx';
 
 const TicketDetailPage = () => {
@@ -32,7 +33,11 @@ const TicketDetailPage = () => {
         onDelete={() => setDeleteOpen(true)}
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <TicketDetailBody ticket={ticket} />
+        <div className="flex flex-col gap-6">
+          <TicketDetailBody ticket={ticket} />
+          {/* 서브태스크는 1 depth까지만: 서브태스크 상세에서는 숨긴다 */}
+          {ticket.parentTicketId == null && <SubtaskSection ticket={ticket} />}
+        </div>
         <TicketDetailMeta
           ticket={ticket}
           projectName={projectName}
@@ -43,8 +48,15 @@ const TicketDetailPage = () => {
         <DeleteTicketDialog
           ticketId={ticket.id}
           ticketTitle={ticket.title}
+          subtaskCount={ticket.subtaskCount}
           onClose={() => setDeleteOpen(false)}
-          onDeleted={() => navigate('/tickets')}
+          onDeleted={() =>
+            navigate(
+              ticket.parentTicketId
+                ? `/tickets/${ticket.parentTicketId}`
+                : '/tickets',
+            )
+          }
         />
       )}
     </div>

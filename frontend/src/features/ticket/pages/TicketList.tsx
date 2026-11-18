@@ -89,6 +89,7 @@ const TicketList = () => {
           }}
           ticketId={deleteTarget.id}
           ticketTitle={deleteTarget.title}
+          subtaskCount={deleteTarget.subtaskCount}
         />
       )}
     </div>
