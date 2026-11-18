@@ -5,6 +5,7 @@ import com.pms.ticket.Ticket
 import com.pms.ticket.TicketPriority
 import com.pms.ticket.TicketStatus
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 
 data class TicketResponse(
@@ -20,6 +21,8 @@ data class TicketResponse(
     val externalRef: String?,
     val position: Int,
     val labels: List<LabelResponse>,
+    val createdAt: Instant,
+    val updatedAt: Instant,
 ) {
 
     companion object {
@@ -37,6 +40,8 @@ data class TicketResponse(
                 externalRef = ticket.externalRef,
                 position = ticket.position,
                 labels = labels,
+                createdAt = ticket.createdAt,
+                updatedAt = ticket.updatedAt,
             )
         }
     }
