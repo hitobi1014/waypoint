@@ -24,13 +24,17 @@ data class TicketListResponse(
     val updatedAt: Instant,
     val labels: List<LabelResponse>,
     val milestoneTitle: String?,
+    val subtaskCount: Int,
+    val doneSubtaskCount: Int,
 ) {
     companion object {
         fun from(
             ticket: Ticket,
             labels: List<LabelResponse>,
             projectName: String,
-            milestoneTitle: String?
+            milestoneTitle: String?,
+            subtaskCount: Int = 0,
+            doneSubtaskCount: Int = 0,
         ): TicketListResponse {
             return TicketListResponse(
                 id = requireNotNull(ticket.id),
@@ -45,7 +49,9 @@ data class TicketListResponse(
                 estimatedHours = ticket.estimatedHours,
                 updatedAt = ticket.updatedAt,
                 labels = labels,
-                milestoneTitle = milestoneTitle
+                milestoneTitle = milestoneTitle,
+                subtaskCount = subtaskCount,
+                doneSubtaskCount = doneSubtaskCount,
             )
 
         }

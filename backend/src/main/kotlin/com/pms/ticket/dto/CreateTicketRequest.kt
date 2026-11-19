@@ -38,11 +38,16 @@ data class CreateTicketRequest(
     val externalRef: String?,
 
     val labelIds: List<Long>?,
+
+    // 지정하면 해당 티켓의 서브태스크로 생성 (생성 후 변경 불가)
+    @field:Positive(message = "부모 티켓ID는 1 이상이어야 합니다.")
+    val parentTicketId: Long? = null,
 ) {
     fun toEntity(position: Int): Ticket {
         return Ticket(
             projectId = projectId,
             milestoneId = milestoneId,
+            parentTicketId = parentTicketId,
             title = title,
             description = description,
             status = status,

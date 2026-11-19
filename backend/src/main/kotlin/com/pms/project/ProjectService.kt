@@ -99,7 +99,7 @@ class ProjectService(
             .associate { it.milestoneId to (it.totalCount.toInt() to it.doneCount.toInt()) }
 
         // 5. 최근 티켓 5개 조회 (DONE 제외, 수정일 기준)
-        val recentTickets = ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(id, TicketStatus.DONE)
+        val recentTickets = ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(id, TicketStatus.DONE)
 
         // 6. DONE 제외한 티켓 총 개수 (더보기 표시용)
         val totalNonDoneTickets = ticketRepository

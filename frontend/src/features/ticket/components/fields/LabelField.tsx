@@ -1,17 +1,17 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
-import { Search, X } from 'lucide-react';
+import { ExternalLink, Search } from 'lucide-react';
 import type { Label } from '@/features/label/types';
+import { LabelFormDialog } from '@/features/label/components/LabelFormDialog.tsx';
+import { LABEL_NAME_MAX_LENGTH } from '@/features/label/schemas/labelSchema.ts';
+import { LabelOptionList } from '@/features/ticket/components/fields/LabelOptionList.tsx';
+import { SelectedLabelBadges } from '@/features/ticket/components/fields/SelectedLabelBadges.tsx';
 
 interface LabelFieldProps {
   options: Label[];
@@ -20,31 +20,26 @@ interface LabelFieldProps {
 }
 
 export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (open) {
-      setTimeout(() => searchInputRef.current?.focus(), 0);
-    }
-  }, [open]);
+  // 라벨 생성 모달에 넘길 이름 (null이면 모달 닫힘). 팝오버 밖에서 렌더링해야 팝오버가 닫혀도 유지된다
+  const [createName, setCreateName] = useState<string | null>(null);
 
   const handleOpenChange = (newOpen: boolean) => {
     setOpen(newOpen);
-    if (!newOpen) {
+    if (newOpen) {
+      // 새 탭(라벨 관리)에서 수정한 내용은 이 탭의 캐시에 반영되지 않으므로 열 때마다 새로 받는다
+      queryClient.invalidateQueries({ queryKey: ['labels'] });
+    } else {
       setSearch(''); // Popover 닫히면 검색어 초기화
     }
   };
 
-  const filteredOptions = options.filter((option) =>
-    option.name.toLowerCase().includes(search.toLowerCase()),
-  );
-
-  const selectedLabels = options.filter((option) => value.includes(option.id));
-  const unselectedLabels = filteredOptions.filter(
-    (option) => !value.includes(option.id),
-  );
+  const openCreate = (name: string) => {
+    setCreateName(name.slice(0, LABEL_NAME_MAX_LENGTH));
+    handleOpenChange(false); // 모달과 팝오버의 포커스가 충돌하지 않도록 팝오버는 닫는다
+  };
 
   const toggle = (id: number) => {
     onChange(
@@ -63,142 +58,50 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
             </Button>
           }
         />
-        <PopoverContent className="w-80 p-0" align="start">
-          {/* 검색창 */}
-          <div className="p-3 pb-2">
-            <div className="relative">
-              <Search className="text-muted-foreground absolute top-2.5 left-2 h-4 w-4" />
-              <Input
-                ref={searchInputRef}
-                placeholder="Filter labels"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-8"
-                aria-label="라벨 검색"
-              />
-            </div>
+        <PopoverContent className="w-80 p-0" align="start" side="bottom">
+          <LabelOptionList
+            options={options}
+            value={value}
+            search={search}
+            onSearchChange={setSearch}
+            onToggle={toggle}
+            onCreate={openCreate}
+          />
+
+          {/* 목록 밖에 고정: 라벨이 많아도 항상 보인다 */}
+          <div className="border-t p-1">
+            {/* 새 탭으로 열어 작성 중인 폼 입력값이 사라지지 않게 한다 */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground w-full justify-start"
+              nativeButton={false}
+              render={
+                <a href="/labels" target="_blank" rel="noopener noreferrer" />
+              }
+            >
+              <ExternalLink className="size-3.5" />
+              라벨 관리
+            </Button>
           </div>
-
-          <ScrollArea className="max-h-[300px]">
-            {/* Selected 섹션 */}
-            {selectedLabels.length > 0 && (
-              <>
-                <div className="px-3 py-2">
-                  <p className="text-muted-foreground text-xs font-semibold">
-                    Selected
-                  </p>
-                </div>
-                <div className="px-2">
-                  {selectedLabels.map((label) => (
-                    <LabelItem
-                      key={label.id}
-                      label={label}
-                      checked={true}
-                      onToggle={() => toggle(label.id)}
-                    />
-                  ))}
-                </div>
-                <Separator className="my-2" />
-              </>
-            )}
-
-            {/* Labels 섹션 */}
-            <div className="px-3 py-2">
-              <p className="text-muted-foreground text-xs font-semibold">
-                Labels
-              </p>
-            </div>
-            <div className="px-2 pb-2">
-              {unselectedLabels.length > 0 ? (
-                unselectedLabels.map((label) => (
-                  <LabelItem
-                    key={label.id}
-                    label={label}
-                    checked={false}
-                    onToggle={() => toggle(label.id)}
-                  />
-                ))
-              ) : (
-                <p className="text-muted-foreground px-2 py-4 text-center text-sm">
-                  {search ? '검색 결과가 없습니다' : '라벨이 없습니다'}
-                </p>
-              )}
-            </div>
-          </ScrollArea>
         </PopoverContent>
       </Popover>
 
-      {/* 선택된 라벨 Badge */}
-      {value.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {selectedLabels.map((label) => (
-            <Badge
-              key={label.id}
-              variant="outline"
-              className="gap-1 rounded-full"
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: label.color }}
-              />
-              {label.name}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => toggle(label.id)}
-                className="hover:text-destructive h-4 w-4 p-0 hover:bg-transparent"
-                aria-label={`${label.name} 라벨 제거`}
-              >
-                <X className="h-3 w-3" />
-              </Button>
-            </Badge>
-          ))}
-        </div>
+      <SelectedLabelBadges
+        labels={options.filter((option) => value.includes(option.id))}
+        onRemove={toggle}
+      />
+
+      {createName !== null && (
+        <LabelFormDialog
+          mode="create"
+          initialName={createName}
+          open
+          onOpenChange={(isOpen) => !isOpen && setCreateName(null)}
+          // 만든 라벨은 바로 선택한다
+          onCreated={(label) => onChange([...value, label.id])}
+        />
       )}
     </div>
   );
 };
-
-interface LabelItemProps {
-  label: Label;
-  checked: boolean;
-  onToggle: () => void;
-}
-
-function LabelItem({ label, checked, onToggle }: LabelItemProps) {
-  return (
-    <div
-      className="hover:bg-muted flex items-start gap-2 rounded-md px-2 py-2"
-      onClick={onToggle}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onToggle();
-        }
-      }}
-      role="button"
-      tabIndex={0}
-    >
-      <Checkbox
-        checked={checked}
-        onCheckedChange={onToggle}
-        onClick={(e) => e.stopPropagation()}
-      />
-      <div className="flex-1">
-        <div className="flex items-center gap-2">
-          <span
-            className="h-3 w-3 rounded-full"
-            style={{ backgroundColor: label.color }}
-          />
-          <span className="text-sm font-medium">{label.name}</span>
-        </div>
-        {label.description && (
-          <p className="text-muted-foreground mt-0.5 text-xs">
-            {label.description}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}

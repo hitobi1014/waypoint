@@ -33,6 +33,8 @@ import type { FormMode } from '@/types/form.ts';
 interface LabelFormDialogProps {
   mode: FormMode;
   initialLabel?: Label;
+  initialName?: string; // create: 이름 기본값 (예: 검색어)
+  onCreated?: (label: Label) => void; // create 성공 시 생성된 라벨 전달
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -51,6 +53,8 @@ const FAILURE_MESSAGE: Record<FormMode, string> = {
 export const LabelFormDialog = ({
   mode,
   initialLabel,
+  initialName,
+  onCreated,
   open,
   onOpenChange,
 }: LabelFormDialogProps) => {
@@ -60,7 +64,7 @@ export const LabelFormDialog = ({
   const form = useForm<LabelFormValues>({
     resolver: zodResolver(labelSchema),
     defaultValues: {
-      name: initialLabel?.name ?? '',
+      name: initialLabel?.name ?? initialName ?? '',
       description: initialLabel?.description ?? '',
       color: initialLabel?.color ?? DEFAULT_LABEL_COLOR,
     },
@@ -80,7 +84,8 @@ export const LabelFormDialog = ({
 
     try {
       if (mode === 'create') {
-        await createLabel.mutateAsync(dto);
+        const created = await createLabel.mutateAsync(dto);
+        onCreated?.(created);
       } else {
         await updateLabel.mutateAsync({ id: initialLabel!.id, data: dto });
       }
@@ -114,7 +119,12 @@ export const LabelFormDialog = ({
         </DialogHeader>
 
         <form
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={(event) => {
+            // 포털로 렌더링돼도 React 이벤트는 부모 트리로 전파된다:
+            // 티켓 폼 안에서 열린 경우 바깥 폼이 같이 제출되지 않게 막는다
+            event.stopPropagation();
+            void form.handleSubmit(onSubmit)(event);
+          }}
           onKeyDown={handleKeyDown}
           className="space-y-4"
         >

@@ -680,7 +680,7 @@ class ProjectServiceTest {
         every { milestoneRepository.findByProjectId(projectId) } returns emptyList()
         every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
         every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
-        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
         every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
 
         // when
@@ -746,7 +746,7 @@ class ProjectServiceTest {
         every { milestoneRepository.findByProjectId(projectId) } returns emptyList()
         every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns statusCounts
         every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
-        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
         every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 5L
 
         // when
@@ -784,7 +784,7 @@ class ProjectServiceTest {
         every { milestoneRepository.findByProjectId(projectId) } returns emptyList()
         every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
         every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
-        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
         every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
 
         // when
@@ -810,7 +810,7 @@ class ProjectServiceTest {
         every { milestoneRepository.findByProjectId(projectId) } returns emptyList()
         every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
         every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
-        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
         every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
 
         // when
@@ -866,7 +866,7 @@ class ProjectServiceTest {
         every { milestoneRepository.findByProjectId(projectId) } returns milestones
         every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
         every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
-        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
         every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
 
         // when
@@ -929,7 +929,7 @@ class ProjectServiceTest {
         every { milestoneRepository.findByProjectId(projectId) } returns milestones
         every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
         every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
-        every { ticketRepository.findTop5ByProjectIdAndStatusNotOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
         every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
 
         // when

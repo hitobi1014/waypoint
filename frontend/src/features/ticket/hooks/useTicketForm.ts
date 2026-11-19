@@ -30,13 +30,15 @@ interface UseTicketFormParams {
   mode: FormMode;
   initialData?: Ticket;
   projectId?: number;
-  onSuccess: () => void; // Sheet 닫기는 UI 상태(open)라 컴포넌트가 넘긴다
+  parentTicket?: Ticket; // 서브태스크 생성: 프로젝트·마일스톤을 부모에서 가져온다
+  onSuccess: (ticket: Ticket) => void; // 저장 후 이동은 라우팅이라 컴포넌트가 넘긴다
 }
 
 export const useTicketForm = ({
   mode,
   initialData,
   projectId,
+  parentTicket,
   onSuccess,
 }: UseTicketFormParams) => {
   const queryClient = useQueryClient();
@@ -62,11 +64,12 @@ export const useTicketForm = ({
     defaultValues: {
       title: initialData?.title || '',
       // 수정 시에는 티켓 자신의 프로젝트가 우선 (목록 필터 projectId로 덮어쓰지 않는다)
-      projectId: initialData?.projectId ?? projectId,
-      status: initialData?.status || 'BACKLOG',
+      projectId: initialData?.projectId ?? parentTicket?.projectId ?? projectId,
+      status: initialData?.status || (parentTicket ? 'TODO' : 'BACKLOG'),
       priority: initialData?.priority || 'MEDIUM',
       description: initialData?.description ?? null,
-      milestoneId: initialData?.milestoneId ?? null,
+      milestoneId:
+        initialData?.milestoneId ?? parentTicket?.milestoneId ?? null,
       dueDate: initialData?.dueDate ? parseISO(initialData.dueDate) : null,
       estimatedHours: initialData?.estimatedHours ?? null,
       labelIds: initialData?.labels?.map((l) => l.id) || [],
@@ -82,17 +85,22 @@ export const useTicketForm = ({
     };
 
     try {
+      let saved: Ticket;
       if (mode === 'edit' && initialData) {
-        await updateTicket.mutateAsync({
+        saved = await updateTicket.mutateAsync({
           ticketId: initialData.id,
           data: updateDto,
         });
       } else {
-        const createDto: CreateTicketRequest = { ...updateDto, projectId };
-        await createTicket.mutateAsync(createDto);
+        const createDto: CreateTicketRequest = {
+          ...updateDto,
+          projectId,
+          parentTicketId: parentTicket?.id,
+        };
+        saved = await createTicket.mutateAsync(createDto);
       }
       toast.add({ type: 'success', description: TICKET_SUCCESS_MESSAGE[mode] });
-      onSuccess();
+      onSuccess(saved);
     } catch (error: unknown) {
       toast.add({
         type: 'error',

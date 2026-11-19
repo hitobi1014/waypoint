@@ -1,6 +1,7 @@
 package com.pms.ticket
 
 import com.pms.common.entity.BaseEntity
+import com.pms.common.exception.BusinessException
 import com.pms.common.exception.EntityNotFoundException
 import com.pms.common.exception.ErrorCode
 import com.pms.common.exception.InvalidInputException
@@ -13,6 +14,7 @@ import com.pms.milestone.fixture.MilestoneFixture
 import com.pms.project.ProjectRepository
 import com.pms.project.fixture.ProjectFixture
 import com.pms.ticket.dto.CreateTicketRequest
+import com.pms.ticket.dto.SubtaskCount
 import com.pms.ticket.dto.UpdateTicketRequest
 import com.pms.ticket.dto.UpdateTicketStatusRequest
 import io.mockk.every
@@ -75,8 +77,12 @@ class TicketServiceTest {
                 estimatedHours = t.estimatedHours,
                 externalRef = t.externalRef,
                 position = t.position,
-            )
+                parentTicketId = t.parentTicketId,
+            ).withUpdatedAt()
         }
+        every { ticketRepository.countSubtasksByParentIds(any()) } returns emptyList()
+        every { ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(any()) } returns emptyList()
+        every { ticketRepository.flush() } returns Unit
         every { labelRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
         every { ticketLabelRepository.saveAll(capture(savedTicketLabels)) } answers { savedTicketLabels.captured.toList() }
         every { ticketLabelRepository.deleteAll(capture(deletedTicketLabels)) } returns Unit
@@ -88,6 +94,7 @@ class TicketServiceTest {
         status: TicketStatus = TicketStatus.BACKLOG,
         dueDate: LocalDate? = null,
         labelIds: List<Long>? = null,
+        parentTicketId: Long? = null,
     ) = CreateTicketRequest(
         projectId = projectId,
         milestoneId = milestoneId,
@@ -99,6 +106,7 @@ class TicketServiceTest {
         estimatedHours = BigDecimal("2.50"),
         externalRef = "#12",
         labelIds = labelIds,
+        parentTicketId = parentTicketId,
     )
 
     // ---------- 정상 생성 ----------
@@ -325,11 +333,13 @@ class TicketServiceTest {
 
     // ---------- getTickets ----------
 
-    // BaseEntity.updatedAt은 auditing이 채우는 lateinit이라 단위 테스트에서는 리플렉션으로 초기화한다
+    // BaseEntity.createdAt/updatedAt은 auditing이 채우는 lateinit이라 단위 테스트에서는 리플렉션으로 초기화한다
     private fun Ticket.withUpdatedAt(at: Instant = Instant.parse("2024-05-01T00:00:00Z")): Ticket = apply {
-        BaseEntity::class.java.getDeclaredField("updatedAt").apply {
-            isAccessible = true
-            set(this@withUpdatedAt, at)
+        listOf("createdAt", "updatedAt").forEach { name ->
+            BaseEntity::class.java.getDeclaredField(name).apply {
+                isAccessible = true
+                set(this@withUpdatedAt, at)
+            }
         }
     }
 
@@ -496,10 +506,16 @@ class TicketServiceTest {
 
     // ---------- getTicket ----------
 
-    private fun ticket(id: Long = 7L, projectId: Long = 1L, status: TicketStatus = TicketStatus.IN_PROGRESS) = Ticket(
+    private fun ticket(
+        id: Long = 7L,
+        projectId: Long = 1L,
+        status: TicketStatus = TicketStatus.IN_PROGRESS,
+        parentTicketId: Long? = null,
+        milestoneId: Long? = 3L,
+    ) = Ticket(
         id = id,
         projectId = projectId,
-        milestoneId = 3L,
+        milestoneId = milestoneId,
         title = "상세 티켓",
         description = "상세 설명",
         status = status,
@@ -508,7 +524,8 @@ class TicketServiceTest {
         estimatedHours = BigDecimal("2.50"),
         externalRef = "#12",
         position = 4,
-    )
+        parentTicketId = parentTicketId,
+    ).withUpdatedAt()
 
     @Test
     @DisplayName("getTicket - 티켓과 라벨을 조회하고 라벨은 이름순으로 응답")
@@ -1029,5 +1046,211 @@ class TicketServiceTest {
         }
         assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
         assertEquals(TicketStatus.TODO, existing.status)
+    }
+
+    // ---------- 서브태스크 ----------
+
+    @Test
+    @DisplayName("createTicket - 서브태스크의 마일스톤이 null이면 부모 값으로 채우지 않고 null로 저장, position은 같은 부모의 서브태스크 맨 끝")
+    fun `createTicket creates subtask without milestone even if parent has one`() {
+        // given
+        every { ticketRepository.findById(7L) } returns Optional.of(ticket(id = 7L, milestoneId = 5L))
+        every { ticketRepository.findMaxSubtaskPosition(7L) } returns 2
+
+        // when
+        val response = ticketService.createTicket(request(milestoneId = null, parentTicketId = 7L))
+
+        // then
+        assertEquals(7L, savedTicket.captured.parentTicketId)
+        assertNull(savedTicket.captured.milestoneId)
+        assertNull(response.milestoneId)
+        assertEquals(3, savedTicket.captured.position)
+        assertEquals(7L, response.parentTicketId)
+        assertEquals("상세 티켓", response.parentTicketTitle)
+        assertTrue(response.subtasks.isEmpty())
+        verify(exactly = 0) { ticketRepository.findMaxPosition(any(), any()) }
+    }
+
+    @Test
+    @DisplayName("createTicket - 서브태스크는 부모와 다른 마일스톤도 요청 값 그대로 저장")
+    fun `createTicket subtask uses requested milestone over parent milestone`() {
+        // given
+        every { ticketRepository.findById(7L) } returns Optional.of(ticket(id = 7L, milestoneId = 5L))
+        every { ticketRepository.findMaxSubtaskPosition(7L) } returns -1
+        every { milestoneRepository.findById(6L) } returns Optional.of(MilestoneFixture.create(id = 6L, projectId = 1L))
+
+        // when
+        ticketService.createTicket(request(milestoneId = 6L, parentTicketId = 7L))
+
+        // then
+        assertEquals(6L, savedTicket.captured.milestoneId)
+        assertEquals(0, savedTicket.captured.position)
+    }
+
+    @Test
+    @DisplayName("createTicket - 부모 티켓이 없으면 TICKET_NOT_FOUND")
+    fun `createTicket throws when parent ticket not found`() {
+        // given
+        every { ticketRepository.findById(999L) } returns Optional.empty()
+
+        // when & then
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.createTicket(request(parentTicketId = 999L))
+        }
+        assertEquals(ErrorCode.TICKET_NOT_FOUND, e.errorCode)
+        verify(exactly = 0) { ticketRepository.save(any()) }
+    }
+
+    @Test
+    @DisplayName("createTicket - 부모가 이미 서브태스크면 SUBTASK_DEPTH_EXCEEDED(400)")
+    fun `createTicket throws when parent is already a subtask`() {
+        // given
+        every { ticketRepository.findById(8L) } returns Optional.of(ticket(id = 8L, parentTicketId = 7L))
+
+        // when & then
+        val e = assertThrows(BusinessException::class.java) {
+            ticketService.createTicket(request(parentTicketId = 8L))
+        }
+        assertEquals(ErrorCode.SUBTASK_DEPTH_EXCEEDED, e.errorCode)
+        verify(exactly = 0) { ticketRepository.save(any()) }
+    }
+
+    @Test
+    @DisplayName("createTicket - 부모와 프로젝트가 다르면 INVALID_INPUT(400)")
+    fun `createTicket throws when parent belongs to another project`() {
+        // given - 요청 projectId=1, 부모는 프로젝트 2
+        every { ticketRepository.findById(7L) } returns Optional.of(ticket(id = 7L, projectId = 2L))
+
+        // when & then
+        val e = assertThrows(InvalidInputException::class.java) {
+            ticketService.createTicket(request(projectId = 1L, parentTicketId = 7L))
+        }
+        assertEquals(ErrorCode.INVALID_INPUT_VALUE, e.errorCode)
+        verify(exactly = 0) { ticketRepository.save(any()) }
+    }
+
+    @Test
+    @DisplayName("getTicket - 부모 티켓은 서브태스크 목록과 진행률(DONE 기준)을 포함")
+    fun `getTicket returns subtasks and counts for parent ticket`() {
+        // given
+        every { ticketRepository.findById(7L) } returns Optional.of(ticket())
+        every { ticketLabelRepository.findByTicketId(7L) } returns emptyList()
+        every { ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(7L) } returns listOf(
+            Ticket(id = 11L, projectId = 1L, title = "하위 1", status = TicketStatus.DONE, position = 0, parentTicketId = 7L),
+            Ticket(id = 12L, projectId = 1L, title = "하위 2", status = TicketStatus.TODO, position = 1, parentTicketId = 7L),
+        )
+
+        // when
+        val response = ticketService.getTicket(7L)
+
+        // then
+        assertNull(response.parentTicketId)
+        assertNull(response.parentTicketTitle)
+        assertEquals(listOf(11L, 12L), response.subtasks.map { it.id })
+        assertEquals(2, response.subtaskCount)
+        assertEquals(1, response.doneSubtaskCount)
+    }
+
+    @Test
+    @DisplayName("getTicket - 서브태스크 상세는 parentTicketId/제목이 채워지고 subtasks는 빈 배열")
+    fun `getTicket returns parent info and empty subtasks for subtask`() {
+        // given
+        every { ticketRepository.findById(11L) } returns Optional.of(ticket(id = 11L, parentTicketId = 7L))
+        every { ticketRepository.findById(7L) } returns Optional.of(ticket(id = 7L))
+        every { ticketLabelRepository.findByTicketId(11L) } returns emptyList()
+
+        // when
+        val response = ticketService.getTicket(11L)
+
+        // then
+        assertEquals(7L, response.parentTicketId)
+        assertEquals("상세 티켓", response.parentTicketTitle)
+        assertTrue(response.subtasks.isEmpty())
+        assertEquals(0, response.subtaskCount)
+        verify(exactly = 0) { ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(any()) }
+    }
+
+    @Test
+    @DisplayName("getTickets - 목록 항목에 서브태스크 개수(전체/DONE)를 포함하고, 없으면 0")
+    fun `getTickets maps subtask counts`() {
+        // given
+        every { ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(1L) } returns listOf(
+            Ticket(id = 1L, projectId = 1L, title = "부모").withUpdatedAt(),
+            Ticket(id = 2L, projectId = 1L, title = "일반").withUpdatedAt(),
+        )
+        every { ticketRepository.countSubtasksByParentIds(listOf(1L, 2L)) } returns listOf(SubtaskCount(1L, 5L, 2L))
+        every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { projectRepository.findAllById(any<Iterable<Long>>()) } returns listOf(ProjectFixture.create(id = 1L))
+        every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
+
+        // when
+        val result = ticketService.getTickets(1L)
+
+        // then
+        assertEquals(5, result[0].subtaskCount)
+        assertEquals(2, result[0].doneSubtaskCount)
+        assertEquals(0, result[1].subtaskCount)
+        assertEquals(0, result[1].doneSubtaskCount)
+    }
+
+    @Test
+    @DisplayName("updateTicket - 서브태스크는 상태가 바뀌어도 position을 유지")
+    fun `updateTicket keeps position when subtask status changes`() {
+        // given
+        val existing = stubExisting(ticket(id = 11L, status = TicketStatus.TODO, parentTicketId = 7L))
+        every { ticketRepository.findById(7L) } returns Optional.of(ticket(id = 7L))
+
+        // when
+        ticketService.updateTicket(11L, updateRequest(status = TicketStatus.DONE))
+
+        // then
+        assertEquals(TicketStatus.DONE, existing.status)
+        assertEquals(4, existing.position)
+        verify(exactly = 0) { ticketRepository.findMaxPosition(any(), any()) }
+    }
+
+    @Test
+    @DisplayName("updateStatus - 서브태스크는 상태가 바뀌어도 position을 유지")
+    fun `updateTicketStatus keeps position for subtask`() {
+        // given
+        val existing = stubExisting(ticket(id = 11L, status = TicketStatus.TODO, parentTicketId = 7L))
+
+        // when
+        ticketService.updateTicketStatus(11L, UpdateTicketStatusRequest(TicketStatus.DONE))
+
+        // then
+        assertEquals(TicketStatus.DONE, existing.status)
+        assertEquals(4, existing.position)
+        verify(exactly = 0) { ticketRepository.findMaxPosition(any(), any()) }
+    }
+
+    @Test
+    @DisplayName("updateTicket - 라벨만 바뀌어도 updatedAt을 갱신, 라벨 변화가 없으면 갱신하지 않음")
+    fun `updateTicket touches updatedAt only when labels changed`() {
+        // given - 기존 라벨 1, 요청 라벨 2 -> 라벨 변경
+        val changed = stubExisting(ticket(id = 7L), savedLabelIds = listOf(1L))
+        val before = changed.updatedAt
+        every { labelRepository.findAllById(listOf(2L)) } returns listOf(label(2L, "feature"))
+
+        // when
+        ticketService.updateTicket(7L, updateRequest(status = TicketStatus.IN_PROGRESS, labelIds = listOf(2L)))
+
+        // then
+        assertTrue(changed.updatedAt.isAfter(before))
+    }
+
+    @Test
+    @DisplayName("updateTicket - 라벨이 기존과 같으면 touch 하지 않음")
+    fun `updateTicket does not touch updatedAt when labels unchanged`() {
+        // given
+        val existing = stubExisting(ticket(id = 7L), savedLabelIds = listOf(1L))
+        val before = existing.updatedAt
+        every { labelRepository.findAllById(listOf(1L)) } returns listOf(label(1L, "bug"))
+
+        // when
+        ticketService.updateTicket(7L, updateRequest(status = TicketStatus.IN_PROGRESS, labelIds = listOf(1L)))
+
+        // then
+        assertEquals(before, existing.updatedAt)
     }
 }
