@@ -26,6 +26,10 @@ data class TicketListResponse(
     val milestoneTitle: String?,
     val subtaskCount: Int,
     val doneSubtaskCount: Int,
+
+    // 서브태스크가 목록에 포함될 때(includeSubtasks=true) 채워진다. 일반 티켓은 null
+    val parentTicketId: Long?,
+    val parentTicketTitle: String?,
 ) {
     companion object {
         fun from(
@@ -35,6 +39,7 @@ data class TicketListResponse(
             milestoneTitle: String?,
             subtaskCount: Int = 0,
             doneSubtaskCount: Int = 0,
+            parentTicketTitle: String? = null,
         ): TicketListResponse {
             return TicketListResponse(
                 id = requireNotNull(ticket.id),
@@ -52,6 +57,8 @@ data class TicketListResponse(
                 milestoneTitle = milestoneTitle,
                 subtaskCount = subtaskCount,
                 doneSubtaskCount = doneSubtaskCount,
+                parentTicketId = ticket.parentTicketId,
+                parentTicketTitle = parentTicketTitle,
             )
 
         }

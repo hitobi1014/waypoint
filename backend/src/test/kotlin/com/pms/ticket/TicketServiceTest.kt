@@ -347,7 +347,7 @@ class TicketServiceTest {
     @DisplayName("getTickets - projectId가 있으면 프로젝트 존재 확인 후 해당 프로젝트 티켓만 조회")
     fun `getTickets with projectId returns project tickets`() {
         // given
-        every { ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(1L) } returns listOf(
+        every { ticketRepository.findProjectsTickets(1L, null, null, false) } returns listOf(
             Ticket(id = 1L, projectId = 1L, title = "티켓 1", position = 0).withUpdatedAt(),
             Ticket(id = 2L, projectId = 1L, title = "티켓 2", status = TicketStatus.DONE, position = 1).withUpdatedAt(),
         )
@@ -358,7 +358,7 @@ class TicketServiceTest {
         every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
 
         // when
-        val result = ticketService.getTickets(1L)
+        val result = ticketService.getTickets(1L, null, null, false)
 
         // then
         assertEquals(listOf(1L, 2L), result.map { it.id })
@@ -366,14 +366,14 @@ class TicketServiceTest {
         assertEquals(TicketStatus.DONE, result[1].status)
         assertEquals("프로젝트1", result[0].projectName)
         verify(exactly = 1) { projectRepository.findById(1L) }
-        verify(exactly = 0) { ticketRepository.findAllInActiveProjects() }
+        verify(exactly = 0) { ticketRepository.findProjectsTickets(null, null, null, false) }
     }
 
     @Test
     @DisplayName("getTickets - projectId가 null이면 삭제되지 않은 프로젝트의 전체 티켓 조회")
     fun `getTickets without projectId returns all tickets`() {
         // given
-        every { ticketRepository.findAllInActiveProjects() } returns listOf(
+        every { ticketRepository.findProjectsTickets(null, null, null, false) } returns listOf(
             Ticket(id = 1L, projectId = 1L, title = "프로젝트1 티켓").withUpdatedAt(),
             Ticket(id = 2L, projectId = 2L, title = "프로젝트2 티켓").withUpdatedAt(),
         )
@@ -385,14 +385,14 @@ class TicketServiceTest {
         every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
 
         // when
-        val result = ticketService.getTickets(null)
+        val result = ticketService.getTickets(null, null, null, false)
 
         // then
         assertEquals(listOf(1L, 2L), result.map { it.projectId })
         assertEquals(listOf("프로젝트1", "프로젝트2"), result.map { it.projectName })
         verify(exactly = 1) { projectRepository.findAllById(any<Iterable<Long>>()) } // 프로젝트도 일괄 조회 1번
         verify(exactly = 0) { projectRepository.findById(any()) }
-        verify(exactly = 0) { ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(any()) }
+        verify(exactly = 1) { ticketRepository.findProjectsTickets(null, null, null, false) }
     }
 
     @Test
@@ -403,20 +403,20 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.getTickets(999L)
+            ticketService.getTickets(999L, null, null, false)
         }
         assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
-        verify(exactly = 0) { ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(any()) }
+        verify(exactly = 0) { ticketRepository.findProjectsTickets(any(), any(), any(), any()) }
     }
 
     @Test
     @DisplayName("getTickets - 티켓이 없으면 빈 리스트, 라벨/마일스톤을 조회하지 않음")
     fun `getTickets returns empty list`() {
         // given
-        every { ticketRepository.findAllInActiveProjects() } returns emptyList()
+        every { ticketRepository.findProjectsTickets(null, null, null, false) } returns emptyList()
 
         // when & then
-        assertTrue(ticketService.getTickets(null).isEmpty())
+        assertTrue(ticketService.getTickets(null, null, null, false).isEmpty())
         verify(exactly = 0) { ticketLabelRepository.findByTicketIdIn(any()) }
         verify(exactly = 0) { milestoneRepository.findAllById(any<Iterable<Long>>()) }
     }
@@ -426,7 +426,7 @@ class TicketServiceTest {
     fun `getTickets maps estimatedHours updatedAt labels and milestoneTitle`() {
         // given
         val updatedAt = Instant.parse("2024-06-01T12:00:00Z")
-        every { ticketRepository.findAllInActiveProjects() } returns listOf(
+        every { ticketRepository.findProjectsTickets(null, null, null, false) } returns listOf(
             Ticket(id = 1L, projectId = 1L, milestoneId = 3L, title = "티켓 1", estimatedHours = BigDecimal("2.50"))
                 .withUpdatedAt(updatedAt),
             Ticket(id = 2L, projectId = 1L, title = "티켓 2").withUpdatedAt(), // 라벨/마일스톤 없음
@@ -447,7 +447,7 @@ class TicketServiceTest {
         )
 
         // when
-        val result = ticketService.getTickets(null)
+        val result = ticketService.getTickets(null, null, null, false)
 
         // then - 라벨/마일스톤이 있는 티켓
         assertEquals("프로젝트1", result[0].projectName)
@@ -471,7 +471,7 @@ class TicketServiceTest {
     @DisplayName("getTickets - 삭제된 마일스톤(조회 안 됨)이면 milestoneId는 유지하고 milestoneTitle은 null")
     fun `getTickets returns null milestoneTitle when milestone not found`() {
         // given
-        every { ticketRepository.findAllInActiveProjects() } returns listOf(
+        every { ticketRepository.findProjectsTickets(null, null, null, false) } returns listOf(
             Ticket(id = 1L, projectId = 1L, milestoneId = 3L, title = "티켓 1").withUpdatedAt(),
         )
         every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
@@ -479,7 +479,7 @@ class TicketServiceTest {
         every { milestoneRepository.findAllById(listOf(3L)) } returns emptyList()
 
         // when
-        val result = ticketService.getTickets(null)
+        val result = ticketService.getTickets(null, null, null, false)
 
         // then
         assertEquals(3L, result[0].milestoneId)
@@ -490,7 +490,7 @@ class TicketServiceTest {
     @DisplayName("getTickets - 티켓의 프로젝트가 조회되지 않으면 PROJECT_NOT_FOUND")
     fun `getTickets throws when ticket project not found`() {
         // given
-        every { ticketRepository.findAllInActiveProjects() } returns listOf(
+        every { ticketRepository.findProjectsTickets(null, null, null, false) } returns listOf(
             Ticket(id = 1L, projectId = 5L, title = "티켓 1").withUpdatedAt(),
         )
         every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
@@ -499,7 +499,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.getTickets(null)
+            ticketService.getTickets(null, null, null, false)
         }
         assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
     }
@@ -1174,7 +1174,7 @@ class TicketServiceTest {
     @DisplayName("getTickets - 목록 항목에 서브태스크 개수(전체/DONE)를 포함하고, 없으면 0")
     fun `getTickets maps subtask counts`() {
         // given
-        every { ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(1L) } returns listOf(
+        every { ticketRepository.findProjectsTickets(1L, null, null, false) } returns listOf(
             Ticket(id = 1L, projectId = 1L, title = "부모").withUpdatedAt(),
             Ticket(id = 2L, projectId = 1L, title = "일반").withUpdatedAt(),
         )
@@ -1184,7 +1184,7 @@ class TicketServiceTest {
         every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
 
         // when
-        val result = ticketService.getTickets(1L)
+        val result = ticketService.getTickets(1L, null, null, false)
 
         // then
         assertEquals(5, result[0].subtaskCount)
@@ -1252,5 +1252,108 @@ class TicketServiceTest {
 
         // then
         assertEquals(before, existing.updatedAt)
+    }
+
+    // ---------- getTickets: 기간 조회 / 서브태스크 포함 ----------
+
+    @Test
+    @DisplayName("getTickets - 날짜 범위와 includeSubtasks를 그대로 쿼리에 전달")
+    fun `getTickets passes date range and includeSubtasks to repository`() {
+        // given
+        val from = LocalDate.of(2026, 11, 1)
+        val to = LocalDate.of(2026, 12, 12)
+        every { ticketRepository.findProjectsTickets(1L, from, to, true) } returns emptyList()
+
+        // when
+        val result = ticketService.getTickets(1L, from, to, true)
+
+        // then
+        assertTrue(result.isEmpty())
+        verify(exactly = 1) { ticketRepository.findProjectsTickets(1L, from, to, true) }
+    }
+
+    @Test
+    @DisplayName("getTickets - from == to(당일 조회)는 허용")
+    fun `getTickets allows same day range`() {
+        // given
+        val day = LocalDate.of(2026, 11, 20)
+        every { ticketRepository.findProjectsTickets(null, day, day, false) } returns emptyList()
+
+        // when & then
+        assertTrue(ticketService.getTickets(null, day, day, false).isEmpty())
+    }
+
+    @Test
+    @DisplayName("getTickets - dueDateFrom, dueDateTo 중 하나만 있으면 INVALID_INPUT(400), 프로젝트/티켓 조회 없음")
+    fun `getTickets throws when only one date param is given`() {
+        val day = LocalDate.of(2026, 11, 20)
+
+        listOf(day to null, null to day).forEach { (from, to) ->
+            val e = assertThrows(InvalidInputException::class.java) {
+                ticketService.getTickets(1L, from, to, false)
+            }
+            assertEquals(ErrorCode.INVALID_INPUT_VALUE, e.errorCode)
+        }
+        verify(exactly = 0) { projectRepository.findById(any()) }
+        verify(exactly = 0) { ticketRepository.findProjectsTickets(any(), any(), any(), any()) }
+    }
+
+    @Test
+    @DisplayName("getTickets - dueDateFrom이 dueDateTo보다 늦으면 INVALID_INPUT(400), 프로젝트/티켓 조회 없음")
+    fun `getTickets throws when from is after to`() {
+        // when & then
+        val e = assertThrows(InvalidInputException::class.java) {
+            ticketService.getTickets(1L, LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 1), false)
+        }
+        assertEquals(ErrorCode.INVALID_INPUT_VALUE, e.errorCode)
+        verify(exactly = 0) { projectRepository.findById(any()) }
+        verify(exactly = 0) { ticketRepository.findProjectsTickets(any(), any(), any(), any()) }
+    }
+
+    @Test
+    @DisplayName("getTickets - 서브태스크는 parentTicketId/부모 제목을 포함, 부모가 결과에 없으면 부모만 일괄 조회")
+    fun `getTickets maps parent info for subtasks`() {
+        // given - 서브태스크 11(부모 7은 결과에 없음), 서브태스크 12(부모 1은 결과에 있음), 일반 티켓 1
+        every { ticketRepository.findProjectsTickets(1L, null, null, true) } returns listOf(
+            Ticket(id = 1L, projectId = 1L, title = "일반 부모").withUpdatedAt(),
+            Ticket(id = 11L, projectId = 1L, title = "하위 A", parentTicketId = 7L).withUpdatedAt(),
+            Ticket(id = 12L, projectId = 1L, title = "하위 B", parentTicketId = 1L).withUpdatedAt(),
+        )
+        every { ticketRepository.findAllById(listOf(7L)) } returns listOf(
+            Ticket(id = 7L, projectId = 1L, title = "결과 밖 부모").withUpdatedAt()
+        )
+        every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { projectRepository.findAllById(any<Iterable<Long>>()) } returns listOf(ProjectFixture.create(id = 1L))
+        every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
+
+        // when
+        val result = ticketService.getTickets(1L, null, null, true)
+
+        // then
+        assertNull(result[0].parentTicketId)
+        assertNull(result[0].parentTicketTitle)
+        assertEquals(7L, result[1].parentTicketId)
+        assertEquals("결과 밖 부모", result[1].parentTicketTitle)
+        assertEquals(1L, result[2].parentTicketId)
+        assertEquals("일반 부모", result[2].parentTicketTitle)
+        verify(exactly = 1) { ticketRepository.findAllById(listOf(7L)) } // 결과에 있는 부모(1)는 조회하지 않음
+    }
+
+    @Test
+    @DisplayName("getTickets - 서브태스크가 없으면 부모 조회 쿼리를 날리지 않음")
+    fun `getTickets does not query parents when no subtasks`() {
+        // given
+        every { ticketRepository.findProjectsTickets(1L, null, null, false) } returns listOf(
+            Ticket(id = 1L, projectId = 1L, title = "일반").withUpdatedAt(),
+        )
+        every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { projectRepository.findAllById(any<Iterable<Long>>()) } returns listOf(ProjectFixture.create(id = 1L))
+        every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
+
+        // when
+        ticketService.getTickets(1L, null, null, false)
+
+        // then
+        verify(exactly = 0) { ticketRepository.findAllById(any<Iterable<Long>>()) }
     }
 }

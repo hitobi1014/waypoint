@@ -10,9 +10,11 @@ import com.pms.ticket.dto.UpdateTicketRequest
 import com.pms.ticket.dto.UpdateTicketStatusRequest
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Positive
+import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
+import java.time.LocalDate
 
 @RestController
 @RequestMapping("/api/tickets")
@@ -26,8 +28,13 @@ class TicketController(
     }
 
     @GetMapping
-    fun getTickets(@RequestParam(required = false) @Positive(message = PROJECT_ID_POSITIVE) projectId: Long?): ResponseEntity<ApiResponse<List<TicketListResponse>>> {
-        val response = ticketService.getTickets(projectId)
+    fun getTickets(
+        @RequestParam(required = false) @Positive(message = PROJECT_ID_POSITIVE) projectId: Long?,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) dueDateFrom: LocalDate?,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) dueDateTo: LocalDate?,
+        @RequestParam(defaultValue = "false") includeSubtasks: Boolean,
+    ): ResponseEntity<ApiResponse<List<TicketListResponse>>> {
+        val response = ticketService.getTickets(projectId, dueDateFrom, dueDateTo, includeSubtasks)
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 

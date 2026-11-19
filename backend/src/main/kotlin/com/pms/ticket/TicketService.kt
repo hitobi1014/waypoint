@@ -69,14 +69,27 @@ class TicketService(
         )
     }
 
-    fun getTickets(projectId: Long?): List<TicketListResponse> {
-        // 1. 프로젝트 지정 시 프로젝트 존재 검증 후 해당 프로젝트 티켓 조회, 미지정 시 삭제되지 않은 모든 프로젝트의 티켓 조회
-        val tickets = if (projectId != null) {
-            projectRepository.findByIdOrNull(projectId) ?: throw EntityNotFoundException.project(projectId)
-            ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(projectId)
-        } else {
-            ticketRepository.findAllInActiveProjects()
+    fun getTickets(
+        projectId: Long?,
+        dueDateFrom: LocalDate?,
+        dueDateTo: LocalDate?,
+        includeSubtasks: Boolean,
+    ): List<TicketListResponse> {
+        // 1. 날짜 범위 검증: 기간은 쌍으로만 허용 (한쪽만 있으면 조회 범위가 열려 의미가 모호하므로 400)
+        if ((dueDateFrom == null) != (dueDateTo == null)) {
+            throw InvalidInputException("dueDateFrom과 dueDateTo는 함께 지정해야 합니다")
         }
+        if (dueDateFrom != null && dueDateTo != null && dueDateFrom.isAfter(dueDateTo)) {
+            throw InvalidInputException("시작일은 종료일보다 이후일 수 없습니다")
+        }
+
+        // 2. 프로젝트 지정 시 존재 검증 (미지정이면 쿼리에서 삭제되지 않은 프로젝트의 티켓으로 한정)
+        if (projectId != null) {
+            projectRepository.findByIdOrNull(projectId) ?: throw EntityNotFoundException.project(projectId)
+        }
+
+        // 3. 티켓 조회 (QueryDSL 동적 조건: 프로젝트/기간/서브태스크 포함 여부)
+        val tickets = ticketRepository.findProjectsTickets(projectId, dueDateFrom, dueDateTo, includeSubtasks)
 
         if (tickets.isEmpty()) return emptyList()
 
@@ -101,7 +114,16 @@ class TicketService(
         val subtaskCountByParentId = ticketRepository.countSubtasksByParentIds(tickets.map { requireNotNull(it.id) })
             .associateBy { it.parentTicketId }
 
-        // 7. 조립 (라벨은 getTicket과 동일하게 이름순)
+        // 7. 서브태스크의 부모 제목 일괄 조회 (결과에 이미 있는 부모는 재사용, 없는 부모만 IN 쿼리 1번)
+        val titleByTicketId = tickets.associate { requireNotNull(it.id) to it.title }
+        val missingParentIds = tickets.mapNotNull { it.parentTicketId }.distinct().filter { it !in titleByTicketId }
+        val parentTitleById = titleByTicketId + if (missingParentIds.isEmpty()) {
+            emptyMap()
+        } else {
+            ticketRepository.findAllById(missingParentIds).associate { requireNotNull(it.id) to it.title }
+        }
+
+        // 8. 조립 (라벨은 getTicket과 동일하게 이름순)
         return tickets.map { ticket ->
             val labels = labelIdsByTicketId[ticket.id].orEmpty()
                 .mapNotNull { labelById[it] }
@@ -116,6 +138,7 @@ class TicketService(
                 milestoneTitle = ticket.milestoneId?.let { milestoneTitleById[it] },
                 subtaskCount = subtaskCountByParentId[ticket.id]?.totalCount?.toInt() ?: 0,
                 doneSubtaskCount = subtaskCountByParentId[ticket.id]?.doneCount?.toInt() ?: 0,
+                parentTicketTitle = ticket.parentTicketId?.let { parentTitleById[it] },
             )
         }
     }
