@@ -52,6 +52,9 @@ export interface TicketListResponse {
   updatedAt: string;
   subtaskCount: number;
   doneSubtaskCount: number;
+  // 캘린더 view용, 부모 티켓 id, title
+  parentTicketId: number | null;
+  parentTicketTitle: string | null;
 }
 
 export interface CreateTicketRequest {
