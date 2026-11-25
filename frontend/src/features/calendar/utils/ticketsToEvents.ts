@@ -1,5 +1,6 @@
 import type { TicketListResponse } from '@/features/ticket/types.ts';
 import type { EventInput } from '@fullcalendar/core';
+import type { CalendarEventExtendedProps } from '@/features/calendar/types.ts';
 
 /**
  * 티켓 목록 응답을 FullCalendar 이벤트(`events` prop)로 변환한다.
@@ -38,7 +39,7 @@ export const ticketsToEvents = (
           status: ticket.status,
           isSubtask: ticket.parentTicketId != null,
           parentTicketTitle: ticket.parentTicketTitle,
-        },
+        } satisfies CalendarEventExtendedProps,
       },
     ];
   });

@@ -10,6 +10,7 @@ import { ticketsToEvents } from '@/features/calendar/utils/ticketsToEvents.ts';
 import { compareParentFirst } from '@/features/calendar/utils/eventOrder.ts';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/toast.tsx';
+import { CalendarEvent } from '@/features/calendar/components/CalendarEvent.tsx';
 
 interface Range {
   start: Date;
@@ -95,6 +96,9 @@ export const CalendarView = () => {
         locale={koLocale}
         events={events}
         eventOrder={compareParentFirst} // 같은 날: 부모 먼저 → 같으면 제목순
+        eventBackgroundColor="transparent"
+        eventBorderColor="transparent"
+        eventContent={(arg) => <CalendarEvent arg={arg} />}
         eventClick={(arg) => navigate(`/tickets/${arg.event.id}`)}
         height="auto"
         dayMaxEvents={6}
