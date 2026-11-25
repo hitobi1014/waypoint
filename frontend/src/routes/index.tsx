@@ -8,7 +8,7 @@ import TicketCreatePage from '@/features/ticket/pages/TicketCreatePage';
 import TicketDetailPage from '@/features/ticket/pages/TicketDetailPage';
 import TicketEditPage from '@/features/ticket/pages/TicketEditPage';
 import SubtaskCreatePage from '@/features/ticket/pages/SubtaskCreatePage';
-import { Calendar } from '@/features/calendar/pages/Calendar';
+import Calendar from '@/features/calendar/pages/Calendar';
 import { LabelsPage } from '@/features/label/pages/LabelsPage';
 import MilestoneDetail from '@/features/milestone/pages/MilestoneDetail.tsx';
 

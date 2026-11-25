@@ -11,23 +11,20 @@ export const useCalendarTickets = ({
   includeSubtasks,
 }: {
   projectId?: number;
-  start: Date;
-  end: Date;
+  start?: Date;
+  end?: Date;
   includeSubtasks: boolean;
 }) => {
-  const { dueDateFrom, dueDateTo } = toApiRange(start, end);
+  const range = start && end ? toApiRange(start, end) : undefined;
 
   return useQuery<TicketListResponse[]>({
-    queryKey: [
-      'tickets',
-      'calendar',
-      { projectId, dueDateFrom, dueDateTo, includeSubtasks },
-    ],
+    queryKey: ['tickets', 'calendar', { projectId, ...range, includeSubtasks }],
     queryFn: async () => {
       return api.get<TicketListResponse[]>('/tickets', {
-        params: { projectId, dueDateFrom, dueDateTo, includeSubtasks },
+        params: { projectId, ...range, includeSubtasks },
       });
     },
+    enabled: start != null && end != null,
     placeholderData: keepPreviousData,
   });
 };
