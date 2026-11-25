@@ -11,6 +11,7 @@ import { compareParentFirst } from '@/features/calendar/utils/eventOrder.ts';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/toast.tsx';
 import { CalendarEvent } from '@/features/calendar/components/CalendarEvent.tsx';
+import { useCalendarUIStore } from '@/features/calendar/store.ts';
 
 interface Range {
   start: Date;
@@ -21,8 +22,11 @@ export const CalendarView = () => {
   const [view, setView] = useState<CalendarViewType>('dayGridMonth');
   const [projectId, setProjectId] = useState<number | undefined>(undefined);
   const [title, setTitle] = useState<string>('');
-  const [includeSubtasks, setIncludeSubtasks] = useState(false);
   const [range, setRange] = useState<Range | undefined>();
+
+  const includeSubtasks = useCalendarUIStore((s) => s.includeSubtasks);
+  const setIncludeSubtasks = useCalendarUIStore((s) => s.setIncludeSubtasks);
+
   const ref = useRef<FullCalendar>(null);
   const navigate = useNavigate();
 

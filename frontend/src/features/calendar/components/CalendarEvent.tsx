@@ -20,7 +20,7 @@ export const CalendarEvent = ({ arg }: CalendarEventProps) => {
           : title
       }
       className={cn(
-        'flex w-full items-center gap-1 overflow-hidden rounded-sm border-l-4 px-1.5 py-0.5 text-xs',
+        'flex w-full cursor-pointer items-center gap-1 overflow-hidden rounded-sm border-l-4 px-1.5 py-0.5 text-xs',
         TICKET_PRIORITY_CONFIG[priority].badgeClassName, // 칩 배경/글자
         TICKET_BAR_CONFIG[priority].barClassName, // 왼쪽 막대
         isSubtask && 'border border-dashed', // 서브태스크: 점선 칩
