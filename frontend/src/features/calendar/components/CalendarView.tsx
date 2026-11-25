@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/toast.tsx';
 import { CalendarEvent } from '@/features/calendar/components/CalendarEvent.tsx';
 import { useCalendarUIStore } from '@/features/calendar/store.ts';
+import '@/features/calendar/calendar.css';
 
 interface Range {
   start: Date;
@@ -59,7 +60,7 @@ export const CalendarView = () => {
   }, [isError]);
 
   return (
-    <div className="min-h-0">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       {/*  헤더*/}
       <CalendarToolbar
         title={title}
@@ -86,27 +87,29 @@ export const CalendarView = () => {
         onToday={() => ref.current?.getApi().today()}
       />
       {/*  컨텐츠*/}
-      <FullCalendar
-        ref={ref}
-        plugins={[dayGridPlugin]}
-        initialView={view}
-        headerToolbar={false} // 기존 툴바 OFF, 자체 header 사용
-        firstDay={0} // 일요일 시작
-        fixedWeekCount={false} // 월에 따라 5주 또는 6주만 그림
-        datesSet={(arg) => {
-          setRange({ start: arg.start, end: arg.end });
-          setTitle(arg.view.title);
-        }}
-        locale={koLocale}
-        events={events}
-        eventOrder={compareParentFirst} // 같은 날: 부모 먼저 → 같으면 제목순
-        eventBackgroundColor="transparent"
-        eventBorderColor="transparent"
-        eventContent={(arg) => <CalendarEvent arg={arg} />}
-        eventClick={(arg) => navigate(`/tickets/${arg.event.id}`)}
-        height="auto"
-        dayMaxEvents={6}
-      />
+      <div className="calendar min-h-[28rem] flex-1">
+        <FullCalendar
+          ref={ref}
+          plugins={[dayGridPlugin]}
+          initialView={view}
+          headerToolbar={false} // 기존 툴바 OFF, 자체 header 사용
+          firstDay={0} // 일요일 시작
+          fixedWeekCount={false} // 월에 따라 5주 또는 6주만 그림
+          datesSet={(arg) => {
+            setRange({ start: arg.start, end: arg.end });
+            setTitle(arg.view.title);
+          }}
+          locale={koLocale}
+          events={events}
+          eventOrder={compareParentFirst} // 같은 날: 부모 먼저 → 같으면 제목순
+          eventBackgroundColor="transparent"
+          eventBorderColor="transparent"
+          eventContent={(arg) => <CalendarEvent arg={arg} />}
+          eventClick={(arg) => navigate(`/tickets/${arg.event.id}`)}
+          height="100%" // 부모(.calendar) 높이에 맞춰 주 칸이 균등 분배 → 페이지 스크롤 없음
+          dayMaxEvents // 칸 높이에 들어가는 만큼만 보이고 나머지는 +N more
+        />
+      </div>
     </div>
   );
 };
