@@ -17,6 +17,7 @@ import com.pms.ticket.dto.CreateTicketRequest
 import com.pms.ticket.dto.SubtaskCount
 import com.pms.ticket.dto.UpdateTicketRequest
 import com.pms.ticket.dto.UpdateTicketStatusRequest
+import com.pms.ticket.dto.request.UpdateDueDateRequest
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
@@ -1355,5 +1356,181 @@ class TicketServiceTest {
 
         // then
         verify(exactly = 0) { ticketRepository.findAllById(any<Iterable<Long>>()) }
+    }
+
+    // ---------- 마감일: 서브태스크 검증 / 자동 조정 / 마감일 변경 ----------
+
+    // ticket()의 기본 마감일(2024-05-01)을 부모 마감일 기준으로 사용
+    private val parentDue = LocalDate.of(2024, 5, 1)
+
+    private fun subtask(id: Long, dueDate: LocalDate?) =
+        Ticket(id = id, projectId = 1L, title = "하위 $id", dueDate = dueDate, parentTicketId = 7L).withUpdatedAt()
+
+    /** 서브태스크(id=11)와 그 부모(id=7)를 stub */
+    private fun stubSubtask(parent: Ticket = ticket(milestoneId = null)): Ticket {
+        every { ticketRepository.findById(7L) } returns Optional.of(parent)
+        return stubExisting(ticket(id = 11L, parentTicketId = 7L, milestoneId = null))
+    }
+
+    private fun assertDueDateAfterParent(block: () -> Unit) {
+        val e = assertThrows(BusinessException::class.java) { block() }
+        assertEquals(ErrorCode.SUBTASK_DUE_DATE_AFTER_PARENT, e.errorCode)
+        assertEquals("서브태스크의 마감일은 부모 티켓의 마감일(2024-05-01)보다 늦을 수 없습니다", e.message)
+    }
+
+    @Test
+    @DisplayName("createTicket - 서브태스크 마감일이 부모보다 늦으면 400, 저장하지 않음")
+    fun `createTicket throws when subtask due date is after parent`() {
+        every { ticketRepository.findById(7L) } returns Optional.of(ticket())
+
+        assertDueDateAfterParent {
+            ticketService.createTicket(request(parentTicketId = 7L, dueDate = parentDue.plusDays(1)))
+        }
+        verify(exactly = 0) { ticketRepository.save(any()) }
+    }
+
+    @Test
+    @DisplayName("updateTicket - 서브태스크 마감일이 부모보다 늦으면 400, 티켓은 변경되지 않음")
+    fun `updateTicket throws when subtask due date is after parent`() {
+        val existing = stubSubtask()
+
+        assertDueDateAfterParent {
+            ticketService.updateTicket(11L, updateRequest(dueDate = parentDue.plusDays(1)))
+        }
+        assertEquals("상세 티켓", existing.title)
+        assertEquals(parentDue, existing.dueDate)
+    }
+
+    @Test
+    @DisplayName("updateTicketDueDate - 서브태스크 마감일이 부모보다 늦으면 400, 변경되지 않음")
+    fun `updateTicketDueDate throws when subtask due date is after parent`() {
+        val existing = stubSubtask()
+
+        assertDueDateAfterParent {
+            ticketService.updateTicketDueDate(11L, UpdateDueDateRequest(parentDue.plusDays(1)))
+        }
+        assertEquals(parentDue, existing.dueDate)
+    }
+
+    @Test
+    @DisplayName("updateTicketDueDate - 서브태스크는 부모와 같은 날, 이전 날, null 모두 허용하고 자식을 조회하지 않음")
+    fun `updateTicketDueDate allows subtask due date not after parent`() {
+        val existing = stubSubtask()
+
+        listOf(parentDue, parentDue.minusDays(1), null).forEach { target ->
+            ticketService.updateTicketDueDate(11L, UpdateDueDateRequest(target))
+            assertEquals(target, existing.dueDate)
+        }
+        verify(exactly = 0) { ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(any()) }
+    }
+
+    @Test
+    @DisplayName("updateTicketDueDate - 부모 마감일이 없으면 서브태스크 마감일은 제한 없음")
+    fun `updateTicketDueDate allows any date when parent has no due date`() {
+        val existing = stubSubtask(parent = Ticket(id = 7L, projectId = 1L, title = "마감일 없는 부모"))
+
+        ticketService.updateTicketDueDate(11L, UpdateDueDateRequest(LocalDate.of(2030, 1, 1)))
+
+        assertEquals(LocalDate.of(2030, 1, 1), existing.dueDate)
+    }
+
+    @Test
+    @DisplayName("updateTicketDueDate - 부모를 앞당기면 더 늦은 서브태스크만 새 마감일로 조정")
+    fun `updateTicketDueDate clamps only later subtasks`() {
+        val existing = stubExisting(ticket(milestoneId = null))
+        val newDue = LocalDate.of(2024, 4, 20)
+        val later = subtask(11L, parentDue)
+        val same = subtask(12L, newDue)
+        val earlier = subtask(13L, newDue.minusDays(5))
+        val none = subtask(14L, null)
+        every { ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(7L) } returns
+            listOf(later, same, earlier, none)
+
+        ticketService.updateTicketDueDate(7L, UpdateDueDateRequest(newDue))
+
+        assertEquals(newDue, existing.dueDate)
+        assertEquals(newDue, later.dueDate)
+        assertEquals(newDue, same.dueDate)
+        assertEquals(newDue.minusDays(5), earlier.dueDate)
+        assertNull(none.dueDate)
+    }
+
+    @Test
+    @DisplayName("updateTicketDueDate - 부모 마감일을 지우면 서브태스크는 조회/변경하지 않음")
+    fun `updateTicketDueDate keeps subtasks when parent due date is cleared`() {
+        val existing = stubExisting(ticket(milestoneId = null))
+
+        ticketService.updateTicketDueDate(7L, UpdateDueDateRequest(null))
+
+        assertNull(existing.dueDate)
+        verify(exactly = 0) { ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(any()) }
+    }
+
+    @Test
+    @DisplayName("updateTicket - 부모를 앞당기면 서브태스크를 조정하고 응답에도 반영")
+    fun `updateTicket clamps later subtasks and reflects them in response`() {
+        stubExisting(ticket(milestoneId = null))
+        val newDue = LocalDate.of(2024, 4, 20)
+        val later = subtask(11L, parentDue)
+        every { ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(7L) } returns listOf(later)
+
+        val response = ticketService.updateTicket(7L, updateRequest(dueDate = newDue))
+
+        assertEquals(newDue, later.dueDate)
+        assertEquals(listOf(newDue), response.subtasks.map { it.dueDate })
+    }
+
+    @Test
+    @DisplayName("updateTicketDueDate - 삭제된 마일스톤(조회 안 됨)이면 검증을 건너뛰고 변경, milestoneId는 유지")
+    fun `updateTicketDueDate skips validation for deleted milestone`() {
+        val existing = stubExisting(ticket(milestoneId = 3L))
+        every { milestoneRepository.findById(3L) } returns Optional.empty()
+
+        ticketService.updateTicketDueDate(7L, UpdateDueDateRequest(LocalDate.of(2024, 6, 1)))
+
+        assertEquals(LocalDate.of(2024, 6, 1), existing.dueDate)
+        assertEquals(3L, existing.milestoneId)
+    }
+
+    @Test
+    @DisplayName("updateTicketDueDate - 마일스톤 기간을 벗어나면 400, 티켓과 서브태스크 모두 변경되지 않음")
+    fun `updateTicketDueDate throws when out of milestone period`() {
+        val existing = stubExisting(ticket(milestoneId = 3L))
+        every { milestoneRepository.findById(3L) } returns Optional.of(
+            MilestoneFixture.create(
+                id = 3L, projectId = 1L,
+                startDate = LocalDate.of(2024, 4, 1), dueDate = LocalDate.of(2024, 5, 31),
+            )
+        )
+
+        assertThrows(InvalidInputException::class.java) {
+            ticketService.updateTicketDueDate(7L, UpdateDueDateRequest(LocalDate.of(2024, 3, 31)))
+        }
+        assertEquals(parentDue, existing.dueDate)
+        verify(exactly = 0) { ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(any()) }
+    }
+
+    @Test
+    @DisplayName("updateTicketDueDate - 티켓이 없으면 TICKET_NOT_FOUND")
+    fun `updateTicketDueDate throws when ticket not found`() {
+        every { ticketRepository.findById(999L) } returns Optional.empty()
+
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.updateTicketDueDate(999L, UpdateDueDateRequest(parentDue))
+        }
+        assertEquals(ErrorCode.TICKET_NOT_FOUND, e.errorCode)
+    }
+
+    @Test
+    @DisplayName("updateTicketDueDate - 티켓의 프로젝트가 삭제되었으면 PROJECT_NOT_FOUND, 변경되지 않음")
+    fun `updateTicketDueDate throws when project of ticket is deleted`() {
+        val existing = stubExisting(ticket(projectId = 2L))
+        every { projectRepository.findById(2L) } returns Optional.empty()
+
+        val e = assertThrows(EntityNotFoundException::class.java) {
+            ticketService.updateTicketDueDate(7L, UpdateDueDateRequest(LocalDate.of(2024, 6, 1)))
+        }
+        assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
+        assertEquals(parentDue, existing.dueDate)
     }
 }

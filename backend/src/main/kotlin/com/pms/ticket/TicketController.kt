@@ -8,6 +8,7 @@ import com.pms.ticket.dto.TicketListResponse
 import com.pms.ticket.dto.TicketResponse
 import com.pms.ticket.dto.UpdateTicketRequest
 import com.pms.ticket.dto.UpdateTicketStatusRequest
+import com.pms.ticket.dto.request.UpdateDueDateRequest
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Positive
 import org.springframework.format.annotation.DateTimeFormat
@@ -53,18 +54,27 @@ class TicketController(
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 
-    @DeleteMapping("/{ticketId}")
-    fun deleteTicket(@PathVariable @Positive(message = TICKET_ID_POSITIVE) ticketId: Long): ResponseEntity<Void> {
-        ticketService.deleteTicket(ticketId)
-        return ResponseEntity.noContent().build()
-    }
-
     @PatchMapping("/{ticketId}/status")
     fun updateTicketStatus(
         @PathVariable @Positive(message = TICKET_ID_POSITIVE) ticketId: Long,
         @Valid @RequestBody request: UpdateTicketStatusRequest
     ): ResponseEntity<Void> {
         ticketService.updateTicketStatus(ticketId, request)
+        return ResponseEntity.noContent().build()
+    }
+
+    @PatchMapping("/{ticketId}/due-date")
+    fun updateTicketDueDate(
+        @PathVariable @Positive(message = TICKET_ID_POSITIVE) ticketId: Long,
+        @Valid @RequestBody request: UpdateDueDateRequest,
+    ): ResponseEntity<Void> {
+        ticketService.updateTicketDueDate(ticketId, request)
+        return ResponseEntity.noContent().build()
+    }
+
+    @DeleteMapping("/{ticketId}")
+    fun deleteTicket(@PathVariable @Positive(message = TICKET_ID_POSITIVE) ticketId: Long): ResponseEntity<Void> {
+        ticketService.deleteTicket(ticketId)
         return ResponseEntity.noContent().build()
     }
 }

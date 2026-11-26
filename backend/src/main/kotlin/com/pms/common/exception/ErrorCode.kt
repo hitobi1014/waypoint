@@ -15,6 +15,11 @@ enum class ErrorCode(
     INVALID_TYPE_VALUE(HttpStatus.BAD_REQUEST, "INVALID_TYPE", "타입이 올바르지 않습니다"),
     MISSING_REQUEST_PARAMETER(HttpStatus.BAD_REQUEST, "MISSING_PARAMETER", "필수 파라미터가 누락되었습니다"),
     SUBTASK_DEPTH_EXCEEDED(HttpStatus.BAD_REQUEST, "SUBTASK_DEPTH_EXCEEDED", "서브태스크의 하위 티켓은 만들 수 없습니다"),
+    SUBTASK_DUE_DATE_AFTER_PARENT(
+        HttpStatus.BAD_REQUEST,
+        "SUBTASK_DUE_DATE_AFTER_PARENT",
+        "서브태스크의 마감일은 부모 티켓 마감일보다 늦을 수 없습니다"
+    ),
 
     // 401 Unauthorized
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "인증이 필요합니다"),
