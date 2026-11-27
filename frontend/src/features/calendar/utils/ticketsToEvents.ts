@@ -14,6 +14,8 @@ import type { CalendarEventExtendedProps } from '@/features/calendar/types.ts';
  *   - `priority`, `status`: 우선순위 색 막대, DONE 취소선 표시용
  *   - `isSubtask`: `parentTicketId`가 있으면 서브태스크로 판단
  *   - `parentTicketTitle`: 서브태스크 호버 시 `부모 › 서브태스크` 표기용
+ *   - `milestoneId`: 마일스톤 기간 밖으로 드롭하지 못하게 막는 용도
+ *   - `parentTicketDueDate`: 부모 마감일 이후로 드롭하지 못하게 막는 용도
  *
  * 정렬은 하지 않는다. 같은 날 부모 티켓이 서브태스크보다 먼저 오게 하는 건
  * FullCalendar의 `eventOrder` 옵션 또는 별도 정렬로 처리해야 한다.
@@ -38,8 +40,10 @@ export const ticketsToEvents = (
           ticketId: ticket.id,
           priority: ticket.priority,
           status: ticket.status,
+          milestoneId: ticket.milestoneId,
           isSubtask: ticket.parentTicketId != null,
           parentTicketTitle: ticket.parentTicketTitle,
+          parentTicketDueDate: ticket.parentTicketDueDate,
         } satisfies CalendarEventExtendedProps,
       },
     ];

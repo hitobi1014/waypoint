@@ -12,6 +12,8 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import { ticketsToEvents } from '@/features/calendar/utils/ticketsToEvents.ts';
 import { compareParentFirst } from '@/features/calendar/utils/eventOrder.ts';
+import { createAllowEventDrop } from '@/features/calendar/utils/allowEventDrop.ts';
+import { useCalendarMilestones } from '@/features/calendar/api/useCalendarMilestones.ts';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/toast.tsx';
 import { CalendarEvent } from '@/features/calendar/components/CalendarEvent.tsx';
@@ -71,6 +73,7 @@ export const CalendarView = () => {
   // data가 바뀔 때만 변환 → FullCalendar가 같은 events 참조를 받아 불필요하게 다시 그리지 않는다
   const events = useMemo(() => ticketsToEvents(data ?? []), [data]);
   const { data: projects = [] } = useProjects();
+  const milestones = useCalendarMilestones(data ?? []);
 
   const displayProjects: { id: string; name: string }[] = projects.map((p) => ({
     id: String(p.id),
@@ -122,6 +125,7 @@ export const CalendarView = () => {
           plugins={[dayGridPlugin, interactionPlugin]}
           editable={true}
           eventDurationEditable={false}
+          eventAllow={createAllowEventDrop(milestones)}
           eventDrop={onEventDrop}
           initialView={view}
           headerToolbar={false} // 기존 툴바 OFF, 자체 header 사용

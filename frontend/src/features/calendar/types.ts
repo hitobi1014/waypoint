@@ -12,8 +12,10 @@ export interface CalendarEventExtendedProps {
   ticketId: number;
   priority: TicketPriority;
   status: TicketStatus;
+  milestoneId: number | null;
   isSubtask: boolean;
   parentTicketTitle: string | null;
+  parentTicketDueDate: string | null;
 }
 
 export interface CalendarEventProps {
