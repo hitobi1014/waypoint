@@ -33,6 +33,7 @@ export const ticketsToEvents = (
         title: ticket.title,
         start: ticket.dueDate,
         allDay: true,
+        startEditable: ticket.status !== 'DONE',
         extendedProps: {
           ticketId: ticket.id,
           priority: ticket.priority,

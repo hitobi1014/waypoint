@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useCalendarTickets } from '@/features/calendar/api/useCalendarTickets.ts';
+import {
+  useCalendarTickets,
+  useUpdateTicketDueDate,
+} from '@/features/calendar/api/useCalendarTickets.ts';
 import { useProjects } from '@/features/project/api/useProjects.ts';
 import type { CalendarViewType } from '@/features/calendar/types.ts';
 import { CalendarToolbar } from '@/features/calendar/components/CalendarToolbar.tsx';
 import FullCalendar from '@fullcalendar/react';
 import koLocale from '@fullcalendar/core/locales/ko';
 import dayGridPlugin from '@fullcalendar/daygrid';
+import interactionPlugin from '@fullcalendar/interaction';
 import { ticketsToEvents } from '@/features/calendar/utils/ticketsToEvents.ts';
 import { compareParentFirst } from '@/features/calendar/utils/eventOrder.ts';
 import { useNavigate } from 'react-router-dom';
@@ -13,6 +17,7 @@ import { toast } from '@/components/ui/toast.tsx';
 import { CalendarEvent } from '@/features/calendar/components/CalendarEvent.tsx';
 import { useCalendarUIStore } from '@/features/calendar/store.ts';
 import '@/features/calendar/calendar.css';
+import type { EventDropArg } from '@fullcalendar/core';
 
 interface Range {
   start: Date;
@@ -38,6 +43,30 @@ export const CalendarView = () => {
     ...range,
     includeSubtasks,
   });
+  const updateDueDate = useUpdateTicketDueDate({
+    projectId,
+    start: range?.start,
+    end: range?.end,
+    includeSubtasks,
+  });
+
+  const onEventDrop = async (info: EventDropArg) => {
+    const ticketId = Number(info.event.id);
+    const dueDate = info.event.startStr;
+
+    try {
+      await updateDueDate.mutateAsync({ ticketId, dueDate });
+    } catch (error: unknown) {
+      // 화면 롤백은 훅의 onError가 캐시를 되돌리면 events를 통해 반영된다
+      toast.add({
+        type: 'error',
+        title: '날짜 이동 실패',
+        description:
+          error instanceof Error ? error.message : '마감일 변경 실패',
+        priority: 'high',
+      });
+    }
+  };
 
   // data가 바뀔 때만 변환 → FullCalendar가 같은 events 참조를 받아 불필요하게 다시 그리지 않는다
   const events = useMemo(() => ticketsToEvents(data ?? []), [data]);
@@ -90,7 +119,10 @@ export const CalendarView = () => {
       <div className="calendar min-h-[28rem] flex-1">
         <FullCalendar
           ref={ref}
-          plugins={[dayGridPlugin]}
+          plugins={[dayGridPlugin, interactionPlugin]}
+          editable={true}
+          eventDurationEditable={false}
+          eventDrop={onEventDrop}
           initialView={view}
           headerToolbar={false} // 기존 툴바 OFF, 자체 header 사용
           firstDay={0} // 일요일 시작

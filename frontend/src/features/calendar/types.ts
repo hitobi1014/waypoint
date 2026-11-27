@@ -19,3 +19,7 @@ export interface CalendarEventExtendedProps {
 export interface CalendarEventProps {
   arg: EventContentArg;
 }
+
+export interface UpdateTicketDueDateRequest {
+  dueDate: string | null;
+}
