@@ -1533,4 +1533,44 @@ class TicketServiceTest {
         assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
         assertEquals(parentDue, existing.dueDate)
     }
+
+    // ---------- getTickets: 부모 마감일 ----------
+
+    @Test
+    @DisplayName("getTickets - parentTicketDueDate는 서브태스크에만 부모 마감일로 채우고, 기간 밖 부모도 한 번에 조회")
+    fun `getTickets maps parent due date for subtasks`() {
+        // given - 부모 1(결과에 있음, 마감일 있음), 부모 7(기간 밖, 마감일 있음), 부모 8(기간 밖, 마감일 없음)
+        val from = LocalDate.of(2026, 12, 1)
+        val to = LocalDate.of(2026, 12, 5)
+        val inRangeDue = LocalDate.of(2026, 12, 4)
+        val outOfRangeDue = LocalDate.of(2026, 12, 10)
+        fun item(id: Long, parentId: Long?, dueDate: LocalDate?) = Ticket(
+            id = id, projectId = 1L, title = "티켓 $id", dueDate = dueDate, parentTicketId = parentId,
+        ).withUpdatedAt()
+
+        every { ticketRepository.findProjectsTickets(1L, from, to, true) } returns listOf(
+            item(1L, null, inRangeDue),
+            item(11L, 1L, from),
+            item(12L, 7L, from),
+            item(13L, 8L, from),
+        )
+        every { ticketRepository.findAllById(listOf(7L, 8L)) } returns listOf(
+            item(7L, null, outOfRangeDue),
+            item(8L, null, null),
+        )
+        every { ticketLabelRepository.findByTicketIdIn(any()) } returns emptyList()
+        every { projectRepository.findAllById(any<Iterable<Long>>()) } returns listOf(ProjectFixture.create(id = 1L))
+        every { milestoneRepository.findAllById(any<Iterable<Long>>()) } returns emptyList()
+
+        // when
+        val result = ticketService.getTickets(1L, from, to, true).associateBy { it.id }
+
+        // then
+        assertNull(result.getValue(1L).parentTicketDueDate)
+        assertEquals(inRangeDue, result.getValue(11L).parentTicketDueDate)
+        assertEquals(outOfRangeDue, result.getValue(12L).parentTicketDueDate)
+        assertNull(result.getValue(13L).parentTicketDueDate)
+        assertEquals("티켓 8", result.getValue(13L).parentTicketTitle)
+        verify(exactly = 1) { ticketRepository.findAllById(any<Iterable<Long>>()) }
+    }
 }

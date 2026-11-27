@@ -30,6 +30,8 @@ data class TicketListResponse(
     // 서브태스크가 목록에 포함될 때(includeSubtasks=true) 채워진다. 일반 티켓은 null
     val parentTicketId: Long?,
     val parentTicketTitle: String?,
+    // 부모의 마감일. 일반 티켓이거나 부모에 마감일이 없으면 null (프론트의 드롭 가능 날짜 판단용)
+    val parentTicketDueDate: LocalDate?,
 ) {
     companion object {
         fun from(
@@ -40,6 +42,7 @@ data class TicketListResponse(
             subtaskCount: Int = 0,
             doneSubtaskCount: Int = 0,
             parentTicketTitle: String? = null,
+            parentTicketDueDate: LocalDate? = null,
         ): TicketListResponse {
             return TicketListResponse(
                 id = requireNotNull(ticket.id),
@@ -59,6 +62,7 @@ data class TicketListResponse(
                 doneSubtaskCount = doneSubtaskCount,
                 parentTicketId = ticket.parentTicketId,
                 parentTicketTitle = parentTicketTitle,
+                parentTicketDueDate = parentTicketDueDate,
             )
 
         }

@@ -116,13 +116,14 @@ class TicketService(
         val subtaskCountByParentId = ticketRepository.countSubtasksByParentIds(tickets.map { requireNotNull(it.id) })
             .associateBy { it.parentTicketId }
 
-        // 7. 서브태스크의 부모 제목 일괄 조회 (결과에 이미 있는 부모는 재사용, 없는 부모만 IN 쿼리 1번)
-        val titleByTicketId = tickets.associate { requireNotNull(it.id) to it.title }
-        val missingParentIds = tickets.mapNotNull { it.parentTicketId }.distinct().filter { it !in titleByTicketId }
-        val parentTitleById = titleByTicketId + if (missingParentIds.isEmpty()) {
+        // 7. 서브태스크의 부모 일괄 조회 (결과에 이미 있는 부모는 재사용, 없는 부모만 IN 쿼리 1번)
+        //    부모는 기간 등 조회 조건과 무관하게 가져와야 하므로 ID로 조회한다
+        val ticketById = tickets.associateBy { requireNotNull(it.id) }
+        val missingParentIds = tickets.mapNotNull { it.parentTicketId }.distinct().filter { it !in ticketById }
+        val parentById = ticketById + if (missingParentIds.isEmpty()) {
             emptyMap()
         } else {
-            ticketRepository.findAllById(missingParentIds).associate { requireNotNull(it.id) to it.title }
+            ticketRepository.findAllById(missingParentIds).associateBy { requireNotNull(it.id) }
         }
 
         // 8. 조립 (라벨은 getTicket과 동일하게 이름순)
@@ -132,6 +133,8 @@ class TicketService(
                 .sortedBy { it.name }
                 .map { it.toLabelResponse() }
 
+            val parent = ticket.parentTicketId?.let { parentById[it] }
+
             TicketListResponse.from(
                 ticket,
                 labels,
@@ -140,7 +143,8 @@ class TicketService(
                 milestoneTitle = ticket.milestoneId?.let { milestoneTitleById[it] },
                 subtaskCount = subtaskCountByParentId[ticket.id]?.totalCount?.toInt() ?: 0,
                 doneSubtaskCount = subtaskCountByParentId[ticket.id]?.doneCount?.toInt() ?: 0,
-                parentTicketTitle = ticket.parentTicketId?.let { parentTitleById[it] },
+                parentTicketTitle = parent?.title,
+                parentTicketDueDate = parent?.dueDate,
             )
         }
     }
