@@ -13,6 +13,8 @@
   --fc-more-link-bg-color: transparent; /* +N more 배경 */
   --fc-small-font-size: 0.75rem; /* 칩/more 글자 크기 */
   --fc-event-selected-overlay-color: transparent; /* 칩 포커스 시 어두운 오버레이 제거 */
+  /* 드래그 중 놓을 칸 강조. 오늘 칸(카키)과 구분되는 색 */
+  --fc-highlight-color: color-mix(in srgb, var(--ring) 18%, transparent);
 }
 
 /* 바깥 테두리를 둥글게 */
@@ -102,6 +104,24 @@
 .calendar .fc-event:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
+}
+
+/* ---------- 드래그 ---------- */
+/* 위의 .fc-daygrid-event { cursor: pointer }와 우선순위가 같으므로 뒤에 둔다 */
+.calendar .fc-event-draggable {
+  cursor: grab;
+}
+
+/* 마우스를 따라다니는 칩과 놓일 자리의 미리보기 */
+.calendar .fc-event.fc-event-dragging {
+  cursor: grabbing;
+  opacity: 0.9;
+  box-shadow: var(--shadow);
+}
+
+/* 놓을 수 없는 칸: FC가 body에 .fc-not-allowed를 붙인다 */
+.fc-not-allowed .calendar .fc-event {
+  cursor: not-allowed;
 }
 
 /* ---------- +N more / 팝업 ---------- */
