@@ -67,8 +67,8 @@
   background: color-mix(in srgb, var(--muted) 45%, transparent);
 }
 
-/* 오늘: 숫자를 원형 배지로 */
-.calendar .fc-day-today .fc-daygrid-day-number {
+/* 오늘: 숫자를 원형 배지로. 주말 색 규칙(클래스 4개)을 이기도록 .fc-daygrid-day를 붙인다 */
+.calendar .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
   border-radius: 9999px;
   background: var(--primary);
   color: var(--primary-foreground);
