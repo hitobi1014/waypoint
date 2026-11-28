@@ -1,28 +1,75 @@
+import axios from 'axios';
 import { apiClient } from './apiClient';
 
 /**
  * 백엔드 ApiResponse 래퍼 구조
+ * 값이 없는 data, error, details, fieldErrors는 키 자체가 내려오지 않는다.
  */
-interface ApiResponse<T> {
+export interface ApiResponse<T> {
   success: boolean;
-  data: T;
-  message?: string;
-  error?: string;
+  data?: T; // 성공 시
+  error?: ErrorResponse; // 실패 시
+  timestamp: number; // epoch ms
 }
+
+export interface ErrorResponse {
+  code: string;
+  message: string; // 사용자에게 보여줄 수 있는 한글 메시지
+  details?: Record<string, unknown>;
+  fieldErrors?: FieldError[];
+}
+
+export interface FieldError {
+  field: string;
+  rejectedValue: unknown;
+  message: string;
+}
+
+const REQUEST_FAILURE_MESSAGE = '요청 처리 중 오류가 발생했습니다';
+const NETWORK_FAILURE_MESSAGE = '네트워크 오류가 발생했습니다';
 
 /**
  * API 에러 클래스
+ * status는 응답을 받은 경우 본문 형태와 상관없이 채워진다. (401은 status로 판단)
  */
 export class ApiError extends Error {
   status?: number;
   code?: string;
+  details?: Record<string, unknown>;
+  fieldErrors?: FieldError[];
 
-  constructor(message: string, status?: number, code?: string) {
+  constructor(
+    message: string,
+    status?: number,
+    error?: Partial<ErrorResponse>,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
-    this.code = code;
+    this.code = error?.code;
+    this.details = error?.details;
+    this.fieldErrors = error?.fieldErrors;
   }
+}
+
+/** 어떤 에러든 ApiError로 변환한다 */
+function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+
+  // 응답이 없는 경우 (네트워크 오류, 타임아웃 등)
+  if (!axios.isAxiosError<ApiResponse<never>>(error) || !error.response) {
+    return new ApiError(NETWORK_FAILURE_MESSAGE);
+  }
+
+  // 401이나 프록시 오류는 본문이 약속한 형태가 아닐 수 있어 optional로 읽는다
+  const { status, data } = error.response;
+  const body = data?.error;
+
+  return new ApiError(
+    body?.message || REQUEST_FAILURE_MESSAGE,
+    status,
+    body,
+  );
 }
 
 /**
@@ -55,51 +102,16 @@ async function request<T>(
     // success가 false인 경우 에러 처리
     if (!apiResponse.success) {
       throw new ApiError(
-        apiResponse.error || apiResponse.message || 'API 요청 실패',
+        apiResponse.error?.message || REQUEST_FAILURE_MESSAGE,
         response.status,
+        apiResponse.error,
       );
     }
 
-    // data만 반환 (언래핑)
-    return apiResponse.data;
+    // data만 반환 (언래핑). 본문 없는 성공은 위의 204에서 걸러진다
+    return apiResponse.data as T;
   } catch (error: unknown) {
-    // axios 에러 처리
-    if (
-      error &&
-      typeof error === 'object' &&
-      'response' in error &&
-      error.response &&
-      typeof error.response === 'object' &&
-      'data' in error.response
-    ) {
-      const errorData = error.response.data as Record<string, unknown>;
-      const status =
-        'status' in error.response ? (error.response.status as number) : undefined;
-
-      // 백엔드 에러 응답 구조 처리
-      if (errorData.error || errorData.message) {
-        throw new ApiError(
-          (errorData.error as string) ||
-            (errorData.message as string) ||
-            '알 수 없는 오류',
-          status,
-          errorData.code as string | undefined,
-        );
-      }
-    }
-
-    // ApiError는 그대로 던짐
-    if (error instanceof ApiError) {
-      throw error;
-    }
-
-    // 네트워크 에러 등
-    const message =
-      error && typeof error === 'object' && 'message' in error
-        ? (error.message as string)
-        : '네트워크 오류가 발생했습니다';
-
-    throw new ApiError(message);
+    throw toApiError(error);
   }
 }
 

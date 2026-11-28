@@ -1,6 +1,8 @@
 package com.pms.ticket
 
 import com.pms.common.entity.BaseEntity
+import com.pms.common.exception.BusinessException
+import com.pms.common.exception.ErrorCode
 import jakarta.persistence.*
 import java.math.BigDecimal
 import java.time.Instant
@@ -53,13 +55,38 @@ class Ticket(
 ) : BaseEntity() {
 
     /**
+     * 서브태스크 마감일이 이 티켓(부모)의 마감일보다 늦지 않은지 검증
+     * - 부모 또는 서브태스크의 마감일이 없으면 비교할 수 없으므로 통과
+     * - 같은 날은 허용
+     * @param subtaskDueDate 서브태스크에 새로 지정하려는 마감일
+     */
+    fun validateSubtaskDueDate(subtaskDueDate: LocalDate?) {
+        val parentDueDate = this.dueDate ?: return
+        if (subtaskDueDate != null && subtaskDueDate.isAfter(parentDueDate)) {
+            throw BusinessException(
+                ErrorCode.SUBTASK_DUE_DATE_AFTER_PARENT,
+                "서브태스크의 마감일은 부모 티켓의 마감일($parentDueDate)보다 늦을 수 없습니다"
+            )
+        }
+    }
+
+    /**
+     * 부모 마감일이 앞당겨진 경우, 이 서브태스크의 마감일이 더 늦으면 부모 마감일로 맞춘다.
+     * 마감일이 없거나 부모 마감일 이내면 변경하지 않는다.
+     */
+    fun clampDueDateTo(parentDueDate: LocalDate) {
+        if (dueDate?.isAfter(parentDueDate) == true) {
+            this.dueDate = parentDueDate
+        }
+    }
+
+    /**
      * 티켓 컬럼은 그대로지만 연관 데이터(예: 라벨)가 바뀐 경우 updatedAt을 명시적으로 갱신한다.
      * (@LastModifiedDate는 엔티티가 dirty일 때만 동작하므로)
      */
     fun touch() {
         this.updatedAt = Instant.now()
     }
-
 
     fun updateInfo(title: String, description: String?) {
         this.title = title

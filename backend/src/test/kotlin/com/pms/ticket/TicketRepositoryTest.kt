@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
 
 @SpringBootTest
 @Transactional
@@ -618,8 +619,8 @@ class TicketRepositoryTest {
     // ========================================
 
     @Test
-    @DisplayName("findAllInActiveProjects - 삭제된 프로젝트의 티켓은 제외")
-    fun `findAllInActiveProjects excludes tickets of deleted projects`() {
+    @DisplayName("findProjectsTickets - projectId가 null이면 삭제된 프로젝트의 티켓은 제외")
+    fun `findProjectsTickets excludes tickets of deleted projects`() {
         // given
         val alive = projectRepository.save(Project(name = "살아있는 프로젝트"))
         val deleted = projectRepository.save(Project(name = "삭제될 프로젝트"))
@@ -631,15 +632,15 @@ class TicketRepositoryTest {
         entityManager.clear()
 
         // when
-        val result = ticketRepository.findAllInActiveProjects()
+        val result = ticketRepository.findProjectsTickets(null, null, null, false)
 
         // then
         assertEquals(listOf("살아있는 티켓"), result.map { it.title })
     }
 
     @Test
-    @DisplayName("findAllInActiveProjects - soft delete된 티켓은 제외하고 프로젝트 > 상태 > position 순으로 정렬")
-    fun `findAllInActiveProjects excludes deleted tickets and sorts`() {
+    @DisplayName("findProjectsTickets - 날짜 없이 전체 조회하면 프로젝트 > 상태 > position 순")
+    fun `findProjectsTickets sorts by project status position without date filter`() {
         // given
         val p1 = projectRepository.save(Project(name = "프로젝트 1"))
         val p2 = projectRepository.save(Project(name = "프로젝트 2"))
@@ -647,22 +648,19 @@ class TicketRepositoryTest {
         ticketRepository.save(Ticket(projectId = p1.id!!, title = "p1-DONE-0", status = TicketStatus.DONE, position = 0))
         ticketRepository.save(Ticket(projectId = p1.id!!, title = "p1-BACKLOG-1", status = TicketStatus.BACKLOG, position = 1))
         ticketRepository.save(Ticket(projectId = p1.id!!, title = "p1-BACKLOG-0", status = TicketStatus.BACKLOG, position = 0))
-        val removed = ticketRepository.save(Ticket(projectId = p1.id!!, title = "삭제된 티켓", status = TicketStatus.BACKLOG, position = 2))
-        entityManager.flush()
-        ticketRepository.delete(removed)
         entityManager.flush()
         entityManager.clear()
 
         // when
-        val result = ticketRepository.findAllInActiveProjects()
+        val result = ticketRepository.findProjectsTickets(null, null, null, false)
 
         // then
         assertEquals(listOf("p1-BACKLOG-0", "p1-BACKLOG-1", "p1-DONE-0", "p2-0"), result.map { it.title })
     }
 
     @Test
-    @DisplayName("findByProjectIdOrderByStatusAscPositionAscIdAsc - 해당 프로젝트 티켓만 상태 > position 순으로 조회")
-    fun `findByProjectId returns only that project sorted`() {
+    @DisplayName("findProjectsTickets - projectId가 있으면 해당 프로젝트 티켓만 상태 > position 순")
+    fun `findProjectsTickets returns only that project sorted`() {
         // given
         val p1 = projectRepository.save(Project(name = "프로젝트 1"))
         val p2 = projectRepository.save(Project(name = "프로젝트 2"))
@@ -673,10 +671,91 @@ class TicketRepositoryTest {
         entityManager.clear()
 
         // when
-        val result = ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(p1.id!!)
+        val result = ticketRepository.findProjectsTickets(p1.id!!, null, null, false)
 
         // then
         assertEquals(listOf("b-0", "b-1"), result.map { it.title })
+    }
+
+    @Test
+    @DisplayName("findProjectsTickets - 기간 경계(from, to 당일)를 포함하고 dueDate가 null이거나 범위 밖이면 제외")
+    fun `findProjectsTickets date range is inclusive and excludes null dueDate`() {
+        // given
+        val pid = projectRepository.save(Project(name = "프로젝트")).id!!
+        val from = LocalDate.of(2026, 11, 10)
+        val to = LocalDate.of(2026, 11, 20)
+        ticketRepository.save(Ticket(projectId = pid, title = "범위 전날", dueDate = from.minusDays(1)))
+        ticketRepository.save(Ticket(projectId = pid, title = "from 당일", dueDate = from))
+        ticketRepository.save(Ticket(projectId = pid, title = "범위 안", dueDate = LocalDate.of(2026, 11, 15)))
+        ticketRepository.save(Ticket(projectId = pid, title = "to 당일", dueDate = to))
+        ticketRepository.save(Ticket(projectId = pid, title = "범위 다음날", dueDate = to.plusDays(1)))
+        ticketRepository.save(Ticket(projectId = pid, title = "마감일 없음", dueDate = null))
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.findProjectsTickets(pid, from, to, false)
+
+        // then
+        assertEquals(listOf("from 당일", "범위 안", "to 당일"), result.map { it.title })
+    }
+
+    @Test
+    @DisplayName("findProjectsTickets - from 또는 to 하나만 있어도 해당 쪽만 적용하고 null dueDate는 제외, dueDate 순 정렬")
+    fun `findProjectsTickets applies single bound`() {
+        // given
+        val pid = projectRepository.save(Project(name = "프로젝트")).id!!
+        val base = LocalDate.of(2026, 11, 15)
+        ticketRepository.save(Ticket(projectId = pid, title = "이전", dueDate = base.minusDays(5)))
+        ticketRepository.save(Ticket(projectId = pid, title = "기준일", dueDate = base))
+        ticketRepository.save(Ticket(projectId = pid, title = "이후", dueDate = base.plusDays(5)))
+        ticketRepository.save(Ticket(projectId = pid, title = "마감일 없음"))
+        entityManager.flush()
+        entityManager.clear()
+
+        // then
+        assertEquals(listOf("기준일", "이후"), ticketRepository.findProjectsTickets(pid, base, null, false).map { it.title })
+        assertEquals(listOf("이전", "기준일"), ticketRepository.findProjectsTickets(pid, null, base, false).map { it.title })
+    }
+
+    @Test
+    @DisplayName("findProjectsTickets - 날짜 조건이 있으면 dueDate > position > id 순으로 정렬")
+    fun `findProjectsTickets sorts by dueDate then position when date filter exists`() {
+        // given - 상태/등록 순서와 무관하게 dueDate가 우선
+        val pid = projectRepository.save(Project(name = "프로젝트")).id!!
+        val d1 = LocalDate.of(2026, 11, 10)
+        val d2 = LocalDate.of(2026, 11, 11)
+        ticketRepository.save(Ticket(projectId = pid, title = "d2-p0", status = TicketStatus.BACKLOG, position = 0, dueDate = d2))
+        ticketRepository.save(Ticket(projectId = pid, title = "d1-p1", status = TicketStatus.DONE, position = 1, dueDate = d1))
+        ticketRepository.save(Ticket(projectId = pid, title = "d1-p0", status = TicketStatus.TODO, position = 0, dueDate = d1))
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.findProjectsTickets(pid, d1, d2, false)
+
+        // then
+        assertEquals(listOf("d1-p0", "d1-p1", "d2-p0"), result.map { it.title })
+    }
+
+    @Test
+    @DisplayName("findProjectsTickets - includeSubtasks=false면 서브태스크 제외, true면 기간 조건을 서브태스크에도 적용해 포함")
+    fun `findProjectsTickets includes subtasks only when requested`() {
+        // given - 부모(범위 밖), 서브태스크(범위 안/밖)
+        val pid = projectRepository.save(Project(name = "프로젝트")).id!!
+        val from = LocalDate.of(2026, 11, 10)
+        val to = LocalDate.of(2026, 11, 20)
+        val parent = ticketRepository.save(Ticket(projectId = pid, title = "부모", dueDate = to.plusDays(30)))
+        ticketRepository.save(Ticket(projectId = pid, title = "하위 안", dueDate = from, parentTicketId = parent.id))
+        ticketRepository.save(Ticket(projectId = pid, title = "하위 밖", dueDate = to.plusDays(1), parentTicketId = parent.id))
+        entityManager.flush()
+        entityManager.clear()
+
+        // then - 부모 기간과 무관하게 서브태스크 자신의 dueDate 기준
+        assertTrue(ticketRepository.findProjectsTickets(pid, from, to, false).isEmpty())
+        assertEquals(listOf("하위 안"), ticketRepository.findProjectsTickets(pid, from, to, true).map { it.title })
+        // 날짜 조건 없이 includeSubtasks=true면 부모와 서브태스크 모두
+        assertEquals(3, ticketRepository.findProjectsTickets(pid, null, null, true).size)
     }
 
     // ========================================
@@ -698,8 +777,8 @@ class TicketRepositoryTest {
         entityManager.clear()
 
         // then
-        assertEquals(listOf("부모"), ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(pid).map { it.title })
-        assertEquals(listOf("부모"), ticketRepository.findAllInActiveProjects().map { it.title })
+        assertEquals(listOf("부모"), ticketRepository.findProjectsTickets(pid, null, null, false).map { it.title })
+        assertEquals(listOf("부모"), ticketRepository.findProjectsTickets(null, null, null, false).map { it.title })
         assertEquals(1L, ticketRepository.countByProjectIdIn(listOf(pid))[0].count)
         assertEquals(0, ticketRepository.calculateProgressByProjectIds(listOf(pid))[0].progress)
         assertEquals(1L, ticketRepository.countByProjectIdGroupByStatus(pid).sumOf { it.count })

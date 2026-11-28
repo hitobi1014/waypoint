@@ -14,6 +14,7 @@ import com.pms.milestone.Milestone
 import com.pms.milestone.MilestoneRepository
 import com.pms.project.ProjectRepository
 import com.pms.ticket.dto.*
+import com.pms.ticket.dto.request.UpdateDueDateRequest
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -36,6 +37,7 @@ class TicketService(
 
         // 2. 부모 티켓 검증 (서브태스크로 생성하는 경우)
         val parent = request.parentTicketId?.let { findValidParent(it, request.projectId) }
+        parent?.validateSubtaskDueDate(request.dueDate)
 
         // 3. 마일스톤 검증 (서브태스크도 요청 값을 그대로 사용. 부모 마일스톤 기본값 채우기는 프론트 몫이고,
         //    null이면 마일스톤 없이 저장한다)
@@ -69,14 +71,27 @@ class TicketService(
         )
     }
 
-    fun getTickets(projectId: Long?): List<TicketListResponse> {
-        // 1. 프로젝트 지정 시 프로젝트 존재 검증 후 해당 프로젝트 티켓 조회, 미지정 시 삭제되지 않은 모든 프로젝트의 티켓 조회
-        val tickets = if (projectId != null) {
-            projectRepository.findByIdOrNull(projectId) ?: throw EntityNotFoundException.project(projectId)
-            ticketRepository.findByProjectIdOrderByStatusAscPositionAscIdAsc(projectId)
-        } else {
-            ticketRepository.findAllInActiveProjects()
+    fun getTickets(
+        projectId: Long?,
+        dueDateFrom: LocalDate?,
+        dueDateTo: LocalDate?,
+        includeSubtasks: Boolean,
+    ): List<TicketListResponse> {
+        // 1. 날짜 범위 검증: 기간은 쌍으로만 허용 (한쪽만 있으면 조회 범위가 열려 의미가 모호하므로 400)
+        if ((dueDateFrom == null) != (dueDateTo == null)) {
+            throw InvalidInputException("dueDateFrom과 dueDateTo는 함께 지정해야 합니다")
         }
+        if (dueDateFrom != null && dueDateTo != null && dueDateFrom.isAfter(dueDateTo)) {
+            throw InvalidInputException("시작일은 종료일보다 이후일 수 없습니다")
+        }
+
+        // 2. 프로젝트 지정 시 존재 검증 (미지정이면 쿼리에서 삭제되지 않은 프로젝트의 티켓으로 한정)
+        if (projectId != null) {
+            projectRepository.findByIdOrNull(projectId) ?: throw EntityNotFoundException.project(projectId)
+        }
+
+        // 3. 티켓 조회 (QueryDSL 동적 조건: 프로젝트/기간/서브태스크 포함 여부)
+        val tickets = ticketRepository.findProjectsTickets(projectId, dueDateFrom, dueDateTo, includeSubtasks)
 
         if (tickets.isEmpty()) return emptyList()
 
@@ -101,12 +116,24 @@ class TicketService(
         val subtaskCountByParentId = ticketRepository.countSubtasksByParentIds(tickets.map { requireNotNull(it.id) })
             .associateBy { it.parentTicketId }
 
-        // 7. 조립 (라벨은 getTicket과 동일하게 이름순)
+        // 7. 서브태스크의 부모 일괄 조회 (결과에 이미 있는 부모는 재사용, 없는 부모만 IN 쿼리 1번)
+        //    부모는 기간 등 조회 조건과 무관하게 가져와야 하므로 ID로 조회한다
+        val ticketById = tickets.associateBy { requireNotNull(it.id) }
+        val missingParentIds = tickets.mapNotNull { it.parentTicketId }.distinct().filter { it !in ticketById }
+        val parentById = ticketById + if (missingParentIds.isEmpty()) {
+            emptyMap()
+        } else {
+            ticketRepository.findAllById(missingParentIds).associateBy { requireNotNull(it.id) }
+        }
+
+        // 8. 조립 (라벨은 getTicket과 동일하게 이름순)
         return tickets.map { ticket ->
             val labels = labelIdsByTicketId[ticket.id].orEmpty()
                 .mapNotNull { labelById[it] }
                 .sortedBy { it.name }
                 .map { it.toLabelResponse() }
+
+            val parent = ticket.parentTicketId?.let { parentById[it] }
 
             TicketListResponse.from(
                 ticket,
@@ -116,6 +143,8 @@ class TicketService(
                 milestoneTitle = ticket.milestoneId?.let { milestoneTitleById[it] },
                 subtaskCount = subtaskCountByParentId[ticket.id]?.totalCount?.toInt() ?: 0,
                 doneSubtaskCount = subtaskCountByParentId[ticket.id]?.doneCount?.toInt() ?: 0,
+                parentTicketTitle = parent?.title,
+                parentTicketDueDate = parent?.dueDate,
             )
         }
     }
@@ -142,10 +171,13 @@ class TicketService(
         // 티켓의 프로젝트 이동은 지원하지 않으므로, 검증 기준은 요청이 아니라 티켓이 속한 projectId를 사용한다
         validateProjectExists(ticket.projectId)
 
-        // 2. 마일스톤 검증
+        // 2. 서브태스크 부모 마감일 검증
+        ticket.parentTicketId?.let { findParent(it) }?.validateSubtaskDueDate(request.dueDate)
+
+        // 3. 마일스톤 검증
         request.milestoneId?.let { milestoneId -> validateMilestone(milestoneId, ticket.projectId, request.dueDate) }
 
-        // 3. 라벨 검증 후 기존 라벨과의 차이만 반영 (검증은 DB 변경 전에 수행)
+        // 4. 라벨 검증 후 기존 라벨과의 차이만 반영 (검증은 DB 변경 전에 수행)
         // - 요청 라벨이 null이면 빈 목록으로 보고, 요청이 비어 있으면 "기존 - 요청"이 기존 전체가 되므로
         //   전체 삭제 케이스도 별도 분기 없이 같은 로직으로 처리된다
         // - 추가 = 요청 - 기존, 삭제 = 기존 - 요청. 같은 키를 동시에 추가/삭제하지 않으므로
@@ -169,7 +201,7 @@ class TicketService(
         // 라벨만 바뀌면 티켓 컬럼은 dirty가 아니라 updatedAt이 갱신되지 않으므로 명시적으로 갱신
         if (labelsToDelete.isNotEmpty() || labelIdsToAdd.isNotEmpty()) ticket.touch()
 
-        // 4. 티켓 수정 (Dirty Checking으로 저장)
+        // 5. 티켓 수정 (Dirty Checking으로 저장)
         ticket.updateInfo(title = request.title, description = request.description)
         if (request.status != ticket.status) {
             // 상태가 바뀌면 다른 칸반 컬럼으로 이동하므로 새 컬럼의 맨 끝에 배치
@@ -184,9 +216,10 @@ class TicketService(
         ticket.assignToMilestone(request.milestoneId)
         ticket.updateEstimate(request.estimatedHours)
         ticket.updateDueDate(request.dueDate)
+        clampSubtaskDueDates(ticket)
         ticket.updateExternalRef(request.externalRef) // TODO 추후 연결 -> 프론트에는 아직 입력 화면 없음
 
-        // 5. 반환 (라벨은 getTicket과 동일하게 이름순)
+        // 6. 반환 (라벨은 getTicket과 동일하게 이름순)
         // - flush: @LastModifiedDate는 flush 시점에 갱신되므로, 응답의 updatedAt이 수정 전 값이 되지 않게 먼저 반영한다
         ticketRepository.flush()
         return toTicketResponse(ticket, labels.sortedBy { it.name }.map { it.toLabelResponse() })
@@ -224,6 +257,27 @@ class TicketService(
         }
     }
 
+    @Transactional
+    fun updateTicketDueDate(ticketId: Long, request: UpdateDueDateRequest) {
+        // 1. 티켓 & 프로젝트 검증
+        val ticket = ticketRepository.findByIdOrNull(ticketId) ?: throw EntityNotFoundException.ticket(ticketId)
+        validateProjectExists(ticket.projectId)
+
+        // 2. 서브태스크인 경우 부모 티켓 마감일 검증
+        ticket.parentTicketId?.let { findParent(it) }?.validateSubtaskDueDate(request.dueDate)
+
+        // 3. 마일스톤 기간 검증
+        // - 삭제된 마일스톤은 티켓에 milestoneId가 남아 있어도 조회되지 않으므로, 404 대신 검증을 건너뛴다
+        ticket.milestoneId?.let { milestoneRepository.findByIdOrNull(it) }?.let { milestone ->
+            validateMilestoneBelongsToProject(milestone, ticket.projectId)
+            validateDueDateWithinMilestone(request.dueDate, milestone)
+        }
+
+        // 4. 날짜 업데이트 (일반 티켓이면 서브태스크 마감일도 맞춘다)
+        ticket.updateDueDate(request.dueDate)
+        clampSubtaskDueDates(ticket)
+    }
+
     /**
      * 상세/수정 응답 조립. 서브태스크 관련 필드(부모 제목, 자식 목록)는 여기서 한 번에 채운다.
      * - 서브태스크: 부모 제목 조회, subtasks는 빈 배열
@@ -241,14 +295,29 @@ class TicketService(
     }
 
     /**
+     * 일반 티켓의 마감일보다 늦은 서브태스크를 같은 마감일로 당긴다 (Dirty Checking으로 저장).
+     * - 서브태스크는 자식이 없고, 마감일이 없으면 기준이 없으므로 조회하지 않는다
+     * - 자동 조정되는 서브태스크의 마일스톤 기간은 검증하지 않는다
+     */
+    private fun clampSubtaskDueDates(ticket: Ticket) {
+        val dueDate = ticket.dueDate ?: return
+        if (ticket.parentTicketId != null) return
+        ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(requireNotNull(ticket.id))
+            .forEach { it.clampDueDateTo(dueDate) }
+    }
+
+    private fun findParent(parentId: Long): Ticket {
+        return ticketRepository.findByIdOrNull(parentId) ?: throw EntityNotFoundException.ticket(parentId)
+    }
+
+    /**
      * 서브태스크의 부모로 쓸 수 있는 티켓인지 검증하고 반환한다.
      * - 부모가 없으면 404
      * - 부모가 이미 서브태스크이면 400 (깊이 1단계까지만 허용)
      * - 부모와 프로젝트가 다르면 400
      */
     private fun findValidParent(parentTicketId: Long, projectId: Long): Ticket {
-        val parent = ticketRepository.findByIdOrNull(parentTicketId)
-            ?: throw EntityNotFoundException.ticket(parentTicketId)
+        val parent = findParent(parentTicketId)
         if (parent.parentTicketId != null) {
             throw BusinessException(
                 ErrorCode.SUBTASK_DEPTH_EXCEEDED,

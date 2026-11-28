@@ -66,11 +66,12 @@ export const KanbanBoard = ({
     updateStatus.mutate(
       { ticketId, status: newStatus },
       {
-        onError: () =>
+        onError: (error) =>
           toast.add({
             type: 'error',
             priority: 'high',
-            description: TICKET_STATUS_UPDATE_FAILURE_MESSAGE,
+            title: '상태 변경 실패',
+            description: error.message || TICKET_STATUS_UPDATE_FAILURE_MESSAGE,
           }),
       },
     );

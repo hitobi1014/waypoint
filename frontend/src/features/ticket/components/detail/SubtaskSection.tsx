@@ -8,6 +8,8 @@ import { SubtaskItem } from '@/features/ticket/components/detail/SubtaskItem.tsx
 import { useStatusUpdateTicket } from '@/features/ticket/api/useTickets.ts';
 import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 import type { Ticket } from '@/features/ticket/types.ts';
+import { toast } from '@/components/ui/toast.tsx';
+import { TICKET_STATUS_UPDATE_FAILURE_MESSAGE } from '@/features/ticket/constants/apiMessage.ts';
 
 interface SubtaskSectionProps {
   ticket: Ticket; // 부모 티켓
@@ -22,6 +24,13 @@ export const SubtaskSection = ({ ticket }: SubtaskSectionProps) => {
     updateStatus.mutate(
       { ticketId: subtaskId, status },
       {
+        onError: (error) =>
+          toast.add({
+            type: 'error',
+            priority: 'high',
+            title: '상태 변경 실패',
+            description: error.message || TICKET_STATUS_UPDATE_FAILURE_MESSAGE,
+          }),
         // 훅은 상세 캐시를 stale 처리만 하므로, 목록(subtasks)이 바로 갱신되게 부모 상세를 다시 받는다
         onSettled: () =>
           queryClient.invalidateQueries({

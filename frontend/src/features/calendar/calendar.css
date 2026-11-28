@@ -1,0 +1,154 @@
+/*
+ * FullCalendar 스타일 오버라이드. 모든 규칙은 .calendar 안에서만 적용된다.
+ * - --fc-* 변수: FC가 :root에 선언한 값을 .calendar에서 다시 선언해 덮어쓴다. (상속)
+ * - 클래스 규칙: FC 규칙(클래스 1개)보다 이기도록 .calendar를 앞에 붙인다.
+ * - 색은 hex 대신 앱 토큰(var(--border) 등)만 써서 다크 모드를 따라가게 한다.
+ */
+.calendar {
+  --fc-border-color: var(--border); /* 격자선 */
+  --fc-page-bg-color: var(--card); /* 칸/배경 */
+  --fc-neutral-bg-color: var(--muted); /* 헤더, 팝업 헤더 */
+  /* 오늘 칸: 카키를 투명하게 섞어서 라이트/다크 모두 자연스럽게 */
+  --fc-today-bg-color: color-mix(in srgb, var(--khaki) 14%, transparent);
+  --fc-more-link-bg-color: transparent; /* +N more 배경 */
+  --fc-small-font-size: 0.75rem; /* 칩/more 글자 크기 */
+  --fc-event-selected-overlay-color: transparent; /* 칩 포커스 시 어두운 오버레이 제거 */
+  /* 드래그 중 놓을 칸 강조. 오늘 칸(카키)과 구분되는 색 */
+  --fc-highlight-color: color-mix(in srgb, var(--ring) 18%, transparent);
+}
+
+/* 바깥 테두리를 둥글게 */
+.calendar .fc-scrollgrid {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* ---------- 요일 헤더 ---------- */
+.calendar .fc-col-header-cell {
+  background: var(--muted);
+}
+
+.calendar .fc-col-header-cell-cushion {
+  padding: 8px 4px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--muted-foreground);
+}
+
+/* 일요일/토요일 포인트 색 */
+.calendar .fc-col-header-cell.fc-day-sun .fc-col-header-cell-cushion,
+.calendar .fc-daygrid-day.fc-day-sun .fc-daygrid-day-number {
+  color: var(--tone-danger-ink);
+}
+
+.calendar .fc-col-header-cell.fc-day-sat .fc-col-header-cell-cushion,
+.calendar .fc-daygrid-day.fc-day-sat .fc-daygrid-day-number {
+  color: var(--tone-navy-ink);
+}
+
+/* ---------- 날짜 칸 ---------- */
+.calendar .fc-daygrid-day-top {
+  /* 숫자를 왼쪽 정렬 (FC 기본은 오른쪽 정렬) */
+  flex-direction: row;
+}
+
+.calendar .fc-daygrid-day-number {
+  margin: 4px 0 0 4px;
+  padding: 2px 6px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+
+/* 이전/다음 달 날짜: 숫자는 FC가 흐리게 처리(opacity .3), 칸 배경도 살짝 눌러 준다 */
+.calendar .fc-day-other {
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+/* 오늘: 숫자를 원형 배지로. 주말 색 규칙(클래스 4개)을 이기도록 .fc-daygrid-day를 붙인다 */
+.calendar .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+
+/* ---------- 이벤트(칩) ---------- */
+.calendar .fc-daygrid-day-events {
+  padding: 0 4px 2px;
+}
+
+.calendar .fc-daygrid-event {
+  margin-top: 2px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* FC가 start/end 이벤트에 주는 좌우 2px 마진은 위 padding으로 대신한다 */
+.calendar .fc-daygrid-event.fc-event-start,
+.calendar .fc-daygrid-event.fc-event-end {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.calendar .fc-daygrid-event:hover {
+  filter: brightness(0.96);
+}
+
+.calendar .fc-event:focus {
+  box-shadow: none;
+}
+
+.calendar .fc-event:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* ---------- 드래그 ---------- */
+/* 위의 .fc-daygrid-event { cursor: pointer }와 우선순위가 같으므로 뒤에 둔다 */
+.calendar .fc-event-draggable {
+  cursor: grab;
+}
+
+/* 마우스를 따라다니는 칩과 놓일 자리의 미리보기 */
+.calendar .fc-event.fc-event-dragging {
+  cursor: grabbing;
+  opacity: 0.9;
+  box-shadow: var(--shadow);
+}
+
+/* 놓을 수 없는 칸: FC가 body에 .fc-not-allowed를 붙인다 */
+.fc-not-allowed .calendar .fc-event {
+  cursor: not-allowed;
+}
+
+/* ---------- +N more / 팝업 ---------- */
+.calendar .fc-daygrid-day-bottom {
+  margin: 0 4px 2px;
+}
+
+.calendar .fc-daygrid-more-link {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.calendar .fc-daygrid-more-link:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.calendar .fc-popover {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.calendar .fc-popover-header {
+  font-size: 0.75rem;
+  font-weight: 500;
+}

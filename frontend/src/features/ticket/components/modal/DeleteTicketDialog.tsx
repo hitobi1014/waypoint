@@ -47,7 +47,8 @@ export const DeleteTicketDialog = ({
       console.error(error);
       toast.add({
         type: 'error',
-        description: TICKET_DELETE_FAILURE_MESSAGE,
+        description:
+          error instanceof Error ? error.message : TICKET_DELETE_FAILURE_MESSAGE,
         priority: 'high',
       });
     }
