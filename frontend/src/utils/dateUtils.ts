@@ -24,6 +24,26 @@ export const formatDisplayDateTime = (value: DateInput, fallback?: string) =>
   formatDisplayDate(value, 'yyyy/MM/dd HH:mm', fallback);
 
 /**
+ * 시작일/마감일을 기간 문자열로 만든다. 한쪽만 있으면 어떤 날짜인지 단어로 밝힌다.
+ * @example
+ * formatDateRange('2026-10-01', '2026-10-23') // '2026/10/01 ~ 2026/10/23'
+ * formatDateRange(null, '2026-10-23')         // '2026/10/23 마감'
+ * formatDateRange('2026-10-01', null)         // '2026/10/01 시작'
+ * formatDateRange(null, null)                 // '기간 미정'
+ */
+export const formatDateRange = (
+  startDate: string | null | undefined,
+  dueDate: string | null | undefined,
+): string => {
+  const start = formatDisplayDate(startDate, undefined, '');
+  const due = formatDisplayDate(dueDate, undefined, '');
+  if (start && due) return `${start} ~ ${due}`;
+  if (due) return `${due} 마감`;
+  if (start) return `${start} 시작`;
+  return '기간 미정';
+};
+
+/**
  * Date를 API 전송용 날짜 문자열(yyyy-MM-dd)로 변환한다. 값이 없으면 null.
  */
 export const toApiDate = (value: Date | null | undefined): string | null =>
