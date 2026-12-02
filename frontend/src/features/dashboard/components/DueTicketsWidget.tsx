@@ -5,10 +5,14 @@ import {
   type TicketPriority,
 } from '@/features/ticket/constants/ticketPriority.ts';
 import { Badge } from '@/components/ui/badge.tsx';
-import { ScrollArea } from '@/components/ui/scroll-area.tsx';
 import { useTickets } from '@/features/ticket/api/useTickets.ts';
 import { formatDDayShort, getDaysUntil } from '@/utils/dateUtils.ts';
 import { Link } from 'react-router-dom';
+import {
+  TicketRow,
+  TicketRowList,
+} from '@/features/dashboard/components/TicketRow.tsx';
+import { getMainTickets } from '@/features/dashboard/utils/dashboardTickets.ts';
 
 interface DueTicketItem {
   id: number;
@@ -28,10 +32,9 @@ const getDDayClassName = (daysLeft: number) => {
 export const DueTicketsWidget = () => {
   const { data: tickets, isPending, isError, refetch } = useTickets();
 
-  const displayTickets: DueTicketItem[] = (tickets ?? [])
+  const displayTickets: DueTicketItem[] = getMainTickets(tickets ?? [])
     .flatMap((t) => {
-      if (t.dueDate == null || t.status === 'DONE' || t.parentTicketId != null)
-        return [];
+      if (t.dueDate == null || t.status === 'DONE') return [];
       const daysLeft = getDaysUntil(t.dueDate);
       if (daysLeft > 7) return [];
 
@@ -61,48 +64,34 @@ export const DueTicketsWidget = () => {
         </Link>
       }
     >
-      {/* 행 높이 h-14 × 5 = max-h-70. 6번째부터는 스크롤 */}
-      <ScrollArea viewportClassName="max-h-70">
-        <ul className="pr-3">
-          {displayTickets.map((item) => {
-            const priorityConfig = TICKET_PRIORITY_CONFIG[item.priority];
-            return (
-              <li key={item.id} className="h-14 border-t">
-                <Link
-                  to={`/tickets/${item.id}`}
-                  className="hover:bg-accent flex h-full items-center gap-3 rounded-md px-2"
+      <TicketRowList>
+        {displayTickets.map((item) => {
+          const priorityConfig = TICKET_PRIORITY_CONFIG[item.priority];
+          return (
+            <TicketRow
+              key={item.id}
+              ticketId={item.id}
+              title={item.title}
+              projectName={item.projectName}
+              leading={
+                <Badge
+                  className={cn(
+                    'min-w-12 rounded-sm font-semibold',
+                    getDDayClassName(item.daysLeft),
+                  )}
                 >
-                  {/* D-Day */}
-                  <Badge
-                    className={cn(
-                      'min-w-12 rounded-sm font-semibold',
-                      getDDayClassName(item.daysLeft),
-                    )}
-                  >
-                    {formatDDayShort(item.daysLeft)}
-                  </Badge>
-                  {/* 티켓 제목, 아래는 프로젝트명 */}
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className="truncate text-sm font-medium"
-                      title={item.title}
-                    >
-                      {item.title}
-                    </p>
-                    <p className="text-muted-foreground truncate text-xs">
-                      {item.projectName}
-                    </p>
-                  </div>
-                  {/* 티켓 우선순위 */}
-                  <Badge className={priorityConfig.badgeClassName}>
-                    {priorityConfig.label}
-                  </Badge>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </ScrollArea>
+                  {formatDDayShort(item.daysLeft)}
+                </Badge>
+              }
+              trailing={
+                <Badge className={priorityConfig.badgeClassName}>
+                  {priorityConfig.label}
+                </Badge>
+              }
+            />
+          );
+        })}
+      </TicketRowList>
     </DashboardWidget>
   );
 };
