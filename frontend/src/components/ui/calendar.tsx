@@ -8,7 +8,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon } from "lucide-react"
+import { PixelIcon } from "@/components/pixel/PixelIcon"
 
 function Calendar({
   className,
@@ -142,21 +142,21 @@ function Calendar({
             />
           )
         },
-        Chevron: ({ className, orientation, ...props }) => {
+        Chevron: ({ className, orientation }) => {
           if (orientation === "left") {
             return (
-              <ChevronLeftIcon className={cn("size-4", className)} {...props} />
+              <PixelIcon name="chevron-left" className={cn("size-4", className)} />
             )
           }
 
           if (orientation === "right") {
             return (
-              <ChevronRightIcon className={cn("size-4", className)} {...props} />
+              <PixelIcon name="chevron-right" className={cn("size-4", className)} />
             )
           }
 
           return (
-            <ChevronDownIcon className={cn("size-4", className)} {...props} />
+            <PixelIcon name="chevron-down" className={cn("size-4", className)} />
           )
         },
         DayButton: ({ ...props }) => (
