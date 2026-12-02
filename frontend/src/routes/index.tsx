@@ -1,6 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '@/layouts/AppLayout';
-import { Dashboard } from '@/features/dashboard/pages/Dashboard';
+import DashboardPage from '@/features/dashboard/pages/DashboardPage.tsx';
 import { ProjectList } from '@/features/project/pages/ProjectList';
 import ProjectDetail from '@/features/project/pages/ProjectDetail';
 import TicketList from '@/features/ticket/pages/TicketList';
@@ -19,7 +19,7 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Dashboard />,
+        element: <DashboardPage />,
       },
       {
         path: 'projects',
