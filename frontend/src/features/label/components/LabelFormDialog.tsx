@@ -129,11 +129,11 @@ export const LabelFormDialog = ({
           className="space-y-4"
         >
           {/* 미리보기 */}
-          <div className="bg-muted flex h-16 items-center justify-center rounded-lg">
+          <div className="bg-muted flex h-16 items-center justify-center">
             {name.trim() ? (
               <LabelBadge name={name.trim()} color={color} />
             ) : (
-              <span className="text-muted-foreground rounded-full border border-dashed px-3 py-0.5 text-xs">
+              <span className="text-muted-foreground border-2 border-dashed px-3 py-0.5">
                 라벨 미리보기
               </span>
             )}

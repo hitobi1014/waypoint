@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,16 +30,19 @@ export const MilestoneStatusBadge = ({
           <button
             type="button"
             aria-label="마일스톤 상태 변경"
-            className="hover:bg-foreground/5 -ml-1.5 flex items-center gap-x-2 rounded-md px-1.5 py-1"
+            className="hover:bg-accent -ml-1.5 flex items-center gap-x-2 px-1.5 py-1"
             onClick={(e) => e.stopPropagation()}
           />
         }
       >
-        <div className={cn('h-2 w-2 rounded-full', config.badgeColor)} />
-        <span className={cn('text-xs font-semibold', config.textColor)}>
+        <div className={cn('h-2 w-2', config.badgeColor)} />
+        <span className={cn('font-semibold', config.textColor)}>
           {config.label}
         </span>
-        <ChevronDown className="text-muted-foreground size-3" />
+        <PixelIcon
+          name="chevron-down"
+          className="text-muted-foreground size-4"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" onClick={(e) => e.stopPropagation()}>
         {MILESTONE_STATUS_VALUES.map((value) => (
@@ -50,7 +53,7 @@ export const MilestoneStatusBadge = ({
           >
             <div
               className={cn(
-                'h-2 w-2 rounded-full',
+                'h-2 w-2',
                 MILESTONE_STATUS_CONFIG[value].badgeColor,
               )}
             />

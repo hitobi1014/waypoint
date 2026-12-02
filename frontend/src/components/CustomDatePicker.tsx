@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { CalendarIcon } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -102,7 +102,7 @@ export function CustomDatePicker({
                 size="icon-xs"
                 aria-label="Select date"
               >
-                <CalendarIcon />
+                <PixelIcon name="calendar" className="size-4" />
                 <span className="sr-only">Select date</span>
               </InputGroupButton>
             }

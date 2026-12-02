@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,7 +32,7 @@ export const DeleteMilestoneDialog = ({
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogMedia>
-          <TriangleAlert className="text-destructive" />
+          <PixelIcon name="alert" className="text-destructive" />
         </AlertDialogMedia>
         <AlertDialogTitle>마일스톤을 삭제하시겠습니까?</AlertDialogTitle>
         <AlertDialogDescription>
