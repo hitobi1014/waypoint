@@ -25,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.data.repository.findByIdOrNull
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 // ProjectServiceTest.kt 최상단에 추가
 private fun Project.withTimestamps(): Project = apply {
@@ -767,11 +768,11 @@ class ProjectServiceTest {
     }
 
     @Test
-    @DisplayName("프로젝트 상세 조회 - 남은 일수 계산 (오늘 포함)")
+    @DisplayName("프로젝트 상세 조회 - 남은 일수 계산 (마감 당일 0)")
     fun `getProjectById calculates daysUntilDue correctly`() {
         // given
         val projectId = 1L
-        val today = LocalDate.now()
+        val today = LocalDate.now(ProjectService.ZONE)
         val dueDate = today.plusDays(10) // 오늘부터 10일 후
 
         val project = ProjectFixture.create(
@@ -791,8 +792,8 @@ class ProjectServiceTest {
         val result = projectService.getProjectById(projectId)
 
         // then
-        // 오늘 포함이므로 11일 (10 + 1)
-        assertEquals(11, result.statistics.daysUntilDue)
+        // 10일 후 마감이면 10 (마감 당일이 0)
+        assertEquals(10, result.statistics.daysUntilDue)
     }
 
     @Test
@@ -897,7 +898,7 @@ class ProjectServiceTest {
         val projectId = 1L
         val project = ProjectFixture.create(id = projectId)
 
-        val today = LocalDate.now()
+        val today = LocalDate.now(ProjectService.ZONE)
         val milestones = listOf(
             // 마감일 지남
             com.pms.milestone.Milestone(
@@ -951,5 +952,90 @@ class ProjectServiceTest {
         val noDeadlineMilestone = result.milestones.find { it.title == "마감일 없는 마일스톤" }
         assertNotNull(noDeadlineMilestone)
         assertFalse(noDeadlineMilestone!!.isOverdue)
+    }
+
+    // ---------- 상세 조회: statusCounts 0 채우기 / 당일 0 / DONE 마일스톤 isOverdue ----------
+
+    private fun stubDetail(project: Project, milestones: List<com.pms.milestone.Milestone> = emptyList()) {
+        val projectId = requireNotNull(project.id)
+        every { projectRepository.findByIdOrNull(projectId) } returns project
+        every { milestoneRepository.findByProjectId(projectId) } returns milestones
+        every { ticketRepository.countByProjectIdGroupByStatus(projectId) } returns emptyList()
+        every { ticketRepository.countTicketsByMilestones(projectId) } returns emptyList()
+        every { ticketRepository.findTop5ByProjectIdAndStatusNotAndParentTicketIdIsNullOrderByUpdatedAtDesc(projectId, any()) } returns emptyList()
+        every { ticketRepository.countByProjectIdAndStatusNot(projectId, any()) } returns 0L
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 - 티켓이 없는 상태도 statusCounts에 0으로 포함")
+    fun `getProjectById fills missing statuses with zero`() {
+        // given - TODO 3개, DONE 1개만 존재
+        val project = ProjectFixture.create(id = 1L)
+        stubDetail(project)
+        every { ticketRepository.countByProjectIdGroupByStatus(1L) } returns listOf(
+            com.pms.ticket.dto.TicketStatusCount(com.pms.ticket.TicketStatus.TODO, 3L),
+            com.pms.ticket.dto.TicketStatusCount(com.pms.ticket.TicketStatus.DONE, 1L),
+        )
+
+        // when
+        val counts = projectService.getProjectById(1L).ticketSummary.statusCounts
+
+        // then
+        assertEquals(com.pms.ticket.TicketStatus.entries.toSet(), counts.keys)
+        assertEquals(3, counts[com.pms.ticket.TicketStatus.TODO])
+        assertEquals(1, counts[com.pms.ticket.TicketStatus.DONE])
+        assertEquals(0, counts[com.pms.ticket.TicketStatus.BACKLOG])
+        assertEquals(0, counts[com.pms.ticket.TicketStatus.IN_PROGRESS])
+        assertEquals(0, counts[com.pms.ticket.TicketStatus.REVIEW])
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 - 티켓이 하나도 없으면 statusCounts는 모두 0, progress 0")
+    fun `getProjectById returns all zero counts when no tickets`() {
+        stubDetail(ProjectFixture.create(id = 1L))
+
+        val result = projectService.getProjectById(1L)
+
+        assertEquals(5, result.ticketSummary.statusCounts.size)
+        assertTrue(result.ticketSummary.statusCounts.values.all { it == 0 })
+        assertEquals(0, result.statistics.progress)
+        assertEquals(0, result.statistics.totalTickets)
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 - 마감 당일은 0, 하루 지나면 -1, 내일은 1")
+    fun `getProjectById daysUntilDue is zero on due date`() {
+        val today = LocalDate.now(ProjectService.ZONE)
+
+        listOf(today to 0, today.minusDays(1) to -1, today.plusDays(1) to 1).forEach { (due, expected) ->
+            stubDetail(ProjectFixture.create(id = 1L, dueDate = due))
+
+            assertEquals(expected, projectService.getProjectById(1L).statistics.daysUntilDue)
+        }
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 조회 - DONE 마일스톤은 마감일이 지나도 isOverdue=false, 미완료는 true")
+    fun `getProjectById done milestone is never overdue`() {
+        // given
+        val today = LocalDate.now(ProjectService.ZONE)
+        fun milestone(id: Long, status: com.pms.milestone.MilestoneStatus, dueDate: LocalDate?) =
+            com.pms.milestone.Milestone(id = id, projectId = 1L, title = "m$id", status = status, dueDate = dueDate)
+        stubDetail(
+            ProjectFixture.create(id = 1L),
+            listOf(
+                milestone(1L, com.pms.milestone.MilestoneStatus.DONE, today.minusDays(3)),
+                milestone(2L, com.pms.milestone.MilestoneStatus.IN_PROGRESS, today.minusDays(1)),
+                milestone(3L, com.pms.milestone.MilestoneStatus.PLANNED, today),
+            )
+        )
+
+        // when
+        val byId = projectService.getProjectById(1L).milestones.associateBy { it.id }
+
+        // then - 마감 당일은 아직 지연이 아님
+        assertFalse(byId.getValue(1L).isOverdue)
+        assertTrue(byId.getValue(2L).isOverdue)
+        assertFalse(byId.getValue(3L).isOverdue)
     }
 }
