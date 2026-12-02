@@ -13,13 +13,20 @@ import {
 import { TicketTable } from '@/features/ticket/components/table/TicketTable.tsx';
 import { TicketFilterBar } from '@/features/ticket/components/filter/TicketFilterBar.tsx';
 import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
+import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { TicketFilters } from '@/features/ticket/components/TicketFilters.tsx';
 import { filterTickets } from '@/features/ticket/utils/filterTickets.ts';
 
 const TicketList = () => {
   const navigate = useNavigate();
   const projectId = useProjectIdParam();
-  const { data: tickets = [], isLoading, isError } = useTickets(projectId);
+  const {
+    data: tickets = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useTickets(projectId);
   const { viewMode } = useTicketUIStore();
   const { filters, setFilters } = useTicketFilterStore();
 
@@ -44,7 +51,18 @@ const TicketList = () => {
 
   const renderContent = () => {
     if (isLoading && viewMode === 'board') return <KanbanBoardSkeleton />;
-    if (isError) return <div>티켓을 불러올 수 없습니다.</div>;
+    if (isError)
+      return (
+        <PixelState
+          state="error"
+          title="티켓을 불러올 수 없습니다."
+          action={
+            <Button variant="outline" onClick={() => refetch()}>
+              다시 시도
+            </Button>
+          }
+        />
+      );
 
     if (viewMode === 'board') {
       return (
@@ -69,7 +87,7 @@ const TicketList = () => {
   return (
     <div className="flex h-full flex-col p-8">
       <header className="mb-6">
-        <h1 className="text-3xl font-bold">티켓 관리</h1>
+        <h1 className="text-xl">티켓 관리</h1>
         <TicketFilters onCreate={openCreate} />
         <Separator className="my-2" />
         <TicketFilterBar

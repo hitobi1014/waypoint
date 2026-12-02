@@ -1,9 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Pencil, Trash2 } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils.ts';
-import CustomBadge from '@/components/CustomBadge.tsx';
-import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.ts';
 import type { Ticket } from '@/features/ticket/types.ts';
 
 interface TicketDetailHeaderProps {
@@ -19,20 +17,19 @@ export const TicketDetailHeader = ({
   onDelete,
 }: TicketDetailHeaderProps) => {
   const navigate = useNavigate();
-  const status = TICKET_STATUS_CONFIG[ticket.status];
 
   return (
     <header className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav
           aria-label="경로"
-          className="text-muted-foreground flex items-center gap-2 text-sm"
+          className="text-muted-foreground flex items-center gap-2"
         >
           <Link
             to="/tickets"
             className="hover:text-foreground flex items-center gap-1"
           >
-            <ChevronLeft className="size-4" />
+            <PixelIcon name="chevron-left" />
             티켓 목록
           </Link>
           {projectName && (
@@ -61,7 +58,7 @@ export const TicketDetailHeader = ({
             variant="outline"
             onClick={() => navigate(`/tickets/${ticket.id}/edit`)}
           >
-            <Pencil className="size-4" />
+            <PixelIcon name="edit" />
             수정
           </Button>
           <Button
@@ -69,21 +66,16 @@ export const TicketDetailHeader = ({
             className="text-destructive"
             onClick={onDelete}
           >
-            <Trash2 className="size-4" />
+            <PixelIcon name="trash" />
             삭제
           </Button>
         </div>
       </div>
 
-      <h1 className="text-2xl leading-tight font-semibold break-words">
-        {ticket.title}
-      </h1>
+      <h1 className="text-xl leading-tight break-words">{ticket.title}</h1>
 
       <div>
-        <CustomBadge
-          label={status.label}
-          className={cn(status.badgeClassName, 'h-7 px-3 text-sm')}
-        />
+        <PixelBadge status={ticket.status} className="h-8 px-3" />
       </div>
     </header>
   );

@@ -1,4 +1,4 @@
-import { ListChecks } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { cn } from '@/lib/utils.ts';
 
 interface SubtaskProgressProps {
@@ -17,12 +17,12 @@ export const SubtaskProgress = ({
   return (
     <span
       className={cn(
-        'text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs',
+        'text-muted-foreground inline-flex shrink-0 items-center gap-1',
         className,
       )}
       title={`서브태스크 ${done}/${total} 완료`}
     >
-      <ListChecks className="size-3.5" />
+      <PixelIcon name="checkbox-on" className="size-4" />
       {done}/{total}
     </span>
   );

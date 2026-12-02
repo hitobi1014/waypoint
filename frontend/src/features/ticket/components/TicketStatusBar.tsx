@@ -22,7 +22,10 @@ export const TicketStatusBar = ({ statusCounts }: TicketStatusBarProps) => {
   };
 
   return (
-    <div className="bg-muted flex h-2 w-full overflow-hidden rounded-full">
+    <div
+      aria-hidden
+      className="bg-px-inset pixel-border pixel-border-strong flex h-4 w-full overflow-hidden"
+    >
       {TICKET_STATUS_VALUES.map((status) => {
         const percentage = getPercentage(statusCounts[status]);
         if (percentage === 0) return null;

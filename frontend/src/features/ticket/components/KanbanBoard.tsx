@@ -3,7 +3,7 @@ import type {
   TicketListResponse,
 } from '@/features/ticket/types.ts';
 import { KanbanColumn as KanbanColumnComponent } from '@/features/ticket/components/KanbanColumn.tsx';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useProjects } from '@/features/project/api/useProjects.ts';
 import {
   TICKET_STATUS_CONFIG,
@@ -29,6 +29,14 @@ export const KanbanBoard = ({
   const projectId = useProjectIdParam();
   const { data: projects = [] } = useProjects();
   const updateStatus = useStatusUpdateTicket(projectId);
+  // 방금 드롭한 티켓: 짧은 이펙트를 보여주기 위한 UI 전용 상태 (데이터 로직과 무관)
+  const [droppedTicketId, setDroppedTicketId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (droppedTicketId == null) return;
+    const timer = setTimeout(() => setDroppedTicketId(null), 900);
+    return () => clearTimeout(timer);
+  }, [droppedTicketId]);
 
   // projectId -> 프로젝트명 (카드에 프로젝트명 표시용)
   const projectNames = useMemo(
@@ -62,6 +70,8 @@ export const KanbanBoard = ({
     // 티켓이 없거나 같은 컬럼에 놓았으면 변경 없음
     if (ticket == null || ticket.status === newStatus) return;
 
+    setDroppedTicketId(ticketId);
+
     // 낙관적 업데이트로 이미 화면이 바뀌므로 실패했을 때만 알린다
     updateStatus.mutate(
       { ticketId, status: newStatus },
@@ -78,13 +88,14 @@ export const KanbanBoard = ({
   };
 
   return (
-    <div className="scrollbar-subtle flex min-h-0 flex-1 gap-4 overflow-x-auto">
+    <div className="scrollbar-subtle flex min-h-0 flex-1 gap-4 overflow-x-auto p-2 pb-3">
       <DragDropProvider onDragEnd={handleDragEnd}>
         {columns.map((column) => (
           <KanbanColumnComponent
             key={column.status}
             column={column}
             projectNames={projectNames}
+            droppedTicketId={droppedTicketId}
             onTicketClick={onTicketClick}
             onDelete={onDelete}
           />

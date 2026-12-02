@@ -29,7 +29,7 @@ export const TicketMainFields = () => {
         <CustomFieldLabel htmlFor="ticket-description">설명</CustomFieldLabel>
         <Textarea
           id="ticket-description"
-          className="min-h-48"
+          className="font-prose min-h-48"
           {...register('description')}
         />
         <FieldError errors={[errors.description]} />

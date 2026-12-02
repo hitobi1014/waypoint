@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import CustomBadge from '@/components/CustomBadge.tsx';
+import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
+import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
 import { LabelDotBadge } from '@/features/label/components/LabelDotBadge.tsx';
-import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.ts';
-import { TICKET_PRIORITY_CONFIG } from '@/features/ticket/constants/ticketPriority.ts';
 import { formatDisplayDate, formatDisplayDateTime } from '@/utils/dateUtils.ts';
 import type { Ticket } from '@/features/ticket/types.ts';
 
@@ -13,9 +12,9 @@ interface TicketDetailMetaProps {
 }
 
 const MetaRow = ({ term, children }: { term: string; children: ReactNode }) => (
-  <div className="flex flex-col gap-1 border-b py-3 last:border-b-0">
-    <dt className="text-muted-foreground text-xs">{term}</dt>
-    <dd className="font-medium">{children}</dd>
+  <div className="border-px-line flex flex-col gap-1 border-b-2 border-dashed py-3 last:border-b-0">
+    <dt className="text-muted-foreground">{term}</dt>
+    <dd>{children}</dd>
   </div>
 );
 
@@ -24,24 +23,16 @@ export const TicketDetailMeta = ({
   projectName,
   milestoneTitle,
 }: TicketDetailMetaProps) => {
-  const priority = TICKET_PRIORITY_CONFIG[ticket.priority];
-
   return (
-    <aside className="bg-card rounded-lg border px-6 py-4">
-      <h2 className="text-muted-foreground py-2 text-sm font-semibold">
-        세부 정보
-      </h2>
+    <PixelPanel title="세부 정보" className="self-start">
       <dl>
         <MetaRow term="프로젝트">{projectName ?? '-'}</MetaRow>
         <MetaRow term="마일스톤">{milestoneTitle ?? '-'}</MetaRow>
         <MetaRow term="상태">
-          {TICKET_STATUS_CONFIG[ticket.status].label}
+          <PixelBadge status={ticket.status} />
         </MetaRow>
         <MetaRow term="우선순위">
-          <CustomBadge
-            label={priority.label}
-            className={priority.badgeClassName}
-          />
+          <PixelBadge priority={ticket.priority} />
         </MetaRow>
         <MetaRow term="마감일">{formatDisplayDate(ticket.dueDate)}</MetaRow>
         <MetaRow term="예상 소요시간">
@@ -64,7 +55,7 @@ export const TicketDetailMeta = ({
         </MetaRow>
       </dl>
       {(ticket.createdAt || ticket.updatedAt) && (
-        <footer className="text-muted-foreground mt-2 flex flex-col gap-1 border-t pt-3 text-xs">
+        <footer className="text-muted-foreground border-px-line mt-2 flex flex-col gap-1 border-t-2 pt-3">
           {ticket.createdAt && (
             <p>생성 {formatDisplayDateTime(ticket.createdAt, '-')}</p>
           )}
@@ -73,6 +64,6 @@ export const TicketDetailMeta = ({
           )}
         </footer>
       )}
-    </aside>
+    </PixelPanel>
   );
 };

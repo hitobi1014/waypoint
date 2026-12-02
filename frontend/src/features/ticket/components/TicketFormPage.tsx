@@ -1,6 +1,7 @@
 import { FormProvider } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
 import { Button } from '@/components/ui/button';
 import { TicketMainFields } from '@/features/ticket/components/TicketMainFields.tsx';
 import { TicketMetaFields } from '@/features/ticket/components/TicketMetaFields.tsx';
@@ -44,17 +45,17 @@ export const TicketFormPage = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav
             aria-label="경로"
-            className="text-muted-foreground flex items-center gap-2 text-sm"
+            className="text-muted-foreground flex items-center gap-2"
           >
             <Link
               to={backTo}
               className="hover:text-foreground flex items-center gap-1"
             >
-              <ChevronLeft className="size-4" />
+              <PixelIcon name="chevron-left" />
               {backLabel}
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="text-foreground font-medium">
+            <span className="text-foreground">
               {isEdit && initialData
                 ? `#${initialData.id} 수정`
                 : parentTicket
@@ -80,7 +81,7 @@ export const TicketFormPage = ({
           </div>
         </div>
 
-        <h1 className="text-2xl font-semibold">
+        <h1 className="text-xl">
           {isEdit
             ? '티켓 수정'
             : parentTicket
@@ -89,15 +90,12 @@ export const TicketFormPage = ({
         </h1>
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="bg-card rounded-lg border p-6">
+          <PixelPanel title="내용">
             <TicketMainFields />
-          </section>
-          <aside className="bg-card rounded-lg border p-6">
-            <h2 className="text-muted-foreground mb-4 text-sm font-semibold">
-              속성
-            </h2>
+          </PixelPanel>
+          <PixelPanel title="속성">
             <TicketMetaFields isProjectDisabled={isEdit || !!parentTicket} />
-          </aside>
+          </PixelPanel>
         </div>
       </form>
     </FormProvider>

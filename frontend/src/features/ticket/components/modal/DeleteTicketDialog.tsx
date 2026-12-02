@@ -9,7 +9,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog.tsx';
-import { TriangleAlert } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { toast } from '@/components/ui/toast.tsx';
 import { useDeleteTicket } from '@/features/ticket/api/useTickets.ts';
 import {
@@ -59,7 +59,7 @@ export const DeleteTicketDialog = ({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia>
-            <TriangleAlert className="text-destructive" />
+            <PixelIcon name="alert" className="text-destructive" />
           </AlertDialogMedia>
           <AlertDialogTitle>티켓을 삭제하시겠습니까?</AlertDialogTitle>
           <AlertDialogDescription>

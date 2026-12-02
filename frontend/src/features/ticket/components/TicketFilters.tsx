@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { List, Plus, SquareKanban } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { useTicketUIStore } from '@/features/ticket/store.ts';
 import { getToggleButtonClass } from '@/components/common/styles.ts';
@@ -56,13 +56,13 @@ export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
         </SelectContent>
       </Select>
       <div className="flex items-center gap-4">
-        <div className="border-border flex gap-1 rounded-lg border p-1">
+        <div className="bg-px-inset pixel-border pixel-border-strong flex gap-1 p-1">
           <button
             type="button"
             onClick={() => setViewMode('board')}
             className={getToggleButtonClass(viewMode === 'board')}
           >
-            <SquareKanban className="h-4 w-4" />
+            <PixelIcon name="layout" className="size-4" />
             칸반보드
           </button>
           <button
@@ -70,13 +70,13 @@ export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
             onClick={() => setViewMode('list')}
             className={getToggleButtonClass(viewMode === 'list')}
           >
-            <List className="h-4 w-4" />
+            <PixelIcon name="list" className="size-4" />
             리스트
           </button>
         </div>
         {/*TODO 추후 필터 추가: 우선순위 등 */}
         <Button onClick={onCreate}>
-          <Plus className="h-4 w-4" />새 티켓
+          <PixelIcon name="plus" className="size-4" />새 티켓
         </Button>
       </div>
     </div>

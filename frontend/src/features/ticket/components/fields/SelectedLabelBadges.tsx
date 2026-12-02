@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Label } from '@/features/label/types';
@@ -18,21 +18,18 @@ export const SelectedLabelBadges = ({
   return (
     <div className="flex flex-wrap gap-1.5">
       {labels.map((label) => (
-        <Badge key={label.id} variant="outline" className="gap-1 rounded-full">
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: label.color }}
-          />
+        <Badge key={label.id} variant="outline" className="gap-1">
+          <span className="size-2" style={{ backgroundColor: label.color }} />
           {label.name}
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={() => onRemove(label.id)}
-            className="hover:text-destructive h-4 w-4 p-0 hover:bg-transparent"
+            className="hover:text-destructive size-4 p-0 hover:bg-transparent"
             aria-label={`${label.name} 라벨 제거`}
           >
-            <X className="h-3 w-3" />
+            <PixelIcon name="close" className="size-4" />
           </Button>
         </Badge>
       ))}

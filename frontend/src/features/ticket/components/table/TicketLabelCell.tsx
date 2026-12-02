@@ -29,7 +29,7 @@ export const TicketLabelCell = ({ labels }: TicketLabelCellProps) => {
           <TooltipTrigger
             delay={0}
             render={
-              <span className="bg-muted text-muted-foreground shrink-0 cursor-default rounded-full px-2 py-0.5 text-xs font-medium" />
+              <span className="bg-muted text-muted-foreground shrink-0 cursor-default px-2 py-0.5" />
             }
           >
             +{restLabels.length}
