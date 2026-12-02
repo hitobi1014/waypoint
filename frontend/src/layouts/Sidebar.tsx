@@ -1,23 +1,25 @@
 import { Fragment } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import {
-  Calendar,
-  FolderKanban,
-  LayoutDashboard,
-  ListTodo,
-  Tag,
-} from 'lucide-react';
-import { Separator } from '@/components/ui/separator';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import type { PixelIconName } from '@/components/pixel/pixelIcons.ts';
+import { Mascot } from '@/components/pixel/Mascot.tsx';
+import { cn } from '@/lib/utils.ts';
 
-// 그룹 사이에는 구분선이 표시된다
-const menuGroups = [
+interface MenuItem {
+  path: string;
+  icon: PixelIconName;
+  label: string;
+}
+
+// 그룹 사이에는 점선 구분선이 표시된다
+const menuGroups: MenuItem[][] = [
   [
-    { path: '/', icon: LayoutDashboard, label: '대시보드' },
-    { path: '/projects', icon: FolderKanban, label: '프로젝트' },
-    { path: '/tickets', icon: ListTodo, label: '티켓' },
-    { path: '/calendar', icon: Calendar, label: '캘린더' },
+    { path: '/', icon: 'layout', label: '대시보드' },
+    { path: '/projects', icon: 'folder', label: '프로젝트' },
+    { path: '/tickets', icon: 'list', label: '티켓' },
+    { path: '/calendar', icon: 'calendar', label: '캘린더' },
   ],
-  [{ path: '/labels', icon: Tag, label: '라벨' }],
+  [{ path: '/labels', icon: 'tag', label: '라벨' }],
 ];
 
 export default function Sidebar() {
@@ -28,30 +30,51 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="border-sidebar-border bg-sidebar w-64 border-r">
-      <div className="border-sidebar-border flex h-16 items-center border-b px-6">
-        <h1 className="text-sidebar-foreground text-xl font-semibold">
-          Waypoint
-        </h1>
+    <aside className="bg-sidebar border-sidebar-border flex w-60 shrink-0 flex-col border-r-2">
+      {/* 로고 영역: 마스코트 + 서비스 이름 */}
+      <div className="border-sidebar-border flex h-16 items-center gap-3 border-b-2 px-4">
+        <Mascot state="idle" scale={2} decorative />
+        <h1 className="text-sidebar-primary text-base">Waypoint</h1>
       </div>
-      <nav className="flex flex-col gap-1 p-4">
+
+      {/* RPG 메뉴 목록: 선택된 항목 왼쪽에 깜빡이는 ▶ 커서 */}
+      <nav aria-label="주 메뉴" className="flex flex-col gap-1 p-4">
         {menuGroups.map((group, groupIndex) => (
           <Fragment key={groupIndex}>
-            {groupIndex > 0 && <Separator className="my-2" />}
+            {groupIndex > 0 && (
+              <div
+                aria-hidden
+                className="border-sidebar-border my-2 border-t-2 border-dashed"
+              />
+            )}
             {group.map((item) => {
-              const Icon = item.icon;
               const active = isActive(item.path);
               return (
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'group/menu flex h-10 items-center gap-2 px-2',
                     active
                       ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                      : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-                  }`}
+                      : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                  )}
                 >
-                  <Icon className="h-5 w-5" />
+                  {/* 커서 자리는 항상 확보해 글자가 밀리지 않게 한다. hover 때는 멈춘 커서 */}
+                  <PixelIcon
+                    name="play"
+                    className={cn(
+                      'text-sidebar-primary size-4',
+                      active
+                        ? 'animate-px-blink'
+                        : 'opacity-0 group-hover/menu:opacity-60',
+                    )}
+                  />
+                  <PixelIcon
+                    name={item.icon}
+                    className={active ? 'text-sidebar-primary' : undefined}
+                  />
                   {item.label}
                 </Link>
               );
