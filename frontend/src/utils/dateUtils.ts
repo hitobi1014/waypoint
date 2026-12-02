@@ -1,4 +1,11 @@
-import { format, isBefore, isValid, parseISO, startOfDay } from 'date-fns';
+import {
+  differenceInCalendarDays,
+  format,
+  isBefore,
+  isValid,
+  parseISO,
+  startOfDay,
+} from 'date-fns';
 
 type DateInput = string | Date | null | undefined;
 
@@ -46,3 +53,20 @@ export const formatDDay = (diff: number | null): string => {
   if (diff === 0) return 'D-Day';
   return diff > 0 ? `D-${diff}` : `${Math.abs(diff)}일 지남`;
 };
+
+/**
+ * 남은 일수를 짧은 D-Day 형식으로 포맷팅한다. (formatDDay와 달리 지난 날은 D+N, 당일은 '오늘')
+ * @example
+ * formatDDayShort(7)    // 'D-7'
+ * formatDDayShort(0)    // '오늘'
+ * formatDDayShort(-3)   // 'D+3'
+ * formatDDayShort(null) // '-'
+ */
+export const formatDDayShort = (diff: number | null): string => {
+  if (diff == null) return '-';
+  if (diff === 0) return '오늘';
+  return diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
+};
+
+export const getDaysUntil = (date: string) =>
+  differenceInCalendarDays(parseISO(date), new Date());
