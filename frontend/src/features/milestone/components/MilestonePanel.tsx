@@ -157,7 +157,7 @@ export const MilestonePanel = ({
                 <CustomFieldLabel htmlFor="milestone-title" required>
                   타이틀
                 </CustomFieldLabel>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground">
                   {title?.length ?? 0}/{MILESTONE_TITLE_MAX_LENGTH}
                 </span>
               </div>

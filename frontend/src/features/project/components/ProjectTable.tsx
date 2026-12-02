@@ -7,26 +7,15 @@ import {
   TableRow,
 } from '@/components/ui/table.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
-import type { Project, ProjectListItem } from '@/features/project/types.ts';
-import { Progress } from '@/components/ui/progress';
-import { cn } from '@/lib/utils.ts';
+import type { ProjectListItem } from '@/features/project/types.ts';
+import { PixelBar } from '@/components/pixel/PixelBar.tsx';
+import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
 import { getProgressColor } from '@/features/project/utils/progressUtils.ts';
 
 interface ProjectTableProps {
   projects: ProjectListItem[];
   onProjectClick?: (project: ProjectListItem) => void;
 }
-
-const statusConfig: Record<
-  Project['status'],
-  { label: string; variant: 'default' | 'secondary' | 'outline' }
-> = {
-  PLANNING: { label: '계획 중', variant: 'outline' },
-  ACTIVE: { label: '진행 중', variant: 'default' },
-  ON_HOLD: { label: '보류', variant: 'secondary' },
-  COMPLETED: { label: '완료', variant: 'default' },
-  ARCHIVED: { label: '보관됨', variant: 'secondary' },
-};
 
 export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
   return (
@@ -43,7 +32,7 @@ export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
       </TableHeader>
       <TableBody>
         {projects.map((project) => {
-          const statusInfo = statusConfig[project.status];
+          const statusInfo = PROJECT_STATUS_CONFIG[project.status];
           const updatedDate = new Date(project.updatedAt).toLocaleDateString(
             'ko-KR',
             {
@@ -56,18 +45,29 @@ export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
           return (
             <TableRow
               key={project.id}
+              tabIndex={0}
               className="cursor-pointer"
               onClick={() => onProjectClick?.(project)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') onProjectClick?.(project);
+              }}
             >
-              <TableCell className="font-medium">{project.name}</TableCell>
+              <TableCell>{project.name}</TableCell>
               <TableCell className="text-center">
-                <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
+                <Badge className={statusInfo.badgeClassName}>
+                  {statusInfo.label}
+                </Badge>
               </TableCell>
               <TableCell className="text-center">
-                <Progress
-                  value={project.progress}
-                  indicatorClassName={cn(getProgressColor(project.progress))}
-                />
+                <div className="flex items-center gap-2">
+                  <PixelBar
+                    value={project.progress}
+                    label={`${project.name} 진행률`}
+                    fillClassName={getProgressColor(project.progress)}
+                    segments={10}
+                  />
+                  <span className="tabular-nums">{project.progress}%</span>
+                </div>
               </TableCell>
               <TableCell className="text-right">
                 {project.milestoneCount}
@@ -75,7 +75,7 @@ export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
               <TableCell className="text-right">
                 {project.ticketCount}
               </TableCell>
-              <TableCell className="text-muted-foreground text-sm">
+              <TableCell className="text-muted-foreground">
                 {updatedDate}
               </TableCell>
             </TableRow>

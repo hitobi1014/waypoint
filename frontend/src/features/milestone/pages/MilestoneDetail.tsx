@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, Plus } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import {
   Select,
@@ -64,14 +65,16 @@ const MilestoneDetail = () => {
     }
     if (isMilestonesError) {
       return (
-        <p className="text-destructive">마일스톤을 불러오지 못했습니다.</p>
+        <PixelState state="error" title="마일스톤을 불러오지 못했습니다." />
       );
     }
     if (sortedMilestones.length === 0) {
       return (
-        <div className="text-muted-foreground flex min-h-64 items-center justify-center rounded-lg border-2 border-dashed">
-          아직 마일스톤이 없습니다
-        </div>
+        <PixelState
+          state="empty"
+          title="아직 마일스톤이 없습니다"
+          className="border-px-line min-h-64 border-2 border-dashed"
+        />
       );
     }
     return (
@@ -103,7 +106,7 @@ const MilestoneDetail = () => {
                 onValueChange={(value) => setSortKey(value as MilestoneSortKey)}
               >
                 <SelectTrigger>
-                  <ArrowUpDown className="size-4" />
+                  <PixelIcon name="sort" className="size-4" />
                   <SelectValue>
                     정렬{' '}
                     {
@@ -128,7 +131,11 @@ const MilestoneDetail = () => {
                   setDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'))
                 }
               >
-                {direction === 'asc' ? <ArrowUp /> : <ArrowDown />}
+                {direction === 'asc' ? (
+                  <PixelIcon name="arrow-up" />
+                ) : (
+                  <PixelIcon name="arrow-down" />
+                )}
               </Button>
             </div>
             <MilestonePanel
@@ -138,7 +145,7 @@ const MilestoneDetail = () => {
               projectDueDate={project.dueDate}
               trigger={
                 <Button>
-                  <Plus />
+                  <PixelIcon name="plus" />
                   마일스톤 생성
                 </Button>
               }

@@ -19,13 +19,13 @@ export const LabelOption = ({ label, checked, onToggle }: LabelOptionProps) => (
     className="items-start"
   >
     <span
-      className="mt-1 size-3 shrink-0 rounded-full"
+      className="mt-1 size-3 shrink-0"
       style={{ backgroundColor: label.color }}
     />
     <div className="min-w-0 flex-1">
-      <p className="truncate font-medium">{label.name}</p>
+      <p className="truncate">{label.name}</p>
       {label.description && (
-        <p className="text-muted-foreground mt-0.5 truncate text-xs">
+        <p className="text-muted-foreground mt-0.5 truncate">
           {label.description}
         </p>
       )}

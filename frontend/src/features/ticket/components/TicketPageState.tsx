@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Mascot } from '@/components/pixel/Mascot.tsx';
 
 // 티켓 상세/수정 페이지 공용 로딩 화면
 export const TicketPageSkeleton = () => (
@@ -16,8 +17,9 @@ export const TicketPageSkeleton = () => (
 // 티켓 상세/수정 페이지 공용 조회 실패(없는 id 포함) 화면
 export const TicketNotFound = () => (
   <div className="flex flex-col items-start gap-3 px-10 py-7">
+    <Mascot state="error" scale={6} />
     <p className="text-muted-foreground">티켓을 불러올 수 없습니다.</p>
-    <Link to="/tickets" className="text-tone-navy-ink text-sm hover:underline">
+    <Link to="/tickets" className="text-primary hover:underline">
       티켓 목록으로 돌아가기
     </Link>
   </div>

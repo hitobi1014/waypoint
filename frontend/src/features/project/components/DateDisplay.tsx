@@ -1,4 +1,4 @@
-import { CalendarDays } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { cn } from '@/lib/utils.ts';
 import { format } from 'date-fns';
 
@@ -17,19 +17,19 @@ export default function DateDisplay({
     return (
       <span
         className={cn(
-          'text-muted-foreground flex items-center gap-1.5 text-sm',
+          'text-muted-foreground flex items-center gap-1.5',
           className,
         )}
       >
-        <CalendarDays className="h-4 w-4" />
+        <PixelIcon name="calendar" className="size-4" />
         {emptyText}
       </span>
     );
 
   const parseDate = typeof date === 'string' ? new Date(date) : date;
   return (
-    <span className={cn('flex items-center gap-1.5 text-sm', className)}>
-      <CalendarDays className="text-muted-foreground h-4 w-4" />
+    <span className={cn('flex items-center gap-1.5', className)}>
+      <PixelIcon name="calendar" className="text-muted-foreground size-4" />
       {format(parseDate, 'yyyy/MM/dd')}
     </span>
   );

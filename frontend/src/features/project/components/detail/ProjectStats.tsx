@@ -18,6 +18,8 @@ export default function ProjectStats({ stats }: ProjectStatsProps) {
           value={item.value}
           suffix={item.suffix}
           valueClassName={item.valueClassName}
+          icon={item.icon}
+          iconClassName={item.iconClassName}
         />
       ))}
     </div>

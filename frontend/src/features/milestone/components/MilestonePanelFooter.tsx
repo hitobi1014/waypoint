@@ -19,10 +19,10 @@ export const MilestonePanelFooter = ({
     <SheetFooter className="border-t p-4">
       <div className="flex w-full items-center gap-2">
         {mode === 'create' && (
-          <div className="text-muted-foreground flex items-center gap-x-2 text-xs">
+          <div className="text-muted-foreground flex items-center gap-x-2">
             <div
               className={cn(
-                'h-2 w-2 rounded-full',
+                'h-2 w-2',
                 MILESTONE_STATUS_CONFIG.PLANNED.badgeColor,
               )}
             />

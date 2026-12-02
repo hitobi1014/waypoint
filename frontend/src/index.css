@@ -1,125 +1,126 @@
 @import "tailwindcss";
 @import "shadcn/tailwind.css";
 @import "tw-animate-css";
-@import "@fontsource-variable/geist";
+
+@font-face {
+    font-family: 'NeoDGM';
+    src: url('./assets/fonts/neodgm.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * 색상 사용법은 frontend/docs/style-guide.md 참고.
- * - 컴포넌트에서는 hex/Tailwind 기본 색 대신 아래 토큰 이름만 사용
- * - 의미 있는 색(상태, 우선순위, 지연)은 tone-{neutral|navy|khaki|slate|olive|amber|danger}
- *   뱃지: bg-tone-X text-tone-X-ink / 채움(dot, 진행률): bg-tone-X-solid
+ * 디자인 토큰 구조 (다크 전용: index.html의 <html class="dark">)
+ *
+ *   :root 의 CSS 변수  ->  @theme inline 이 Tailwind 색상/유틸로 노출  ->  컴포넌트는 유틸만 사용
+ *
+ * - shadcn 이름(--background, --card, --muted, --primary ...): 기존 컴포넌트가 읽는 이름. 값만 새 팔레트.
+ * - --px-*: 픽셀 UI 전용 토큰 (테두리, 글로우, 마스코트 색)
+ * - tone-{neutral|navy|khaki|slate|olive|amber|danger}: 의미 색. 이름은 옛 팔레트 그대로 두고 값만 네온 톤.
+ *     neutral=BACKLOG 회청 / navy=TODO 파랑 / khaki=IN_PROGRESS 노랑 / slate=REVIEW 분홍
+ *     olive=DONE 라임 / amber=HIGH 주황 / danger=URGENT 빨강
+ *     뱃지: bg-tone-X text-tone-X-ink / 채움(dot, 진행률): bg-tone-X-solid
+ * - 글자 크기는 NeoDGM 원 크기(16px)의 정수배만 사용 (아래 @theme 의 --text-*)
+ * - 상세 사용법: 스타일 가이드 페이지 (/dev/styleguide)
  */
 
 :root {
-    --text: #6b6375;
-    --text-h: #08060d;
-    --bg: #fff;
-    --border: #dfe1db;
-    --code-bg: #f4f3ec;
-    --accent: #e9ece6;
-    --accent-bg: rgba(170, 59, 255, 0.1);
-    --accent-border: rgba(170, 59, 255, 0.5);
-    --social-bg: rgba(244, 243, 236, 0.5);
-    --shadow: rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+    /* ── 배경 3단계 (순수 검정 없이 푸른빛 어두운 톤) ── */
+    --px-deep: #0a0f1d; /* 가장 깊은 배경 */
+    --px-panel: #131c33; /* 패널 */
+    --px-inset: #0e1528; /* 패널 안쪽 (입력창, 카드 속 영역) */
 
-    --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-    --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-    --mono: ui-monospace, Consolas, monospace;
+    /* ── 글자 ── */
+    --px-text: #e6edf7;
+    --px-text-dim: #9fb0cc;
 
-    font: 18px/145% var(--sans);
-    letter-spacing: 0.18px;
-    color-scheme: light dark;
-    color: var(--text);
-    background: var(--bg);
+    /* ── 테두리: 장식용(line) / 경계가 의미 있는 곳(line-strong, 3:1 이상) ── */
+    --px-line: #2a3a5e;
+    --px-line-strong: #5470a3;
+
+    /* ── 포인트: 민트 + 밝기 변형 ── */
+    --px-mint: #4de8c8;
+    --px-mint-hi: #7ff5dd; /* hover, 글로우 */
+    --px-mint-lo: #2fb89d; /* 눌림 */
+    --px-glow: rgb(77 232 200 / 0.35);
+
+    /* ── 마스코트 (스프라이트가 사용) ── */
+    --px-mascot-outline: #1f6f7d;
+    --px-mascot-body: #5fd6c9;
+    --px-mascot-body-hi: #a8f5ea;
+    --px-mascot-core: #e9fffb;
+    --px-mascot-eye: #0a0f1d;
+    --px-mascot-spark: #ffc857;
+
+    /* ── shadcn 시맨틱 이름 -> 새 팔레트 ── */
+    --background: var(--px-deep);
+    --foreground: var(--px-text);
+    --card: var(--px-panel);
+    --card-foreground: var(--px-text);
+    --popover: var(--px-panel);
+    --popover-foreground: var(--px-text);
+    --primary: var(--px-mint);
+    --primary-foreground: var(--px-deep);
+    --secondary: #1b2745;
+    --secondary-foreground: var(--px-text);
+    --muted: var(--px-inset);
+    --muted-foreground: var(--px-text-dim);
+    --accent: #1b2a4a; /* hover 배경 */
+    --accent-foreground: var(--px-text);
+    --destructive: #ff6b81;
+    --border: var(--px-line);
+    --input: var(--px-line-strong);
+    --ring: var(--px-mint);
+    --chart-1: #4de8c8;
+    --chart-2: #6aa9ff;
+    --chart-3: #ffc857;
+    --chart-4: #ff8fb8;
+    --chart-5: #9be564;
+    --radius: 0px;
+    --sidebar: var(--px-inset);
+    --sidebar-foreground: #c4d0e6;
+    --sidebar-primary: var(--px-mint);
+    --sidebar-primary-foreground: var(--px-deep);
+    --sidebar-accent: #1b2a4a;
+    --sidebar-accent-foreground: var(--px-text);
+    --sidebar-border: var(--px-line);
+    --sidebar-ring: var(--px-mint);
+
+    /* ── 의미별 톤: 배경 / 글자(ink) / 채움(solid). 글자 대비 7:1 이상 ── */
+    --tone-neutral: #1b2540;
+    --tone-neutral-ink: #aab6cf;
+    --tone-neutral-solid: #8b98b3;
+    --tone-navy: #14284f;
+    --tone-navy-ink: #8fbcff;
+    --tone-navy-solid: #6aa9ff;
+    --tone-khaki: #3a3114;
+    --tone-khaki-ink: #ffd97a;
+    --tone-khaki-solid: #ffc857;
+    --tone-slate: #3b1a2e;
+    --tone-slate-ink: #ffb3d0;
+    --tone-slate-solid: #ff8fb8;
+    --tone-olive: #1f3a1a;
+    --tone-olive-ink: #b8f08a;
+    --tone-olive-solid: #9be564;
+    --tone-amber: #3d2a12;
+    --tone-amber-ink: #ffc07a;
+    --tone-amber-solid: #ffa94d;
+    --tone-danger: #44161f;
+    --tone-danger-ink: #ff9aa8;
+    --tone-danger-solid: #ff6b81;
+
+    /* ── 타이포: 폰트 16px 고정 (4px 그리드 = 0.25rem) ── */
+    font: 16px/1.5 'NeoDGM', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    color-scheme: dark;
+    color: var(--px-text);
+    background: var(--px-deep);
     font-synthesis: none;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-
-    @media (max-width: 1024px) {
-        font-size: 16px;
-    }
-    --background: #f4f5f2;
-    --foreground: #1e2430;
-    --card: #ffffff;
-    --card-foreground: #1e2430;
-    --popover: #ffffff;
-    --popover-foreground: #1e2430;
-    --primary: #243452;
-    --primary-foreground: #ffffff;
-    --secondary: #eceee8;
-    --secondary-foreground: #1e2430;
-    --muted: #eceee8;
-    --muted-foreground: #667085;
-    --accent-foreground: #1e2430;
-    --destructive: #b4443a;
-    --input: #dfe1db;
-    --ring: #5b6f94;
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: #1b2840;
-    --sidebar-foreground: #c9d1e0;
-    --sidebar-primary: #9a9468;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #2c3e5e;
-    --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: #2c3e5e;
-    --sidebar-ring: #5b6f94;
-
-    /* 카키 포인트: shadcn --accent(hover 배경)와 별개의 브랜드 포인트 색 */
-    --khaki: #9a9468;
-    --khaki-soft: #ece9d6;
-    --khaki-ink: #5c5832;
-
-    /* 의미별 톤: 배경(soft) / 글자(ink) / 채움(solid) */
-    --tone-neutral: #e8eaed;
-    --tone-neutral-ink: #475467;
-    --tone-neutral-solid: #98a2b3;
-    --tone-navy: #e3e8f1;
-    --tone-navy-ink: #2b3a55;
-    --tone-navy-solid: #3e5a8c;
-    --tone-khaki: #ece9d6;
-    --tone-khaki-ink: #5c5832;
-    --tone-khaki-solid: #9a9468;
-    --tone-slate: #e1e6ec;
-    --tone-slate-ink: #3d4f66;
-    --tone-slate-solid: #6b7f99;
-    --tone-olive: #e1e8da;
-    --tone-olive-ink: #3f5a2e;
-    --tone-olive-solid: #6f8f4e;
-    --tone-amber: #f1e3cf;
-    --tone-amber-ink: #8a5a12;
-    --tone-amber-solid: #d49a3a;
-    --tone-danger: #f3dad6;
-    --tone-danger-ink: #9b2c22;
-    --tone-danger-solid: #c2574b;
+    text-rendering: optimizeSpeed;
+    -webkit-font-smoothing: none; /* 픽셀이 번지지 않게 (macOS) */
 }
-
-/*나중에 dark모드로 설정할때 변경*/
-/*@media (prefers-color-scheme: dark) {*/
-/*    :root {*/
-/*        --text: #9ca3af;*/
-/*        --text-h: #f3f4f6;*/
-/*        --bg: #16171d;*/
-/*        --border: #2e303a;*/
-/*        --code-bg: #1f2028;*/
-/*        --accent: #c084fc;*/
-/*        --accent-bg: rgba(192, 132, 252, 0.15);*/
-/*        --accent-border: rgba(192, 132, 252, 0.5);*/
-/*        --social-bg: rgba(47, 48, 58, 0.5);*/
-/*        --shadow: rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;*/
-/*    }*/
-
-/*    #social .button-icon {*/
-/*        filter: invert(1) brightness(2);*/
-/*    }*/
-/*}*/
 
 body {
     margin: 0;
@@ -130,33 +131,17 @@ p {
 }
 
 @theme inline {
-    --color-khaki: var(--khaki);
-    --color-khaki-soft: var(--khaki-soft);
-    --color-khaki-ink: var(--khaki-ink);
-    --color-tone-neutral: var(--tone-neutral);
-    --color-tone-neutral-ink: var(--tone-neutral-ink);
-    --color-tone-neutral-solid: var(--tone-neutral-solid);
-    --color-tone-navy: var(--tone-navy);
-    --color-tone-navy-ink: var(--tone-navy-ink);
-    --color-tone-navy-solid: var(--tone-navy-solid);
-    --color-tone-khaki: var(--tone-khaki);
-    --color-tone-khaki-ink: var(--tone-khaki-ink);
-    --color-tone-khaki-solid: var(--tone-khaki-solid);
-    --color-tone-slate: var(--tone-slate);
-    --color-tone-slate-ink: var(--tone-slate-ink);
-    --color-tone-slate-solid: var(--tone-slate-solid);
-    --color-tone-olive: var(--tone-olive);
-    --color-tone-olive-ink: var(--tone-olive-ink);
-    --color-tone-olive-solid: var(--tone-olive-solid);
-    --color-tone-amber: var(--tone-amber);
-    --color-tone-amber-ink: var(--tone-amber-ink);
-    --color-tone-amber-solid: var(--tone-amber-solid);
-    --color-tone-danger: var(--tone-danger);
-    --color-tone-danger-ink: var(--tone-danger-ink);
-    --color-tone-danger-solid: var(--tone-danger-solid);
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
+    --color-px-deep: var(--px-deep);
+    --color-px-panel: var(--px-panel);
+    --color-px-inset: var(--px-inset);
+    --color-px-text: var(--px-text);
+    --color-px-text-dim: var(--px-text-dim);
+    --color-px-line: var(--px-line);
+    --color-px-line-strong: var(--px-line-strong);
+    --color-px-mint: var(--px-mint);
+    --color-px-mint-hi: var(--px-mint-hi);
+    --color-px-mint-lo: var(--px-mint-lo);
+    --color-px-glow: var(--px-glow);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-accent: var(--sidebar-accent);
@@ -187,47 +172,172 @@ p {
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-sm: 0px;
+    --radius-md: 0px;
+    --radius-lg: 0px;
+    --radius-xl: 0px;
+    --radius-2xl: 0px;
+    --radius-3xl: 0px;
+    --radius-4xl: 0px;
+    --color-tone-neutral: var(--tone-neutral);
+    --color-tone-neutral-ink: var(--tone-neutral-ink);
+    --color-tone-neutral-solid: var(--tone-neutral-solid);
+    --color-tone-navy: var(--tone-navy);
+    --color-tone-navy-ink: var(--tone-navy-ink);
+    --color-tone-navy-solid: var(--tone-navy-solid);
+    --color-tone-khaki: var(--tone-khaki);
+    --color-tone-khaki-ink: var(--tone-khaki-ink);
+    --color-tone-khaki-solid: var(--tone-khaki-solid);
+    --color-tone-slate: var(--tone-slate);
+    --color-tone-slate-ink: var(--tone-slate-ink);
+    --color-tone-slate-solid: var(--tone-slate-solid);
+    --color-tone-olive: var(--tone-olive);
+    --color-tone-olive-ink: var(--tone-olive-ink);
+    --color-tone-olive-solid: var(--tone-olive-solid);
+    --color-tone-amber: var(--tone-amber);
+    --color-tone-amber-ink: var(--tone-amber-ink);
+    --color-tone-amber-solid: var(--tone-amber-solid);
+    --color-tone-danger: var(--tone-danger);
+    --color-tone-danger-ink: var(--tone-danger-ink);
+    --color-tone-danger-solid: var(--tone-danger-solid);
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+@theme {
+    /* 폰트: 제목/UI는 NeoDGM, 긴 글(티켓 본문 등)용은 읽기 편한 시스템 폰트 (4단계에서 최종 결정) */
+    --font-sans: 'NeoDGM', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    --font-heading: 'NeoDGM', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    --font-prose: 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+
+    /* 글자 크기: 16px 정수배만 (16 / 32 / 48). 위계는 크기보다 색, 굵기로 */
+    --text-xs: 1rem;
+    --text-xs--line-height: 1.5;
+    --text-sm: 1rem;
+    --text-sm--line-height: 1.5;
+    --text-base: 1rem;
+    --text-base--line-height: 1.5;
+    --text-lg: 1rem;
+    --text-lg--line-height: 1.5;
+    --text-xl: 2rem;
+    --text-xl--line-height: 1.25;
+    --text-2xl: 2rem;
+    --text-2xl--line-height: 1.25;
+    --text-3xl: 3rem;
+    --text-3xl--line-height: 1.25;
+    --text-4xl: 3rem;
+    --text-4xl--line-height: 1.25;
+
+    /* 부드러운 그림자 제거 (깊이는 픽셀 드롭 섀도 pixel-drop 으로) */
+    --shadow-2xs: 0 0 #0000;
+    --shadow-xs: 0 0 #0000;
+    --shadow-sm: 0 0 #0000;
+    --shadow-md: 0 0 #0000;
+    --shadow-lg: 0 0 #0000;
+    --shadow-xl: 0 0 #0000;
+    --shadow-2xl: 0 0 #0000;
+
+    /* 모션: 계단식(steps)으로 픽셀 느낌 */
+    --animate-px-blink: px-blink 1s steps(1, end) infinite;
+    --animate-px-pulse: px-pulse 1.6s steps(4, end) infinite;
+    --animate-px-bob: px-bob 1.6s steps(2, end) infinite;
+    --animate-px-pop: px-pop 0.2s steps(3, end) both;
+    --animate-px-spark: px-spark 0.9s steps(4, end) 1;
+    --animate-px-flash: px-flash 0.8s steps(1, end) 1;
+    --animate-px-eye-open: px-eye-open 4s steps(1, end) infinite;
+    --animate-px-eye-closed: px-eye-closed 4s steps(1, end) infinite;
+
+    @keyframes px-blink {
+        0%, 49.99% { opacity: 1; }
+        50%, 100% { opacity: 0; }
+    }
+    @keyframes px-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.55; }
+    }
+    @keyframes px-bob {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px); }
+    }
+    @keyframes px-pop {
+        0% { opacity: 0; transform: translateY(8px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes px-flash {
+        0%, 50% { opacity: 0.4; }
+        25%, 75%, 100% { opacity: 1; }
+    }
+    @keyframes px-eye-open {
+        0%, 92% { opacity: 1; }
+        92.01%, 100% { opacity: 0; }
+    }
+    @keyframes px-eye-closed {
+        0%, 92% { opacity: 0; }
+        92.01%, 100% { opacity: 1; }
+    }
+    @keyframes px-spark {
+        0% { opacity: 0; transform: scale(0.5); }
+        40% { opacity: 1; transform: scale(1.25); }
+        100% { opacity: 0; transform: scale(1); }
+    }
+}
+
+/*
+ * --pxb-* 는 상속되지 않게 등록한다. 그렇지 않으면 카드의 드롭 섀도/글로우/테두리 색이
+ * 안쪽 버튼, 뱃지의 pixel-border 에 그대로 내려간다. (syntax '*' + inherits:false)
+ */
+@property --pxb-w {
+    syntax: '*';
+    inherits: false;
+}
+@property --pxb-color {
+    syntax: '*';
+    inherits: false;
+}
+@property --pxb-drop {
+    syntax: '*';
+    inherits: false;
+}
+@property --pxb-glow {
+    syntax: '*';
+    inherits: false;
+}
+
+/*
+ * 픽셀 테두리: box-shadow 4방향(위/아래/왼쪽/오른쪽)으로 그려서 네 모서리가 한 칸씩 비는 계단 모양이 된다.
+ * - 테두리는 요소 바깥으로 --pxb-w 만큼 그려진다 (이웃 요소와 간격 8px 이상 권장)
+ * - Tailwind 의 ring/shadow 와 같은 box-shadow 합성 변수(--tw-shadow)를 써서 포커스 링 등과 같이 쌓인다
+ * - 색/두께는 변수로 바꾼다: pixel-border-mint, pixel-border-strong, pixel-border-thick, pixel-drop, pixel-glow
+ */
+@utility pixel-border {
+    --tw-shadow:
+        0 calc(var(--pxb-w, 2px) * -1) 0 0 var(--pxb-color, var(--px-line)),
+        0 var(--pxb-w, 2px) 0 0 var(--pxb-color, var(--px-line)),
+        calc(var(--pxb-w, 2px) * -1) 0 0 0 var(--pxb-color, var(--px-line)),
+        var(--pxb-w, 2px) 0 0 0 var(--pxb-color, var(--px-line)),
+        var(--pxb-drop, 0 0 #0000),
+        var(--pxb-glow, 0 0 #0000);
+    box-shadow:
+        var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
+        var(--tw-ring-shadow), var(--tw-shadow);
+}
+
+@utility pixel-border-strong {
+    --pxb-color: var(--px-line-strong);
+}
+
+@utility pixel-border-mint {
+    --pxb-color: var(--px-mint);
+}
+
+@utility pixel-border-thick {
+    --pxb-w: 4px;
+}
+
+@utility pixel-drop {
+    --pxb-drop: 4px 4px 0 0 rgb(0 0 0 / 0.45);
+}
+
+@utility pixel-glow {
+    --pxb-glow: 0 0 16px 0 var(--px-glow);
 }
 
 /* 평소에는 숨기고 마우스를 올렸을 때만 얇게 보이는 스크롤바 */
@@ -242,7 +352,7 @@ p {
 
 @layer base {
     * {
-        @apply border-border outline-ring/50;
+        @apply border-border;
     }
 
     body {
@@ -256,5 +366,27 @@ p {
     button:not(:disabled),
     [role='button']:not(:disabled) {
         cursor: pointer;
+    }
+
+    /*
+     * 포커스: 직각 2px 민트 외곽선 (픽셀 스타일). shadcn 컴포넌트의 부드러운 ring 은 끈다.
+     * !important 는 base 레이어 안에서 유틸리티의 focus-visible:ring-* 보다 우선하기 위해 사용.
+     */
+    :focus-visible {
+        outline: 2px solid var(--px-mint);
+        outline-offset: 2px;
+        --tw-ring-shadow: 0 0 #0000 !important;
+    }
+}
+
+/* 움직임 줄이기: 애니메이션과 전환을 사실상 끈다 */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }

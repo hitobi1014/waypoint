@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
-import { Calendar, CircleAlert, Ellipsis } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { PixelBar } from '@/components/pixel/PixelBar.tsx';
 import type { KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import {
@@ -8,7 +9,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu.tsx';
-import { Progress } from '@/components/ui/progress.tsx';
 import { MilestoneStatusBadge } from '@/features/milestone/components/MilestoneStatusBadge.tsx';
 import type { MilestoneStatus } from '@/features/milestone/constants/milestoneStatus.ts';
 import type { Milestone } from '@/features/milestone/types.ts';
@@ -67,9 +67,10 @@ export const MilestoneCard = ({
       onClick={() => onEdit?.(milestone)}
       onKeyDown={handleKeyDown}
       className={cn(
-        'bg-card rounded-lg border p-4 transition-shadow hover:shadow-sm',
-        isOverdue && 'border-l-tone-danger-solid border-l-4',
-        !isOverdue && isInProgress && 'border-l-tone-navy-solid border-l-4',
+        'bg-card pixel-border p-4 hover:[--pxb-color:var(--px-mint)]',
+        // 지연: 위험색 테두리 / 진행 중: 파랑 테두리
+        isOverdue && '[--pxb-color:var(--tone-danger-solid)]',
+        !isOverdue && isInProgress && '[--pxb-color:var(--tone-navy-solid)]',
       )}
     >
       {/*status, menu*/}
@@ -89,7 +90,7 @@ export const MilestoneCard = ({
               />
             }
           >
-            <Ellipsis />
+            <PixelIcon name="more" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
             <DropdownMenuItem onClick={() => onEdit?.(milestone)}>
@@ -108,13 +109,11 @@ export const MilestoneCard = ({
       {/*title, description*/}
       <h3 className="mt-1 font-semibold">{milestone.title}</h3>
       {milestone.description && (
-        <p className="text-muted-foreground mt-1 text-sm">
-          {milestone.description}
-        </p>
+        <p className="text-muted-foreground mt-1">{milestone.description}</p>
       )}
 
       {/*period, progress, updatedAt*/}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-3 text-sm">
+      <div className="border-px-line mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-2 border-dashed pt-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div
             className={cn(
@@ -124,32 +123,33 @@ export const MilestoneCard = ({
                 : 'text-muted-foreground',
             )}
           >
-            <Calendar className="size-4" />
+            <PixelIcon name="calendar" className="size-4" />
             <span>{formatPeriod(milestone.startDate, milestone.dueDate)}</span>
             {isOverdue && (
-              <span className="bg-tone-danger flex items-center gap-x-1 rounded-sm px-1.5 py-0.5 text-xs">
-                <CircleAlert className="size-3" />
+              <span className="bg-tone-danger flex items-center gap-x-1 px-1.5">
+                <PixelIcon name="alert" className="size-4" />
                 {overdueDays}일 지남
               </span>
             )}
           </div>
           {ticketCount > 0 ? (
             <div className="flex items-center gap-x-2">
-              <Progress
+              <PixelBar
                 value={progress}
+                label={`${milestone.title} 진행률`}
+                segments={10}
+                fillClassName="bg-tone-navy-solid"
                 className="w-28"
-                indicatorClassName={'bg-tone-navy-solid'}
-                trackClassName={cn('h-1.5', 'bg-muted')}
               />
-              <span className="text-muted-foreground text-xs">
+              <span className="text-muted-foreground">
                 {completedTicketCount}/{ticketCount}
               </span>
             </div>
           ) : (
-            <span className="text-muted-foreground text-xs">티켓 없음</span>
+            <span className="text-muted-foreground">티켓 없음</span>
           )}
         </div>
-        <span className="text-muted-foreground text-xs">
+        <span className="text-muted-foreground">
           수정 {formatDisplayDateTime(milestone.updatedAt, '-')}
         </span>
       </div>

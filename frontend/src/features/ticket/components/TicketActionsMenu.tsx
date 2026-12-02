@@ -5,7 +5,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button.tsx';
-import { Ellipsis } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 
 interface TicketActionsMenuProps {
   onDelete: () => void;
@@ -24,7 +24,7 @@ export const TicketActionsMenu = ({ onDelete }: TicketActionsMenuProps) => {
           />
         }
       >
-        <Ellipsis />
+        <PixelIcon name="more" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuItem variant="destructive" onClick={onDelete}>

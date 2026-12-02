@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
+import { PixelBar } from '@/components/pixel/PixelBar.tsx';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
 import { SubtaskItem } from '@/features/ticket/components/detail/SubtaskItem.tsx';
 import { useStatusUpdateTicket } from '@/features/ticket/api/useTickets.ts';
@@ -46,32 +47,39 @@ export const SubtaskSection = ({ ticket }: SubtaskSectionProps) => {
       : 0;
 
   return (
-    <section className="bg-card flex flex-col gap-4 rounded-lg border p-6">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h2 className="text-muted-foreground text-sm font-semibold">
-            서브태스크
-          </h2>
+    <PixelPanel
+      title={
+        <span className="flex items-center gap-3">
+          서브태스크
           <SubtaskProgress
             total={ticket.subtaskCount}
             done={ticket.doneSubtaskCount}
           />
-        </div>
+        </span>
+      }
+      actions={
         <Button
           variant="outline"
           size="sm"
           nativeButton={false}
           render={<Link to={`/tickets/${ticket.id}/subtasks/new`} />}
         >
-          <Plus className="size-4" />
+          <PixelIcon name="plus" />
           서브태스크 추가
         </Button>
-      </div>
-
-      {ticket.subtaskCount > 0 && <Progress value={percent} />}
+      }
+      bodyClassName="flex flex-col gap-4"
+    >
+      {ticket.subtaskCount > 0 && (
+        <PixelBar
+          value={percent}
+          label="서브태스크 진행률"
+          fillClassName="bg-tone-olive-solid"
+        />
+      )}
 
       {ticket.subtasks.length === 0 ? (
-        <p className="text-muted-foreground text-sm">서브태스크가 없습니다.</p>
+        <p className="text-muted-foreground">서브태스크가 없습니다.</p>
       ) : (
         <ul className="flex flex-col">
           {ticket.subtasks.map((subtask) => (
@@ -83,6 +91,6 @@ export const SubtaskSection = ({ ticket }: SubtaskSectionProps) => {
           ))}
         </ul>
       )}
-    </section>
+    </PixelPanel>
   );
 };

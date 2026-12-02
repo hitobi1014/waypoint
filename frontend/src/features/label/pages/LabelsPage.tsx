@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { Mascot } from '@/components/pixel/Mascot.tsx';
+import type { MascotState } from '@/components/pixel/mascot/sprites.ts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -45,14 +47,15 @@ export const LabelsPage = () => {
   };
 
   const renderBody = () => {
-    if (isLoading) return <EmptyBox>불러오는 중...</EmptyBox>;
-    if (isError) return <EmptyBox>라벨을 불러오지 못했습니다.</EmptyBox>;
+    if (isLoading) return <EmptyBox mascot="working">불러오는 중...</EmptyBox>;
+    if (isError)
+      return <EmptyBox mascot="error">라벨을 불러오지 못했습니다.</EmptyBox>;
     if (labels.length === 0) {
       return (
         <EmptyBox>
           <p className="mb-4">아직 라벨이 없습니다</p>
           <Button onClick={() => setModal({ mode: 'create' })}>
-            <Plus />첫 라벨 만들기
+            <PixelIcon name="plus" className="size-4" />첫 라벨 만들기
           </Button>
         </EmptyBox>
       );
@@ -62,7 +65,7 @@ export const LabelsPage = () => {
     }
 
     return (
-      <div className="bg-card overflow-hidden rounded-lg border">
+      <div className="bg-card pixel-border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -89,15 +92,18 @@ export const LabelsPage = () => {
   return (
     <div className="p-8">
       <header className="mb-6">
-        <h1 className="text-foreground text-3xl font-bold">라벨</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="text-foreground text-xl">라벨</h1>
+        <p className="text-muted-foreground mt-1">
           모든 프로젝트에서 공용으로 사용하는 라벨
         </p>
       </header>
 
       <div className="mb-4 flex items-center justify-between gap-4">
         <div className="relative w-64">
-          <Search className="text-muted-foreground absolute top-2.5 left-2 h-4 w-4" />
+          <PixelIcon
+            name="search"
+            className="text-muted-foreground absolute top-3 left-2 size-4"
+          />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -107,7 +113,7 @@ export const LabelsPage = () => {
           />
         </div>
         <Button onClick={() => setModal({ mode: 'create' })}>
-          <Plus />새 라벨
+          <PixelIcon name="plus" className="size-4" />새 라벨
         </Button>
       </div>
 
@@ -126,8 +132,15 @@ export const LabelsPage = () => {
   );
 };
 
-const EmptyBox = ({ children }: { children: React.ReactNode }) => (
-  <div className="text-muted-foreground flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-sm">
+const EmptyBox = ({
+  children,
+  mascot = 'empty',
+}: {
+  children: React.ReactNode;
+  mascot?: MascotState;
+}) => (
+  <div className="text-muted-foreground border-px-line flex flex-col items-center justify-center gap-3 border-2 border-dashed py-12">
+    <Mascot state={mascot} scale={4} decorative />
     {children}
   </div>
 );

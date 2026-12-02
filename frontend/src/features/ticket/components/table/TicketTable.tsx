@@ -7,11 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table.tsx';
-import CustomBadge from '@/components/CustomBadge.tsx';
-import { TICKET_PRIORITY_CONFIG } from '@/features/ticket/constants/ticketPriority.ts';
-import { cn } from '@/lib/utils.ts';
+import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
 import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMenu.tsx';
-import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.ts';
 import { formatDisplayDate, formatDisplayDateTime } from '@/utils/dateUtils.ts';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
@@ -39,7 +36,7 @@ export const TicketTable = ({
   return (
     // 스크롤 컨테이너가 남은 높이를 채우고, 헤더는 sticky로 고정한다
     <Table containerClassName="min-h-0 flex-1 scrollbar-subtle">
-      <TableHeader className="bg-background sticky top-0 z-10 shadow-[0_1px_0_var(--border)]">
+      <TableHeader className="bg-card sticky top-0 z-10">
         <TableRow>
           <TableHead>제목</TableHead>
           <TableHead>상태</TableHead>
@@ -59,8 +56,6 @@ export const TicketTable = ({
           <EmptyTicketTable colSpan={columnCount} />
         )}
         {tickets.map((ticket) => {
-          const priorityConfig = TICKET_PRIORITY_CONFIG[ticket.priority];
-          const statusConfig = TICKET_STATUS_CONFIG[ticket.status];
           return (
             <TableRow
               key={ticket.id}
@@ -87,16 +82,10 @@ export const TicketTable = ({
                 </div>
               </TableCell>
               <TableCell>
-                <CustomBadge
-                  label={statusConfig.label}
-                  className={statusConfig.badgeClassName}
-                />
+                <PixelBadge status={ticket.status} />
               </TableCell>
               <TableCell>
-                <CustomBadge
-                  label={priorityConfig.label}
-                  className={cn('shrink-0', priorityConfig.badgeClassName)}
-                />
+                <PixelBadge priority={ticket.priority} />
               </TableCell>
               <TableCell>
                 <TicketLabelCell labels={ticket.labels} />

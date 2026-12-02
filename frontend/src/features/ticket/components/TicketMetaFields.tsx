@@ -59,7 +59,7 @@ export const TicketMetaFields = ({
           )}
         />
         {isProjectDisabled && (
-          <FieldDescription className="text-muted-foreground text-xs">
+          <FieldDescription className="text-muted-foreground">
             프로젝트는 변경할 수 없습니다
           </FieldDescription>
         )}

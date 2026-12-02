@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import {
   Command,
   CommandGroup,
@@ -21,9 +21,7 @@ interface LabelOptionListProps {
 }
 
 const EmptyMessage = ({ children }: { children: string }) => (
-  <p className="text-muted-foreground px-2 py-4 text-center text-sm">
-    {children}
-  </p>
+  <p className="text-muted-foreground px-2 py-4 text-center">{children}</p>
 );
 
 // 검색창 + 라벨 목록. 필터링은 직접 하므로(한글 초성 검색) cmdk 자체 필터는 끈다
@@ -78,7 +76,7 @@ export const LabelOptionList = ({
                 value="create-label"
                 onSelect={() => onCreate(keyword)}
               >
-                <Plus />
+                <PixelIcon name="plus" className="size-4" />
                 <span className="truncate">'{keyword}' 라벨 생성</span>
               </CommandItem>
             </CommandGroup>

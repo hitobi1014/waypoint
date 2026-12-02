@@ -1,14 +1,7 @@
 import { MultiSelectFilter } from '@/features/ticket/components/filter/MultiSelectFilter.tsx';
-import {
-  TICKET_STATUS_CONFIG,
-  TICKET_STATUS_OPTIONS,
-} from '@/features/ticket/constants/ticketStatus.ts';
-import { cn } from '@/lib/utils.ts';
-import {
-  TICKET_PRIORITY_CONFIG,
-  TICKET_PRIORITY_OPTIONS,
-} from '@/features/ticket/constants/ticketPriority.ts';
-import { Badge } from '@/components/ui/badge';
+import { TICKET_STATUS_OPTIONS } from '@/features/ticket/constants/ticketStatus.ts';
+import { TICKET_PRIORITY_OPTIONS } from '@/features/ticket/constants/ticketPriority.ts';
+import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
 import { LabelFilter } from '@/features/ticket/components/filter/LabelFilter.tsx';
 import type {
   TicketFilters,
@@ -41,17 +34,7 @@ export const TicketFilterBar = ({
         selected={value.status}
         onChange={(status) => onChange({ ...value, status })}
         getCount={(status) => counts.status[status] ?? 0}
-        renderOption={(option) => (
-          <div className="flex items-center gap-2">
-            <div
-              className={cn(
-                'h-3 w-3 rounded-full',
-                TICKET_STATUS_CONFIG[option.value].dotClassName,
-              )}
-            />
-            <span className="text-sm font-medium">{option.label}</span>
-          </div>
-        )}
+        renderOption={(option) => <PixelBadge status={option.value} />}
       />
       <MultiSelectFilter
         label={'우선순위'}
@@ -59,13 +42,7 @@ export const TicketFilterBar = ({
         selected={value.priority}
         onChange={(priority) => onChange({ ...value, priority })}
         getCount={(priority) => counts.priority[priority] ?? 0}
-        renderOption={(option) => (
-          <Badge
-            className={cn(TICKET_PRIORITY_CONFIG[option.value].badgeClassName)}
-          >
-            {option.label}
-          </Badge>
-        )}
+        renderOption={(option) => <PixelBadge priority={option.value} />}
       />
       <LabelFilter
         selected={value.label}

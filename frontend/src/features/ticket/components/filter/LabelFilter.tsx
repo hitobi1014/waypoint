@@ -40,11 +40,8 @@ export const LabelFilter = ({
         const color = labels.find((l) => l.id === option.value)?.color;
         return (
           <div className="flex items-center gap-2">
-            <div
-              className="h-3 w-3 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-            <span className="text-sm font-medium">{option.label}</span>
+            <div className="size-3" style={{ backgroundColor: color }} />
+            <span>{option.label}</span>
           </div>
         );
       }}

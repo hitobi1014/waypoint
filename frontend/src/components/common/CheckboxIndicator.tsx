@@ -1,4 +1,4 @@
-import { Square, SquareCheck } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { cn } from '@/lib/utils.ts';
 
 interface CheckboxIndicatorProps {
@@ -13,13 +13,13 @@ export const CheckboxIndicator = ({
   className,
 }: CheckboxIndicatorProps) =>
   checked ? (
-    <SquareCheck
-      className={cn('text-primary self-center', className)}
-      aria-hidden
+    <PixelIcon
+      name="checkbox-on"
+      className={cn('text-primary size-4 self-center', className)}
     />
   ) : (
-    <Square
-      className={cn('text-muted-foreground self-center', className)}
-      aria-hidden
+    <PixelIcon
+      name="checkbox"
+      className={cn('text-muted-foreground size-4 self-center', className)}
     />
   );

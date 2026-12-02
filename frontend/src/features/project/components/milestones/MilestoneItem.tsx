@@ -6,7 +6,8 @@ import {
   formatDisplayDate,
   isPastDate,
 } from '@/utils/dateUtils.ts';
-import { CircleAlert } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { PixelBar } from '@/components/pixel/PixelBar.tsx';
 
 interface MilestoneItemProps {
   milestone: MilestoneDetail;
@@ -30,7 +31,7 @@ export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
     if (dueDateIsPast)
       return (
         <div className="flex items-center gap-x-2">
-          <CircleAlert className="size-3" />
+          <PixelIcon name="alert" className="size-4" />
           <p className="text-tone-danger-ink font-semibold">
             {/* 마감일만 있으면 범위 문구에 '마감'이 들어가 중복되므로 날짜만 보여준다 */}
             {milestone.startDate
@@ -53,44 +54,33 @@ export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
       {/*title, status*/}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-x-2">
-          <div
-            className={cn(
-              'h-2 w-2 rounded-full',
-              milestoneStatusConfig.badgeColor,
-            )}
-          />
+          <div className={cn('h-2 w-2', milestoneStatusConfig.badgeColor)} />
           <p>{milestone.title}</p>
         </div>
 
-        <p
-          className={cn(
-            'text-xs font-semibold',
-            milestoneStatusConfig.textColor,
-          )}
-        >
+        <p className={cn('font-semibold', milestoneStatusConfig.textColor)}>
           {MILESTONE_STATUS_CONFIG[milestone.status].label}
         </p>
       </div>
 
       {/*date*/}
-      <div className="text-xs">{displayDate()}</div>
+      <div>{displayDate()}</div>
 
       {/*progress bar + tickets*/}
       <div className="flex items-center gap-x-2">
         {/* 프로그레스 바 */}
-        <div className="bg-muted flex-1 overflow-hidden rounded-full">
-          <div
-            className={cn(
-              'h-2 transition-all',
-              milestone.status === 'DONE'
-                ? 'bg-tone-olive-solid'
-                : 'bg-tone-navy-solid',
-            )}
-            style={{ width: `${progress}%` }}
-          />
-        </div>
+        <PixelBar
+          value={progress}
+          label={`${milestone.title} 진행률`}
+          segments={10}
+          fillClassName={
+            milestone.status === 'DONE'
+              ? 'bg-tone-olive-solid'
+              : 'bg-tone-navy-solid'
+          }
+        />
         {/* 티켓 개수 */}
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground">
           {milestone.doneTickets}/{milestone.totalTickets}
         </p>
       </div>

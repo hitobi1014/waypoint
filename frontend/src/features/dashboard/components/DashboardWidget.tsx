@@ -1,7 +1,7 @@
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
-import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button.tsx';
+import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
+import { PixelState } from '@/components/pixel/PixelState.tsx';
 
 interface DashboardWidgetProps {
   title: string;
@@ -26,39 +26,6 @@ const DefaultSkeleton = () => {
   );
 };
 
-// 에러/빈 값 공통 틀. min-h-56은 DefaultSkeleton 높이와 같아 상태가 바뀌어도 카드가 출렁이지 않는다
-const StateBox = ({ children }: { children: React.ReactNode }) => {
-  return (
-    <div className="flex min-h-56 flex-col items-center justify-center gap-3 text-center">
-      {children}
-    </div>
-  );
-};
-
-const ErrorContent = ({ onRetry }: { onRetry: () => void }) => {
-  return (
-    <StateBox>
-      <p role="alert" className="text-destructive text-sm">
-        데이터를 불러오지 못했습니다.
-      </p>
-      <Button variant="outline" onClick={onRetry}>
-        다시 시도
-      </Button>
-    </StateBox>
-  );
-};
-
-const EmptyContent = ({ message }: { message: string }) => {
-  return (
-    <StateBox>
-      <div className="bg-tone-navy text-tone-navy-ink flex size-11 items-center justify-center rounded-full">
-        <Check className="size-5" aria-hidden="true" />
-      </div>
-      <p className="text-muted-foreground text-sm">{message}</p>
-    </StateBox>
-  );
-};
-
 export const DashboardWidget = ({
   title,
   action,
@@ -71,18 +38,25 @@ export const DashboardWidget = ({
 }: DashboardWidgetProps) => {
   const renderBody = () => {
     if (isPending) return <DefaultSkeleton />;
-    if (isError) return <ErrorContent onRetry={onRetry} />;
-    if (isEmpty) return <EmptyContent message={emptyMessage} />;
+    if (isError)
+      return (
+        <PixelState
+          state="error"
+          title="데이터를 불러오지 못했습니다."
+          action={
+            <Button variant="outline" onClick={onRetry}>
+              다시 시도
+            </Button>
+          }
+        />
+      );
+    if (isEmpty) return <PixelState state="empty" title={emptyMessage} />;
     return children;
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="mb-0 self-center text-base">{title}</CardTitle>
-        {action}
-      </CardHeader>
-      <CardContent>{renderBody()}</CardContent>
-    </Card>
+    <PixelPanel title={title} actions={action}>
+      {renderBody()}
+    </PixelPanel>
   );
 };

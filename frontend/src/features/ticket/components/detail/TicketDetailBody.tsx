@@ -1,4 +1,5 @@
 import type { Ticket } from '@/features/ticket/types.ts';
+import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
 
 interface TicketDetailBodyProps {
   ticket: Ticket;
@@ -6,15 +7,15 @@ interface TicketDetailBodyProps {
 
 export const TicketDetailBody = ({ ticket }: TicketDetailBodyProps) => {
   return (
-    <section className="bg-card flex flex-col gap-3 rounded-lg border p-6">
-      <h2 className="text-muted-foreground text-sm font-semibold">설명</h2>
+    <PixelPanel title="설명">
       {ticket.description ? (
-        <p className="leading-relaxed break-words whitespace-pre-wrap">
+        // 긴 글은 읽기 편한 폰트(font-prose)로 표시한다. 근거는 /dev/styleguide 의 "본문 폰트 비교"
+        <p className="font-prose leading-relaxed break-words whitespace-pre-wrap">
           {ticket.description}
         </p>
       ) : (
         <p className="text-muted-foreground">설명이 없습니다.</p>
       )}
-    </section>
+    </PixelPanel>
   );
 };

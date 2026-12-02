@@ -1,9 +1,7 @@
 import { DashboardWidget } from '@/features/dashboard/components/DashboardWidget.tsx';
 import { cn } from '@/lib/utils.ts';
-import {
-  TICKET_PRIORITY_CONFIG,
-  type TicketPriority,
-} from '@/features/ticket/constants/ticketPriority.ts';
+import { type TicketPriority } from '@/features/ticket/constants/ticketPriority.ts';
+import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
 import { useTickets } from '@/features/ticket/api/useTickets.ts';
 import { formatDDayShort, getDaysUntil } from '@/utils/dateUtils.ts';
@@ -66,7 +64,6 @@ export const DueTicketsWidget = () => {
     >
       <TicketRowList>
         {displayTickets.map((item) => {
-          const priorityConfig = TICKET_PRIORITY_CONFIG[item.priority];
           return (
             <TicketRow
               key={item.id}
@@ -76,18 +73,14 @@ export const DueTicketsWidget = () => {
               leading={
                 <Badge
                   className={cn(
-                    'min-w-12 rounded-sm font-semibold',
+                    'min-w-12 font-semibold',
                     getDDayClassName(item.daysLeft),
                   )}
                 >
                   {formatDDayShort(item.daysLeft)}
                 </Badge>
               }
-              trailing={
-                <Badge className={priorityConfig.badgeClassName}>
-                  {priorityConfig.label}
-                </Badge>
-              }
+              trailing={<PixelBadge priority={item.priority} />}
             />
           );
         })}

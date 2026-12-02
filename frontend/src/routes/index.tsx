@@ -61,6 +61,19 @@ export const router = createBrowserRouter([
         path: 'labels',
         element: <LabelsPage />,
       },
+      // 개발 환경 전용 스타일 가이드 (프로덕션 빌드에서는 코드째 제외된다)
+      ...(import.meta.env.DEV
+        ? [
+            {
+              path: 'dev/styleguide',
+              lazy: async () => ({
+                Component: (
+                  await import('@/features/dev/pages/StyleGuidePage.tsx')
+                ).default,
+              }),
+            },
+          ]
+        : []),
     ],
   },
 ]);

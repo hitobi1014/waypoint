@@ -6,7 +6,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { ExternalLink, Search } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import type { Label } from '@/features/label/types';
 import { LabelFormDialog } from '@/features/label/components/LabelFormDialog.tsx';
 import { LABEL_NAME_MAX_LENGTH } from '@/features/label/schemas/labelSchema.ts';
@@ -53,7 +53,7 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
         <PopoverTrigger
           render={
             <Button variant="outline" className="w-full justify-start">
-              <Search className="mr-2 h-4 w-4" />
+              <PixelIcon name="search" className="mr-2 size-4" />
               {value.length > 0 ? `${value.length}개 선택됨` : '라벨 추가'}
             </Button>
           }
@@ -69,7 +69,7 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
           />
 
           {/* 목록 밖에 고정: 라벨이 많아도 항상 보인다 */}
-          <div className="border-t p-1">
+          <div className="border-px-line border-t-2 p-1">
             {/* 새 탭으로 열어 작성 중인 폼 입력값이 사라지지 않게 한다 */}
             <Button
               variant="ghost"
@@ -80,7 +80,7 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
                 <a href="/labels" target="_blank" rel="noopener noreferrer" />
               }
             >
-              <ExternalLink className="size-3.5" />
+              <PixelIcon name="external-link" className="size-4" />
               라벨 관리
             </Button>
           </div>

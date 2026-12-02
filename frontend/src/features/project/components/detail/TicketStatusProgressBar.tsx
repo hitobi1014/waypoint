@@ -28,7 +28,7 @@ export const TicketStatusProgressBar = ({
               {/* 좌측: Dot + 라벨 */}
               <div className="flex items-center gap-1">
                 <div
-                  className={`h-2 w-2 rounded-full ${TICKET_STATUS_CONFIG[status].dotClassName}`}
+                  className={`h-2 w-2 ${TICKET_STATUS_CONFIG[status].dotClassName}`}
                 />
                 <span className="text-muted-foreground">{config.label}</span>
               </div>

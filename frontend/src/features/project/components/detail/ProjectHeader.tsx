@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 
 interface ProjectHeaderProps {
   /** 뒤로가기 링크 라벨 */
@@ -28,12 +28,12 @@ export const ProjectHeader = ({
         to={backTo}
         className="text-muted-foreground hover:text-foreground flex w-fit items-center gap-2"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <PixelIcon name="arrow-left" className="size-4" />
         {backLabel}
       </Link>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h1 className="text-foreground text-3xl font-bold">{title}</h1>
+          <h1 className="text-foreground text-xl">{title}</h1>
           {titleAddon}
         </div>
         {actions && <div className="flex items-center gap-2">{actions}</div>}

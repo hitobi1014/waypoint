@@ -1,4 +1,5 @@
-import { Command, CornerDownLeft } from 'lucide-react';
+import { Command } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { isMac } from '@/lib/platform.ts';
@@ -11,7 +12,7 @@ interface LabelFormFooterProps {
 }
 
 const KEYCAP_CLASS =
-  'bg-primary-foreground/20 inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-[11px] font-medium';
+  'bg-primary-foreground/20 inline-flex h-6 min-w-6 items-center justify-center px-1';
 
 export const LabelFormFooter = ({
   mode,
@@ -30,7 +31,7 @@ export const LabelFormFooter = ({
             {isMac ? <Command className="size-3" /> : 'Ctrl'}
           </kbd>
           <kbd className={KEYCAP_CLASS}>
-            <CornerDownLeft className="size-3" />
+            <PixelIcon name="enter" className="size-4" />
           </kbd>
         </span>
       </Button>

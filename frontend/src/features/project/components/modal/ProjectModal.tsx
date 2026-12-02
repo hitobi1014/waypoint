@@ -6,7 +6,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { useState } from 'react';
 import { ProjectForm } from '@/features/project/components/modal/ProjectForm.tsx';
 import type { ProjectDetail } from '@/features/project/types.ts';
@@ -31,7 +31,7 @@ export function ProjectModal({
         render={
           trigger ?? (
             <Button>
-              <Plus className="h-4 w-4" />
+              <PixelIcon name="plus" className="size-4" />
               <p className="font-bold">새 프로젝트</p>
             </Button>
           )

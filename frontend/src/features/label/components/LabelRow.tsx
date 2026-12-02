@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MoreHorizontal, Trash2, TriangleAlert } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import {
@@ -53,14 +53,14 @@ export const LabelRow = ({ label, onClick, onDelete }: LabelRowProps) => {
               />
             }
           >
-            <MoreHorizontal />
+            <PixelIcon name="more" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem
               variant="destructive"
               onClick={() => setDeleteOpen(true)}
             >
-              <Trash2 />
+              <PixelIcon name="trash" className="size-4" />
               삭제
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -70,7 +70,7 @@ export const LabelRow = ({ label, onClick, onDelete }: LabelRowProps) => {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogMedia>
-                <TriangleAlert className="text-destructive" />
+                <PixelIcon name="alert" className="text-destructive" />
               </AlertDialogMedia>
               <AlertDialogTitle>라벨을 삭제할까요?</AlertDialogTitle>
               <AlertDialogDescription>

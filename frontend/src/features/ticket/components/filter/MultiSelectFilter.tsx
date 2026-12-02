@@ -7,7 +7,7 @@ import { FilterOptionRow } from '@/features/ticket/components/filter/fields/Filt
 import { useRef, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import {
   Command,
   CommandEmpty,
@@ -62,14 +62,10 @@ export const MultiSelectFilter = <T extends string | number>({
     <Popover onOpenChange={onOpenChange}>
       <PopoverTrigger
         render={
-          <Button>
+          <Button variant="outline">
             {label}
-            {selected.length !== 0 && (
-              <Badge className="bg-muted-foreground rounded-full">
-                {selected.length}
-              </Badge>
-            )}
-            <ChevronDown />
+            {selected.length !== 0 && <Badge>{selected.length}</Badge>}
+            <PixelIcon name="chevron-down" className="size-4" />
           </Button>
         }
       />
@@ -108,7 +104,7 @@ export const MultiSelectFilter = <T extends string | number>({
               </FilterOptionRow>
             ))}
           </CommandList>
-          <div className="flex justify-between border-t">
+          <div className="border-px-line flex justify-between border-t-2">
             <span>{selected.length}개 선택</span>
             <button
               type="button"

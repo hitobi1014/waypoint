@@ -11,7 +11,7 @@ export const LabelBadge = ({ name, color, className }: LabelBadgeProps) => {
   return (
     <span
       className={cn(
-        'inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
+        'inline-flex max-w-full items-center px-2 py-0.5',
         className,
       )}
       style={{ backgroundColor: color, color: getContrastTextColor(color) }}

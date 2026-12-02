@@ -2,7 +2,7 @@ import {
   type CalendarViewType,
   isCalendarView,
 } from '@/features/calendar/types.ts';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import {
   Select,
   SelectContent,
@@ -77,15 +77,15 @@ export const CalendarToolbar = ({
         {/*  날짜이동 버튼 이전/다음, 오늘*/}
         <div className="flex items-center gap-x-1.5">
           <Button variant="outline" size="icon" onClick={onPrev}>
-            <ChevronLeft />
+            <PixelIcon name="chevron-left" />
           </Button>
           <Button variant="outline" size="icon" onClick={onNext}>
-            <ChevronRight />
+            <PixelIcon name="chevron-right" />
           </Button>
           <Button onClick={onToday}>오늘</Button>
         </div>
         {/*  날짜 표기 년,월*/}
-        <h3 className="font-semibold">{title}</h3>
+        <h3 className="text-primary">{title}</h3>
       </div>
       <div className="flex items-center gap-x-4">
         {/*  서브태스크 스위치*/}

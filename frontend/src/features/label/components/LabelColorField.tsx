@@ -1,4 +1,4 @@
-import { Check, Dices } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -53,14 +53,14 @@ export const LabelColorField = ({
                   aria-pressed={isSelected}
                   onClick={() => onChange(color)}
                   className={cn(
-                    'flex size-7 items-center justify-center rounded-full transition-transform hover:scale-110',
-                    isSelected &&
-                      'ring-primary ring-offset-background ring-2 ring-offset-2',
+                    'pixel-border flex size-7 items-center justify-center [--pxb-color:transparent] hover:[--pxb-color:var(--px-text-dim)]',
+                    isSelected && '[--pxb-color:var(--px-mint)]',
                   )}
                   style={{ backgroundColor: color }}
                 >
                   {isSelected && (
-                    <Check
+                    <PixelIcon
+                      name="check"
                       className="size-4"
                       style={{ color: getContrastTextColor(color) }}
                     />
@@ -75,7 +75,7 @@ export const LabelColorField = ({
       {/* 색상 칩 + HEX 입력 + 랜덤 */}
       <div className="flex items-center gap-2">
         <span
-          className="border-border size-9 shrink-0 rounded-md border"
+          className="pixel-border pixel-border-strong size-9 shrink-0"
           style={{ backgroundColor: isHexColor(value) ? value : undefined }}
         />
         <Input
@@ -99,7 +99,7 @@ export const LabelColorField = ({
               />
             }
           >
-            <Dices />
+            <PixelIcon name="shuffle" />
           </TooltipTrigger>
           <TooltipContent>랜덤 색상</TooltipContent>
         </Tooltip>

@@ -1,5 +1,7 @@
-import { useParams } from 'react-router-dom';
-import { Pencil } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { PixelState } from '@/components/pixel/PixelState.tsx';
+import { Skeleton } from '@/components/ui/skeleton.tsx';
 import { useProject } from '@/features/project/api/useProjects.ts';
 import { Button } from '@/components/ui/button';
 import { ProjectModal } from '@/features/project/components/modal/ProjectModal.tsx';
@@ -21,8 +23,14 @@ const ProjectDetail = () => {
 
   if (isLoading) {
     return (
-      <div className="p-8">
-        <p className="text-muted-foreground">프로젝트를 불러오는 중...</p>
+      <div className="flex flex-col gap-6 p-8">
+        <Skeleton className="h-10 w-1/3" />
+        <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-20" />
+          ))}
+        </div>
+        <Skeleton className="h-64" />
       </div>
     );
   }
@@ -30,7 +38,15 @@ const ProjectDetail = () => {
   if (isError || !project) {
     return (
       <div className="p-8">
-        <p className="text-destructive">프로젝트를 찾을 수 없습니다.</p>
+        <PixelState
+          state="error"
+          title="프로젝트를 찾을 수 없습니다."
+          action={
+            <Link to="/projects" className="text-primary hover:underline">
+              프로젝트 목록으로 돌아가기
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -40,18 +56,22 @@ const ProjectDetail = () => {
       label: '진행률',
       value: project.statistics.progress.toString(),
       suffix: '%',
+      icon: 'level',
     },
     {
       label: '티켓',
       value: `${project.statistics.doneTickets} / ${project.statistics.totalTickets}`,
+      icon: 'list',
     },
     {
       label: '마일스톤',
       value: project.statistics.totalMilestones.toString(),
       suffix: '개',
+      icon: 'checkbox-on',
     },
     {
       label: '남은 기간',
+      icon: 'clock',
       value: formatDDay(project.statistics.daysUntilDue),
       valueClassName:
         project.statistics.daysUntilDue !== null &&
@@ -79,14 +99,14 @@ const ProjectDetail = () => {
             initialData={project}
             trigger={
               <Button variant="outline">
-                <Pencil />
+                <PixelIcon name="edit" />
                 수정
               </Button>
             }
           />
         }
       />
-      <main>
+      <main className="mt-6">
         {/* Top: 프로젝트 통계 요약 정보 */}
         <ProjectStats stats={stats} />
         {/* Center: 프로젝트 정보, 마일스톤, 티켓*/}
