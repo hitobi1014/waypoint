@@ -50,7 +50,7 @@ export async function updateProject(
   id: number,
   data: CreateProjectSchema,
 ): Promise<Project> {
-  return api.put<Project>(`/projects/${id}`, {
+  return api.patch<Project>(`/projects/${id}`, {
     name: data.name,
     startDate: data.startDate?.toISOString(),
     dueDate: data.dueDate?.toISOString(),
