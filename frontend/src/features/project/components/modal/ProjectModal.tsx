@@ -23,6 +23,7 @@ import { CustomDatePicker } from '@/components/CustomDatePicker.tsx';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { parseISO } from 'date-fns';
 
 import { PROJECT_STATUS_OPTIONS } from '@/features/project/constants/projectStatus.ts';
 import { useForm, Controller } from 'react-hook-form';
@@ -77,10 +78,10 @@ export function ProjectModal({
         description: initialData.description || '',
         status: initialData.status,
         startDate: initialData.startDate
-          ? new Date(initialData.startDate)
+          ? parseISO(initialData.startDate)
           : undefined,
         dueDate: initialData.dueDate
-          ? new Date(initialData.dueDate)
+          ? parseISO(initialData.dueDate)
           : undefined,
       });
     }

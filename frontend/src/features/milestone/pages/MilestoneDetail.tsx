@@ -94,7 +94,7 @@ const MilestoneDetail = () => {
       <ProjectHeader
         backLabel={project.name}
         backTo={`/projects/${projectId}`}
-        title={`마일스톤 (${milestones?.length ?? project.totalMilestones})`}
+        title={`마일스톤 (${milestones?.length ?? project.statistics.totalMilestones})`}
         actions={
           <>
             <div className="flex items-center gap-1">

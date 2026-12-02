@@ -38,23 +38,24 @@ const ProjectDetail = () => {
   const stats: StatCardProps[] = [
     {
       label: '진행률',
-      value: project.progress?.toString() || '0',
+      value: project.statistics.progress.toString(),
       suffix: '%',
     },
     {
       label: '티켓',
-      value: `${project.doneTickets || 0} / ${project.totalTickets || 0}`,
+      value: `${project.statistics.doneTickets} / ${project.statistics.totalTickets}`,
     },
     {
       label: '마일스톤',
-      value: project.totalMilestones?.toString() || '0',
+      value: project.statistics.totalMilestones.toString(),
       suffix: '개',
     },
     {
       label: '남은 기간',
-      value: formatDDay(project.daysUntilDue),
+      value: formatDDay(project.statistics.daysUntilDue),
       valueClassName:
-        project.daysUntilDue !== null && project.daysUntilDue < 0
+        project.statistics.daysUntilDue !== null &&
+        project.statistics.daysUntilDue < 0
           ? 'text-destructive'
           : undefined,
     },
@@ -97,14 +98,14 @@ const ProjectDetail = () => {
               description={project.description}
               startDate={project.startDate}
               dueDate={project.dueDate}
-              progress={project.progress}
+              progress={project.statistics.progress}
               createdAt={project.createdAt}
               updatedAt={project.updatedAt}
             />
             {/* 좌측 Bottom: 마일스톤*/}
             <ProjectMilestones
               id={project.id}
-              totalMilestones={project.totalMilestones}
+              totalMilestones={project.statistics.totalMilestones}
               milestones={project.milestones}
             />
           </div>
@@ -112,7 +113,7 @@ const ProjectDetail = () => {
           <div>
             <ProjectTickets
               id={project.id}
-              totalTickets={project.totalTickets}
+              totalTickets={project.statistics.totalTickets}
               ticketSummary={project.ticketSummary}
               recentTickets={project.recentTickets}
             />

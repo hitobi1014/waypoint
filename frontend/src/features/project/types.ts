@@ -36,9 +36,9 @@ export interface Project {
   name: string;
   /** 프로젝트 상태 */
   status: ProjectStatus;
-  /** 시작일 (ISO 8601 형식, 없으면 null) */
+  /** 시작일 (yyyy-MM-dd, 없으면 null) */
   startDate: string | null;
-  /** 마감일 (ISO 8601 형식, 없으면 null) */
+  /** 마감일 (yyyy-MM-dd, 없으면 null) */
   dueDate: string | null;
   /** 프로젝트 설명 */
   description: string | null;
@@ -55,13 +55,10 @@ export interface Project {
 }
 
 /**
- * 프로젝트 상세 정보 타입
- * - 프로젝트 상세 페이지에서 사용
- * - 기본 프로젝트 정보 + 통계 + 마일스톤 + 티켓 정보 포함
+ * 프로젝트 통계 정보 (서브태스크 제외 기준)
  */
-export interface ProjectDetail extends Project {
-  // 프로젝트 통계 정보
-  /** 진행률 (0~100) */
+export interface ProjectStatistics {
+  /** 진행률 (0~100 정수) */
   progress: number;
   /** 전체 티켓 수 */
   totalTickets: number;
@@ -69,8 +66,18 @@ export interface ProjectDetail extends Project {
   doneTickets: number;
   /** 전체 마일스톤 수 */
   totalMilestones: number;
-  /** 마감일까지 남은 일수 (양수: 남은 일수, 음수: 지난 일수, null: 마감일 없음) */
+  /** 마감일까지 남은 일수 (0: 당일, 음수: 지난 일수, null: 마감일 없음) */
   daysUntilDue: number | null;
+}
+
+/**
+ * 프로젝트 상세 정보 타입
+ * - 프로젝트 상세 페이지에서 사용
+ * - 기본 프로젝트 정보 + 통계 + 마일스톤 + 티켓 정보 포함
+ */
+export interface ProjectDetail extends Project {
+  /** 프로젝트 통계 정보 */
+  statistics: ProjectStatistics;
 
   // 마일스톤 목록
   /** 프로젝트에 속한 마일스톤 목록 */
