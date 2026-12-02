@@ -1,10 +1,10 @@
+import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
 import { DashboardWidget } from '@/features/dashboard/components/DashboardWidget.tsx';
 import { Link } from 'react-router-dom';
 import {
   TicketRow,
   TicketRowList,
 } from '@/features/dashboard/components/TicketRow.tsx';
-import { Badge } from '@/components/ui/badge.tsx';
 import { cn } from '@/lib/utils.ts';
 import { useTickets } from '@/features/ticket/api/useTickets.ts';
 import {
@@ -63,15 +63,10 @@ export const InProgressWidget = () => {
               leading={
                 <span
                   aria-hidden
-                  className={cn(
-                    'size-2 shrink-0 rounded-full',
-                    config.dotClassName,
-                  )}
+                  className={cn('size-2 shrink-0', config.dotClassName)}
                 />
               }
-              trailing={
-                <Badge className={config.badgeClassName}>{config.label}</Badge>
-              }
+              trailing={<PixelBadge status={item.status} />}
             />
           );
         })}

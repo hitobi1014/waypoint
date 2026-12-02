@@ -33,20 +33,37 @@ export const SummaryCards = () => {
       })
       .length.toString() ?? '-';
 
+  const hasOverdue = Number(overdueTickets) > 0;
+
   return (
     <>
       <StatCard
+        icon="folder"
         value={activeProjectCount}
         label="진행 중 프로젝트"
         suffix={'개'}
       />
-      <StatCard value={incompleteTickets} label="미완료 티켓" suffix={'건'} />
       <StatCard
+        icon="list"
+        value={incompleteTickets}
+        label="미완료 티켓"
+        suffix={'건'}
+      />
+      <StatCard
+        icon="clock"
         value={ticketsDueWithin7Days}
         label="7일 내 마감"
         suffix={'건'}
       />
-      <StatCard value={overdueTickets} label="기한 초과" suffix={'건'} />
+      {/* 기한 초과가 있을 때만 위험 색 + 경고 아이콘으로 강조 */}
+      <StatCard
+        icon={hasOverdue ? 'alert' : 'check'}
+        iconClassName={hasOverdue ? 'text-tone-danger-solid' : undefined}
+        valueClassName={hasOverdue ? 'text-tone-danger-ink' : undefined}
+        value={overdueTickets}
+        label="기한 초과"
+        suffix={'건'}
+      />
     </>
   );
 };

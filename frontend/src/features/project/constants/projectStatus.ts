@@ -21,25 +21,19 @@ type StatusConfig = {
 export const PROJECT_STATUS_CONFIG: Record<ProjectStatus, StatusConfig> = {
   PLANNING: {
     label: '계획 중',
-    badgeClassName: cn(
-      'border-tone-slate-solid bg-transparent text-tone-slate-ink',
-    ),
+    badgeClassName: cn('bg-transparent text-tone-slate-ink'),
   },
   ACTIVE: {
     label: '진행 중',
-    badgeClassName: cn('bg-tone-navy-solid text-white'),
+    badgeClassName: cn('bg-tone-navy-solid text-primary-foreground'),
   },
   ON_HOLD: {
     label: '보류',
-    badgeClassName: cn(
-      'border-tone-amber-solid bg-tone-amber text-tone-amber-ink',
-    ),
+    badgeClassName: cn('bg-tone-amber text-tone-amber-ink'),
   },
   COMPLETED: {
     label: '완료',
-    badgeClassName: cn(
-      'border-tone-olive-solid bg-tone-olive text-tone-olive-ink',
-    ),
+    badgeClassName: cn('bg-tone-olive text-tone-olive-ink'),
   },
   ARCHIVED: {
     label: '보관됨',

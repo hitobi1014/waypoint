@@ -17,20 +17,18 @@ export const TicketRow = ({
   trailing,
 }: TicketRowProps) => {
   return (
-    <li className="h-14 border-t">
+    <li className="border-px-line h-14 border-t-2 border-dashed">
       <Link
         to={`/tickets/${ticketId}`}
-        className="hover:bg-accent flex h-full items-center gap-3 rounded-md px-2"
+        className="hover:bg-accent flex h-full items-center gap-3 px-2"
       >
         {leading}
         {/* 티켓 제목, 아래는 프로젝트명 */}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium" title={title}>
+          <p className="truncate" title={title}>
             {title}
           </p>
-          <p className="text-muted-foreground truncate text-xs">
-            {projectName}
-          </p>
+          <p className="text-muted-foreground truncate">{projectName}</p>
         </div>
         {trailing}
       </Link>

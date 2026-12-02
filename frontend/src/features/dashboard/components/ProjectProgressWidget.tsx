@@ -2,11 +2,7 @@ import { DashboardWidget } from '@/features/dashboard/components/DashboardWidget
 import { Link } from 'react-router-dom';
 import { useProjects } from '@/features/project/api/useProjects.ts';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import {
-  Progress,
-  ProgressLabel,
-  ProgressValue,
-} from '@/components/ui/progress';
+import { PixelBar } from '@/components/pixel/PixelBar.tsx';
 import { Badge } from '@/components/ui/badge';
 import {
   PROJECT_STATUS_CONFIG,
@@ -50,22 +46,25 @@ export const ProjectProgressWidget = () => {
               <li key={project.id}>
                 <Link
                   to={`/projects/${project.id}`}
-                  className="hover:bg-accent block rounded-md px-2 py-2.5"
+                  className="hover:bg-accent block px-2 py-2.5"
                 >
-                  <Progress
-                    value={project.progress}
-                    className="w-full gap-y-2"
-                    trackClassName="h-2"
-                    indicatorClassName={getProgressColor(project.progress)}
-                  >
-                    <ProgressLabel className="flex min-w-0 flex-1 items-center gap-x-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex min-w-0 flex-1 items-center gap-x-2">
                       <span className="truncate">{project.name}</span>
                       <Badge className={config.badgeClassName}>
                         {config.label}
                       </Badge>
-                    </ProgressLabel>
-                    <ProgressValue />
-                  </Progress>
+                    </span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {project.progress}%
+                    </span>
+                  </div>
+                  <PixelBar
+                    value={project.progress}
+                    label={`${project.name} 진행률`}
+                    fillClassName={getProgressColor(project.progress)}
+                    className="mt-2"
+                  />
                 </Link>
               </li>
             );

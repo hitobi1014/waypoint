@@ -1,3 +1,4 @@
+import type { PixelIconName } from '@/components/pixel/pixelIcons.ts';
 import type { ProjectStatus } from '@/features/project/constants/projectStatus.ts';
 import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 import type { MilestoneDetail } from '@/features/milestone/types.ts';
@@ -127,4 +128,8 @@ export interface StatCardProps {
   suffix?: string;
   /** 값에 적용할 추가 Tailwind 클래스 (예: text-destructive) */
   valueClassName?: string;
+  /** 스테이터스창 아이콘 */
+  icon?: PixelIconName;
+  /** 아이콘에 적용할 추가 Tailwind 클래스 */
+  iconClassName?: string;
 }

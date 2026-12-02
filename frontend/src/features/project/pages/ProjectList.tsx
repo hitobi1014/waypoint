@@ -1,5 +1,8 @@
 import { useNavigate } from 'react-router-dom';
-import { LayoutGrid, List } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { PixelState } from '@/components/pixel/PixelState.tsx';
+import { Button } from '@/components/ui/button.tsx';
+import { Skeleton } from '@/components/ui/skeleton.tsx';
 import { ProjectCard } from '@/features/project/components/ProjectCard.tsx';
 import { ProjectTable } from '@/features/project/components/ProjectTable.tsx';
 import type { ProjectListItem } from '@/features/project/types.ts';
@@ -10,7 +13,7 @@ import NewProjectButton from '@/features/project/components/NewProjectButton.tsx
 import { getToggleButtonClass } from '@/components/common/styles.ts';
 
 export function ProjectList() {
-  const { data: projects = [], isLoading, isError } = useProjects();
+  const { data: projects = [], isLoading, isError, refetch } = useProjects();
   const navigate = useNavigate();
   const { viewMode, setViewMode } = useProjectUIStore();
   const handleProjectClick = (project: ProjectListItem) => {
@@ -22,35 +25,29 @@ export function ProjectList() {
       {/* Header */}
       <header className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-foreground text-3xl font-bold">Projects</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <h1 className="text-foreground text-xl">Projects</h1>
+          <p className="text-muted-foreground mt-1">
             {isLoading
               ? '불러오는 중...'
               : `전체 ${projects.length}개 프로젝트`}
           </p>
         </div>
 
-        {isError && (
-          <p className="text-destructive text-sm">
-            프로젝트 목록을 불러오지 못했습니다.
-          </p>
-        )}
-
         {/* View Toggle */}
         <div className="flex items-center gap-4">
-          <div className="border-border flex gap-1 rounded-lg border p-1">
+          <div className="bg-px-inset pixel-border pixel-border-strong flex gap-1 p-1">
             <button
               onClick={() => setViewMode('grid')}
               className={getToggleButtonClass(viewMode === 'grid')}
             >
-              <LayoutGrid className="h-4 w-4" />
+              <PixelIcon name="layout" className="size-4" />
               그리드
             </button>
             <button
               onClick={() => setViewMode('list')}
               className={getToggleButtonClass(viewMode === 'list')}
             >
-              <List className="h-4 w-4" />
+              <PixelIcon name="list" className="size-4" />
               리스트
             </button>
           </div>
@@ -59,7 +56,26 @@ export function ProjectList() {
       </header>
 
       {/* Content */}
-      {projects.length === 0 ? (
+      {isLoading ? (
+        <section
+          aria-label="프로젝트 불러오는 중"
+          className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        >
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-44" />
+          ))}
+        </section>
+      ) : isError && projects.length === 0 ? (
+        <PixelState
+          state="error"
+          title="프로젝트 목록을 불러오지 못했습니다."
+          action={
+            <Button variant="outline" onClick={() => refetch()}>
+              다시 시도
+            </Button>
+          }
+        />
+      ) : projects.length === 0 ? (
         <EmptyProject />
       ) : viewMode === 'grid' ? (
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

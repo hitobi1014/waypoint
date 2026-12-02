@@ -39,7 +39,7 @@ export const TicketStatusWidget = () => {
               <span
                 aria-hidden
                 className={cn(
-                  'size-2 shrink-0 rounded-full',
+                  'size-2 shrink-0',
                   TICKET_STATUS_CONFIG[status].dotClassName,
                 )}
               />
