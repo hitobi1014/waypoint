@@ -1,7 +1,11 @@
 import type { MilestoneDetail } from '@/features/milestone/types.ts';
 import { cn } from '@/lib/utils.ts';
 import { MILESTONE_STATUS_CONFIG } from '@/features/milestone/constants/milestoneStatus.ts';
-import { formatDisplayDate, isPastDate } from '@/utils/dateUtils.ts';
+import {
+  formatDateRange,
+  formatDisplayDate,
+  isPastDate,
+} from '@/utils/dateUtils.ts';
 import { CircleAlert } from 'lucide-react';
 
 interface MilestoneItemProps {
@@ -11,8 +15,7 @@ interface MilestoneItemProps {
 export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
   const milestoneStatusConfig = MILESTONE_STATUS_CONFIG[milestone.status];
 
-  const startDate = formatDisplayDate(milestone.startDate);
-  const dueDate = formatDisplayDate(milestone.dueDate);
+  const dateRange = formatDateRange(milestone.startDate, milestone.dueDate);
   // 완료(DONE)된 마일스톤은 마감일이 지나도 지연으로 보지 않는다
   const dueDateIsPast =
     milestone.status !== 'DONE' && isPastDate(milestone.dueDate);
@@ -29,16 +32,15 @@ export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
         <div className="flex items-center gap-x-2">
           <CircleAlert className="size-3" />
           <p className="text-tone-danger-ink font-semibold">
-            {startDate} ~ {dueDate} • 마감 지남
+            {/* 마감일만 있으면 범위 문구에 '마감'이 들어가 중복되므로 날짜만 보여준다 */}
+            {milestone.startDate
+              ? dateRange
+              : formatDisplayDate(milestone.dueDate)}{' '}
+            • 마감 지남
           </p>
         </div>
       );
-    else
-      return (
-        <p className="text-muted-foreground">
-          {startDate} ~ {dueDate}
-        </p>
-      );
+    else return <p className="text-muted-foreground">{dateRange}</p>;
   };
 
   return (

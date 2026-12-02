@@ -30,7 +30,7 @@ export const createProjectSchema = z
   })
   .refine((data) => data.dueDate > data.startDate, {
     message: '종료일은 시작일보다 뒤여야 합니다',
-    path: ['endDate'], // 에러가 표시될 필드
+    path: ['dueDate'], // 에러가 표시될 필드
   });
 
 export type CreateProjectSchema = z.infer<typeof createProjectSchema>;

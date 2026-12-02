@@ -10,6 +10,7 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 @Service
@@ -19,6 +20,11 @@ class ProjectService(
     private val milestoneRepository: MilestoneRepository,
     private val ticketRepository: TicketRepository,
 ) {
+
+    companion object {
+        // 남은 일수/지연 판단의 기준 시간대 (서버 JVM 시간대와 무관하게 고정)
+        val ZONE: ZoneId = ZoneId.of("Asia/Seoul")
+    }
 
     @Transactional
     fun createProject(request: CreateProjectRequest): ProjectResponse {
@@ -87,8 +93,10 @@ class ProjectService(
         val milestones = milestoneRepository.findByProjectId(id)
 
         // 3. 티켓 통계 조회
-        val statusCounts = ticketRepository.countByProjectIdGroupByStatus(id)
+        // - GROUP BY 결과에는 티켓이 있는 상태만 있으므로, 모든 상태를 0으로 채워 응답에 항상 5개 키가 있게 한다
+        val countByStatus = ticketRepository.countByProjectIdGroupByStatus(id)
             .associate { it.status to it.count.toInt() }
+        val statusCounts = TicketStatus.entries.associateWith { countByStatus[it] ?: 0 }
 
         val totalTickets = statusCounts.values.sum()
         val doneTickets = statusCounts[TicketStatus.DONE] ?: 0
@@ -106,10 +114,9 @@ class ProjectService(
             .countByProjectIdAndStatusNot(id, TicketStatus.DONE)
             .toInt()
 
-        // 7. 남은 일수 계산 (현재일 포함)
-        val daysUntilDue = project.dueDate?.let {
-            ChronoUnit.DAYS.between(LocalDate.now(), it).toInt() + 1
-        }
+        // 7. 남은 일수 계산 (기준일: 서울 시간대의 오늘. 마감 당일 0, 지나면 음수)
+        val today = LocalDate.now(ZONE)
+        val daysUntilDue = project.dueDate?.let { ChronoUnit.DAYS.between(today, it).toInt() }
 
         // 8. DTO 변환
         return ProjectDetailResponse(
@@ -141,7 +148,9 @@ class ProjectService(
                     status = milestone.status,
                     startDate = milestone.startDate,
                     dueDate = milestone.dueDate,
-                    isOverdue = milestone.dueDate?.isBefore(LocalDate.now()) ?: false,
+                    // 완료(DONE)된 마일스톤은 마감일이 지나도 지연으로 보지 않는다
+                    isOverdue = milestone.status != MilestoneStatus.DONE &&
+                        (milestone.dueDate?.isBefore(today) ?: false),
                     totalTickets = total,
                     doneTickets = done
                 )
