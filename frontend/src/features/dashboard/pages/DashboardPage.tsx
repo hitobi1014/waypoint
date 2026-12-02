@@ -2,6 +2,7 @@ import { DashboardLayout } from '@/features/dashboard/components/DashboardLayout
 import { SummaryCards } from '@/features/dashboard/components/SummaryCards.tsx';
 import { DueTicketsWidget } from '@/features/dashboard/components/DueTicketsWidget.tsx';
 import { InProgressWidget } from '@/features/dashboard/components/InProgressWidget.tsx';
+import { ProjectProgressWidget } from '@/features/dashboard/components/ProjectProgressWidget.tsx';
 
 const DashboardPage = () => {
   return (
@@ -15,6 +16,7 @@ const DashboardPage = () => {
       <DashboardLayout summary={<SummaryCards />}>
         <DueTicketsWidget />
         <InProgressWidget />
+        <ProjectProgressWidget />
       </DashboardLayout>
     </div>
   );
