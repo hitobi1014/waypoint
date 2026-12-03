@@ -36,10 +36,6 @@ spring:
           github:
             user-name-attribute: id
 
-  profiles:
-    active:
-      - local
-
 springdoc:
   api-docs:
     enabled: false  # 기본값: 비활성화
@@ -68,11 +64,6 @@ app:
       enabled: ${TEST_LOGIN_ENABLED:false}
       username: ${TEST_LOGIN_USERNAME:}
       password: ${TEST_LOGIN_PASSWORD:}
-
-  jwt:
-    secret: ${JWT_SECRET}
-    access-token-expiration: 3600000      # 1시간 (밀리초)
-    refresh-token-expiration: 604800000   # 7일 (밀리초)
 
   frontend:
     url: ${FRONTEND_URL}
