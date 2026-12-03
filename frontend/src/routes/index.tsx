@@ -1,5 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '@/layouts/AppLayout';
+import LoginPage from '@/features/auth/pages/LoginPage.tsx';
+import { RequireAuth } from '@/features/auth/components/RequireAuth.tsx';
 import DashboardPage from '@/features/dashboard/pages/DashboardPage.tsx';
 import { ProjectList } from '@/features/project/pages/ProjectList';
 import ProjectDetail from '@/features/project/pages/ProjectDetail';
@@ -13,67 +15,74 @@ import { LabelsPage } from '@/features/label/pages/LabelsPage';
 import MilestoneDetail from '@/features/milestone/pages/MilestoneDetail.tsx';
 
 export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
   {
-    path: '/',
-    element: <AppLayout />,
+    // 아래 화면은 로그인해야 볼 수 있다
+    element: <RequireAuth />,
     children: [
       {
-        index: true,
-        element: <DashboardPage />,
+        path: '/',
+        element: <AppLayout />,
+        children: [
+          {
+            index: true,
+            element: <DashboardPage />,
+          },
+          {
+            path: 'projects',
+            element: <ProjectList />,
+          },
+          {
+            path: 'projects/:projectId',
+            element: <ProjectDetail />,
+          },
+          {
+            path: 'milestones/:projectId',
+            element: <MilestoneDetail />,
+          },
+          {
+            path: 'tickets',
+            element: <TicketList />,
+          },
+          {
+            path: 'tickets/new',
+            element: <TicketCreatePage />,
+          },
+          {
+            path: 'tickets/:ticketId',
+            element: <TicketDetailPage />,
+          },
+          {
+            path: 'tickets/:ticketId/edit',
+            element: <TicketEditPage />,
+          },
+          {
+            path: 'tickets/:ticketId/subtasks/new',
+            element: <SubtaskCreatePage />,
+          },
+          {
+            path: 'calendar',
+            element: <Calendar />,
+          },
+          {
+            path: 'labels',
+            element: <LabelsPage />,
+          },
+          // 개발 환경 전용 스타일 가이드 (프로덕션 빌드에서는 코드째 제외된다)
+          ...(import.meta.env.DEV
+            ? [
+                {
+                  path: 'dev/styleguide',
+                  lazy: async () => ({
+                    Component: (
+                      await import('@/features/dev/pages/StyleGuidePage.tsx')
+                    ).default,
+                  }),
+                },
+              ]
+            : []),
+        ],
       },
-      {
-        path: 'projects',
-        element: <ProjectList />,
-      },
-      {
-        path: 'projects/:projectId',
-        element: <ProjectDetail />,
-      },
-      {
-        path: 'milestones/:projectId',
-        element: <MilestoneDetail />,
-      },
-      {
-        path: 'tickets',
-        element: <TicketList />,
-      },
-      {
-        path: 'tickets/new',
-        element: <TicketCreatePage />,
-      },
-      {
-        path: 'tickets/:ticketId',
-        element: <TicketDetailPage />,
-      },
-      {
-        path: 'tickets/:ticketId/edit',
-        element: <TicketEditPage />,
-      },
-      {
-        path: 'tickets/:ticketId/subtasks/new',
-        element: <SubtaskCreatePage />,
-      },
-      {
-        path: 'calendar',
-        element: <Calendar />,
-      },
-      {
-        path: 'labels',
-        element: <LabelsPage />,
-      },
-      // 개발 환경 전용 스타일 가이드 (프로덕션 빌드에서는 코드째 제외된다)
-      ...(import.meta.env.DEV
-        ? [
-            {
-              path: 'dev/styleguide',
-              lazy: async () => ({
-                Component: (
-                  await import('@/features/dev/pages/StyleGuidePage.tsx')
-                ).default,
-              }),
-            },
-          ]
-        : []),
     ],
   },
 ]);

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import type { PixelIconName } from '@/components/pixel/pixelIcons.ts';
 import { Mascot } from '@/components/pixel/Mascot.tsx';
+import { UserMenu } from '@/features/auth/components/UserMenu.tsx';
 import { cn } from '@/lib/utils.ts';
 
 interface MenuItem {
@@ -82,6 +83,8 @@ export default function Sidebar() {
           </Fragment>
         ))}
       </nav>
+
+      <UserMenu />
     </aside>
   );
 }

@@ -3,6 +3,8 @@ import { router } from '@/routes';
 import { RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toast.tsx';
+import { setUnauthorizedHandler } from '@/lib/authInterceptor.ts';
+import { clearSession } from '@/features/auth/api/session.ts';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -12,6 +14,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+setUnauthorizedHandler(() => clearSession(queryClient));
 
 function App() {
   return (

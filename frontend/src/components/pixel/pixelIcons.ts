@@ -34,6 +34,9 @@ import { Home } from 'pixelarticons/react/Home.js';
 import { Shuffle } from 'pixelarticons/react/Shuffle.js';
 import { SortVertical } from 'pixelarticons/react/SortVertical.js';
 import { CornerDownLeft } from 'pixelarticons/react/CornerDownLeft.js';
+import { Github } from 'pixelarticons/react/Github.js';
+import { Login } from 'pixelarticons/react/Login.js';
+import { Logout } from 'pixelarticons/react/Logout.js';
 
 /**
  * 픽셀 아이콘 (pixelarticons, MIT, 24px 격자 SVG).
@@ -76,6 +79,9 @@ export const ICONS = {
   shuffle: Shuffle,
   sort: SortVertical,
   enter: CornerDownLeft,
+  github: Github,
+  login: Login,
+  logout: Logout,
 } as const satisfies Record<string, ComponentType<SVGProps<SVGSVGElement>>>;
 
 export type PixelIconName = keyof typeof ICONS;
