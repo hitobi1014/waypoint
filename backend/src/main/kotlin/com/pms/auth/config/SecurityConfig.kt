@@ -18,10 +18,10 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler
 import org.springframework.security.web.csrf.CsrfTokenRepository
 import org.springframework.security.web.savedrequest.NullRequestCache
-import org.springframework.web.cors.CorsConfigurationSource
 
 /**
- * 세션 + HttpOnly 쿠키 기반 인증 설정
+ * 세션 + HttpOnly 쿠키 기반 인증 설정.
+ * 프론트는 프록시를 통해 같은 origin으로 호출하므로 CORS는 열지 않는다.
  */
 @Configuration
 @EnableWebSecurity
@@ -36,9 +36,8 @@ class SecurityConfig(
 ) {
 
     @Bean
-    fun securityFilterChain(http: HttpSecurity, corsConfigurationSource: CorsConfigurationSource): SecurityFilterChain {
+    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
-            .cors { it.configurationSource(corsConfigurationSource) }
             // XSRF-TOKEN 쿠키를 발급하고, 변경 요청의 X-XSRF-TOKEN 헤더와 비교한다
             .csrf { it.spa().csrfTokenRepository(csrfTokenRepository) }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED) }
