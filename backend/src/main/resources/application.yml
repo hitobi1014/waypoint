@@ -45,6 +45,17 @@ springdoc:
   swagger-ui:
     enabled: false  # 기본값: 비활성화
 
+server:
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        name: PMS_SESSION
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: lax
+        max-age: 7d
+
 # 화이트리스트 설정
 app:
   security:
