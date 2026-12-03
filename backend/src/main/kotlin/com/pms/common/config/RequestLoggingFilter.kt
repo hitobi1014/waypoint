@@ -15,6 +15,7 @@ import java.util.UUID
  * 모든 요청의 접근 로그를 남기는 필터.
  * Security 필터 체인보다 먼저 실행되어 401/403 등 컨트롤러에 도달하지 못한 요청도 기록한다.
  * 헤더(Authorization 등)와 body는 민감정보 노출 방지를 위해 기록하지 않는다.
+ * 인증 경로의 쿼리스트링(OAuth code, state)도 기록하지 않는다.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -41,7 +42,8 @@ class RequestLoggingFilter : OncePerRequestFilter() {
         } finally {
             val elapsedMs = (System.nanoTime() - startNanos) / 1_000_000
             val status = response.status
-            val uri = request.queryString?.let { "${request.requestURI}?$it" } ?: request.requestURI
+            val query = request.queryString.takeUnless { request.requestURI.startsWith(AUTH_PATH_PREFIX) }
+            val uri = query?.let { "${request.requestURI}?$it" } ?: request.requestURI
             val message = "[$requestId] ${request.method} $uri -> $status (${elapsedMs}ms) ip=${request.remoteAddr}"
 
             when {
@@ -56,6 +58,7 @@ class RequestLoggingFilter : OncePerRequestFilter() {
     companion object {
         private const val REQUEST_ID_KEY = "requestId"
         private const val REQUEST_ID_LENGTH = 8
+        private const val AUTH_PATH_PREFIX = "/api/auth/"
         private val EXCLUDED_PREFIXES = listOf("/swagger-ui", "/v3/api-docs", "/favicon.ico")
     }
 }

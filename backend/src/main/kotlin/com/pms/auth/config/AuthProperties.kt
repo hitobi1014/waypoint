@@ -4,6 +4,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 
 @ConfigurationProperties(prefix = "app.auth")
 data class AuthProperties(
+    /** 로그인을 허용할 GitHub 숫자 ID. 비어 있으면 아무도 로그인할 수 없다 */
+    val allowedGithubIds: List<Long> = emptyList(),
     val testLogin: TestLogin = TestLogin(),
 ) {
     /**

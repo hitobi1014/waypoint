@@ -1,7 +1,10 @@
 package com.pms.auth.config
 
+import com.pms.auth.handler.OAuth2AuthenticationFailureHandler
+import com.pms.auth.handler.OAuth2AuthenticationSuccessHandler
 import com.pms.auth.security.ApiAccessDeniedHandler
 import com.pms.auth.security.ApiAuthenticationEntryPoint
+import com.pms.auth.service.CustomOAuth2UserService
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.env.Environment
@@ -27,6 +30,9 @@ class SecurityConfig(
     private val authenticationEntryPoint: ApiAuthenticationEntryPoint,
     private val accessDeniedHandler: ApiAccessDeniedHandler,
     private val csrfTokenRepository: CsrfTokenRepository,
+    private val oAuth2UserService: CustomOAuth2UserService,
+    private val oAuth2SuccessHandler: OAuth2AuthenticationSuccessHandler,
+    private val oAuth2FailureHandler: OAuth2AuthenticationFailureHandler,
 ) {
 
     @Bean
@@ -46,11 +52,26 @@ class SecurityConfig(
                 auth
                     .requestMatchers("/error").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/auth/test-login").permitAll()
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/auth/github",
+                        "$OAUTH_AUTHORIZATION_BASE_URI/*",
+                        OAUTH_CALLBACK_URI,
+                    ).permitAll()
                     .anyRequest().authenticated()
             }
             .exceptionHandling {
                 it.authenticationEntryPoint(authenticationEntryPoint)
                     .accessDeniedHandler(accessDeniedHandler)
+            }
+            .oauth2Login { oauth2 ->
+                oauth2
+                    .authorizationEndpoint { it.baseUri(OAUTH_AUTHORIZATION_BASE_URI) }
+                    // application.yml의 redirect-uri 경로와 같아야 한다
+                    .redirectionEndpoint { it.baseUri(OAUTH_CALLBACK_URI) }
+                    .userInfoEndpoint { it.userService(oAuth2UserService) }
+                    .successHandler(oAuth2SuccessHandler)
+                    .failureHandler(oAuth2FailureHandler)
             }
             .logout {
                 it.logoutUrl("/api/auth/logout")
@@ -62,6 +83,10 @@ class SecurityConfig(
     }
 
     companion object {
+        /** '/api/auth'로 두면 '/api/auth/me'까지 provider 이름으로 해석되므로 하위 경로를 쓴다 */
+        const val OAUTH_AUTHORIZATION_BASE_URI = "/api/auth/oauth2/authorization"
+        const val OAUTH_CALLBACK_URI = "/api/auth/github/callback"
+
         /** application.yml의 server.servlet.session.cookie.name 과 같아야 한다 */
         private const val SESSION_COOKIE_NAME = "PMS_SESSION"
         private val SWAGGER_PATHS = arrayOf("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/api-docs/**")
