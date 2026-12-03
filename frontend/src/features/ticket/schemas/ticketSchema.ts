@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { startOfDay } from 'date-fns';
+import { toApiDate } from '@/utils/dateUtils.ts';
 import { ticketStatusSchema } from '@/features/ticket/constants/ticketStatus.ts';
 import { ticketPrioritySchema } from '@/features/ticket/constants/ticketPriority.ts';
 
@@ -26,21 +27,7 @@ const ticketFormBaseSchema = z.object({
 
   milestoneId: z.number().nullish(),
 
-  dueDate: z
-    .date()
-    .optional()
-    .nullable()
-    .refine(
-      (date) => {
-        if (!date) return true; // undefined / null 허용 => optional
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // 오늘 00:00:00으로 설정
-        return date >= today; // 오늘 포함 이후만 허용
-      },
-      {
-        message: '마감일은 오늘 이후 날짜만 선택 가능합니다',
-      },
-    ),
+  dueDate: z.date().nullish(), // 과거 날짜 검사는 createTicketFormSchema 에서
 
   estimatedHours: z
     .number()
@@ -60,8 +47,31 @@ type GetMilestoneRange = (
   milestoneId: number,
 ) => { start?: Date; end?: Date } | undefined;
 
-export const createTicketFormSchema = (getMilestoneRange: GetMilestoneRange) =>
-  ticketFormBaseSchema.superRefine((values, ctx) => {
+/**
+ * 새로 고른 마감일만 오늘 이후인지 검사한다.
+ * 저장돼 있던 날짜를 그대로 두면 이미 지났어도 통과한다 (지난 티켓의 다른 항목 수정용)
+ */
+const createDueDateSchema = (originalDueDate: string | null) =>
+  z
+    .date()
+    .nullish()
+    .refine(
+      (date) =>
+        !date ||
+        toApiDate(date) === originalDueDate ||
+        date >= startOfDay(new Date()), // 오늘 포함 이후
+      { message: '마감일은 오늘 이후 날짜만 선택 가능합니다' },
+    );
+
+export const createTicketFormSchema = (
+  getMilestoneRange: GetMilestoneRange,
+  originalDueDate: string | null = null, // 수정 중인 티켓의 저장된 마감일
+) => {
+  const schema = ticketFormBaseSchema.extend({
+    dueDate: createDueDateSchema(originalDueDate),
+  });
+
+  return schema.superRefine((values, ctx) => {
     const { dueDate, projectId, milestoneId } = values;
     if (!dueDate || milestoneId == null) return;
 
@@ -81,3 +91,4 @@ export const createTicketFormSchema = (getMilestoneRange: GetMilestoneRange) =>
       });
     }
   });
+};

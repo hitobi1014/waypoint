@@ -54,9 +54,9 @@ export const useTicketForm = ({
             .getQueryData<Milestone[]>(['milestones', pid])
             ?.find((m) => m.id === milestoneId);
           return milestone ? getMilestonePeriod(milestone) : undefined;
-        }),
+        }, initialData?.dueDate ?? null),
       ),
-    [queryClient],
+    [queryClient, initialData?.dueDate],
   );
 
   const form = useForm<TicketFormValues>({
