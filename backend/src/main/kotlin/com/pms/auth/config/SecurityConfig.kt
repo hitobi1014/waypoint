@@ -2,91 +2,92 @@ package com.pms.auth.config
 
 import com.pms.auth.handler.OAuth2AuthenticationFailureHandler
 import com.pms.auth.handler.OAuth2AuthenticationSuccessHandler
-import com.pms.auth.jwt.JwtAuthenticationFilter
+import com.pms.auth.security.ApiAccessDeniedHandler
+import com.pms.auth.security.ApiAuthenticationEntryPoint
 import com.pms.auth.service.CustomOAuth2UserService
-import jakarta.annotation.PostConstruct
-import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.env.Environment
+import org.springframework.core.env.Profiles
+import org.springframework.http.HttpMethod
+import org.springframework.http.HttpStatus
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
-import org.springframework.web.cors.CorsConfigurationSource
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler
+import org.springframework.security.web.csrf.CsrfTokenRepository
+import org.springframework.security.web.savedrequest.NullRequestCache
 
+/**
+ * 세션 + HttpOnly 쿠키 기반 인증 설정.
+ * 프론트는 프록시를 통해 같은 origin으로 호출하므로 CORS는 열지 않는다.
+ */
 @Configuration
 @EnableWebSecurity
 class SecurityConfig(
-    @Value("\${spring.profiles.active:default}")
-    private val activeProfile: String,
-
-    private val customOAuth2UserService: CustomOAuth2UserService,
-    private val oAuth2AuthenticationSuccessHandler: OAuth2AuthenticationSuccessHandler,
-    private val oAuth2AuthenticationFailureHandler: OAuth2AuthenticationFailureHandler,
-    private val jwtAuthenticationFilter: JwtAuthenticationFilter,
+    private val environment: Environment,
+    private val authenticationEntryPoint: ApiAuthenticationEntryPoint,
+    private val accessDeniedHandler: ApiAccessDeniedHandler,
+    private val csrfTokenRepository: CsrfTokenRepository,
+    private val oAuth2UserService: CustomOAuth2UserService,
+    private val oAuth2SuccessHandler: OAuth2AuthenticationSuccessHandler,
+    private val oAuth2FailureHandler: OAuth2AuthenticationFailureHandler,
 ) {
-    private val log = LoggerFactory.getLogger(SecurityConfig::class.java)
-
-    @PostConstruct
-    fun init() {
-        log.info("=== Security Configuration ===")
-        log.info("Active Profile: {}", activeProfile)
-        log.info("Swagger Enabled: {}", activeProfile in listOf("local", "dev"))
-        log.info("==============================")
-    }
 
     @Bean
-    fun securityFilterChain(http: HttpSecurity, corsConfigurationSource: CorsConfigurationSource): SecurityFilterChain {
+    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
-            .csrf { it.disable() }
-            .cors { it.configurationSource(corsConfigurationSource) }
+            // XSRF-TOKEN 쿠키를 발급하고, 변경 요청의 X-XSRF-TOKEN 헤더와 비교한다
+            .csrf { it.spa().csrfTokenRepository(csrfTokenRepository) }
+            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED) }
+            // 로그인 후 원래 요청으로 되돌리지 않으므로, 미인증 요청 때문에 세션이 생기지 않게 한다
+            .requestCache { it.requestCache(NullRequestCache()) }
             .authorizeHttpRequests { auth ->
-                // 개발 환경만 swagger 접근
-                if (activeProfile == "local" || activeProfile == "dev") {
-                    auth.requestMatchers(
-                        "/api/**", // TODO 1차 개발 완료 후 JWT 적용 테스트하기
-                        "/swagger-ui/**",
-                        "/swagger-ui.html",
-                        "/v3/api-docs/**",
-                        "/api-docs/**",
-                        "/api/auth/dev/**", // 개발용 토큰 발급 등
-                    ).permitAll()
+                // swagger는 개발 환경에서만 공개
+                if (environment.acceptsProfiles(Profiles.of("local", "dev"))) {
+                    auth.requestMatchers(*SWAGGER_PATHS).permitAll()
                 }
                 auth
-                    // 인증 없이 접근 가능한 경로
+                    .requestMatchers("/error").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/auth/test-login").permitAll()
                     .requestMatchers(
-                        "/",
-                        "/error",
-                        "/login/**",
-                        "/oauth2/**",
-                        "/api/auth/refresh",  // Refresh Token 갱신 엔드포인트
+                        HttpMethod.GET,
+                        "/api/auth/github",
+                        "$OAUTH_AUTHORIZATION_BASE_URI/*",
+                        OAUTH_CALLBACK_URI,
                     ).permitAll()
-                    // 나머지 인증 필요
                     .anyRequest().authenticated()
+            }
+            .exceptionHandling {
+                it.authenticationEntryPoint(authenticationEntryPoint)
+                    .accessDeniedHandler(accessDeniedHandler)
             }
             .oauth2Login { oauth2 ->
                 oauth2
-                    .userInfoEndpoint { it.userService(customOAuth2UserService) }
-                    .successHandler(oAuth2AuthenticationSuccessHandler)
-                    .failureHandler(oAuth2AuthenticationFailureHandler)
+                    .authorizationEndpoint { it.baseUri(OAUTH_AUTHORIZATION_BASE_URI) }
+                    // application.yml의 redirect-uri 경로와 같아야 한다
+                    .redirectionEndpoint { it.baseUri(OAUTH_CALLBACK_URI) }
+                    .userInfoEndpoint { it.userService(oAuth2UserService) }
+                    .successHandler(oAuth2SuccessHandler)
+                    .failureHandler(oAuth2FailureHandler)
             }
-            .sessionManagement { session ->
-                // JWT 사용: 세션 사용 안 함 (STATELESS)
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            .logout {
+                it.logoutUrl("/api/auth/logout")
+                    .logoutSuccessHandler(HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
+                    .deleteCookies(SESSION_COOKIE_NAME)
             }
-            .logout { logout ->
-                logout
-                    .logoutUrl("/api/auth/logout")
-                    .logoutSuccessUrl("/")
-                    .invalidateHttpSession(true)
-                    .deleteCookies("JSESSIONID")
-            }
-
-        // JWT 필터 추가 (UsernamePasswordAuthenticationFilter 앞에)
-        http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
 
         return http.build()
+    }
+
+    companion object {
+        /** '/api/auth'로 두면 '/api/auth/me'까지 provider 이름으로 해석되므로 하위 경로를 쓴다 */
+        const val OAUTH_AUTHORIZATION_BASE_URI = "/api/auth/oauth2/authorization"
+        const val OAUTH_CALLBACK_URI = "/api/auth/github/callback"
+
+        /** application.yml의 server.servlet.session.cookie.name 과 같아야 한다 */
+        private const val SESSION_COOKIE_NAME = "PMS_SESSION"
+        private val SWAGGER_PATHS = arrayOf("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/api-docs/**")
     }
 }

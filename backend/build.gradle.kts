@@ -33,10 +33,6 @@ dependencies {
 
     // validation
     implementation("org.springframework.boot:spring-boot-starter-validation")
-    // JWT
-    implementation("io.jsonwebtoken:jjwt-api:0.12.5")
-    runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.5")
-    runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.5")
 
     // oauth
     implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
@@ -70,6 +66,11 @@ allOpen {
     annotation("jakarta.persistence.Entity")
     annotation("jakarta.persistence.MappedSuperclass")
     annotation("jakarta.persistence.Embeddable")
+}
+
+// 로컬 시크릿이 담긴 설정은 배포 산출물에 넣지 않는다 (bootRun과 IDE 실행에는 그대로 쓰인다)
+tasks.withType<Jar>().configureEach {
+    exclude("**/application-local.yml")
 }
 
 tasks.withType<Test> {

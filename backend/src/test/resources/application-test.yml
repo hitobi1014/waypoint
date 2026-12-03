@@ -29,10 +29,9 @@ spring:
             client-secret: test-client-secret
             scope:
               - read:user
-              - user:email
         provider:
           github:
-            user-name-attribute: login
+            user-name-attribute: id
 
 springdoc:
   api-docs:
@@ -41,18 +40,8 @@ springdoc:
     enabled: false
 
 app:
-  security:
-    allowed-github-id: test-user
-
-  jwt:
-    secret: test-secret-key-for-jwt-token-generation-minimum-256-bits
-    access-token-expiration: 3600000
-    refresh-token-expiration: 604800000
+  auth:
+    allowed-github-ids: 1
 
   frontend:
     url: http://localhost:5173
-    redirect-url: http://localhost:5173/auth/callback
-
-  cors:
-    allowed-origins:
-      - http://localhost:5173

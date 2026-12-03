@@ -15,7 +15,7 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
-    show-sql: true
+    show-sql: false  # 로컬에서만 application-local.yml 에서 켠다
 
   flyway:
     enabled: true
@@ -30,14 +30,11 @@ spring:
             client-secret: ${GITHUB_CLIENT_SECRET}
             scope:
               - read:user
-              - user:email
+            # 프록시 환경에서 {baseUrl}이 프론트 주소로 계산되지 않으면 GITHUB_REDIRECT_URI로 지정
+            redirect-uri: ${GITHUB_REDIRECT_URI:{baseUrl}/api/auth/github/callback}
         provider:
           github:
-            user-name-attribute: login
-
-  profiles:
-    active:
-      - local
+            user-name-attribute: id
 
 springdoc:
   api-docs:
@@ -45,20 +42,28 @@ springdoc:
   swagger-ui:
     enabled: false  # 기본값: 비활성화
 
-# 화이트리스트 설정
-app:
-  security:
-    allowed-github-id: ${ALLOWED_GITHUB_ID}
+server:
+  # 신뢰하는 프록시 뒤에서만 framework 로 설정
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        name: PMS_SESSION
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: lax
+        max-age: 7d
 
-  jwt:
-    secret: ${JWT_SECRET}
-    access-token-expiration: 3600000      # 1시간 (밀리초)
-    refresh-token-expiration: 604800000   # 7일 (밀리초)
+app:
+  auth:
+    # 로그인을 허용할 GitHub 숫자 ID (쉼표로 여러 개)
+    allowed-github-ids: ${ALLOWED_GITHUB_IDS}
+    # 테스트 로그인: local/dev 프로필에서 enabled=true 일 때만 동작
+    test-login:
+      enabled: ${TEST_LOGIN_ENABLED:false}
+      username: ${TEST_LOGIN_USERNAME:}
+      password: ${TEST_LOGIN_PASSWORD:}
 
   frontend:
     url: ${FRONTEND_URL}
-    redirect-url: ${FRONTEND_REDIRECT_URL}
-
-  cors:
-    allowed-origins:
-      - ${FRONTEND_URL}
