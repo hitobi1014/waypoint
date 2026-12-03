@@ -102,6 +102,7 @@ class GlobalExceptionHandler {
      * - 필수 필드 누락 / null (Kotlin non-null 파라미터)
      * - enum 허용 범위 밖의 값
      * - JSON 형식 오류
+     * - "yyyy-MM-dd"가 아닌 날짜
      */
     @ExceptionHandler(HttpMessageNotReadableException::class)
     fun handleHttpMessageNotReadable(e: HttpMessageNotReadableException): ResponseEntity<ApiResponse<Unit>> {
@@ -109,7 +110,7 @@ class GlobalExceptionHandler {
 
         val errorResponse = ErrorResponse(
             code = ErrorCode.INVALID_INPUT_VALUE.code,
-            message = "요청 본문이 올바르지 않습니다. 필수 필드 누락 또는 허용되지 않는 값(enum)이 있는지 확인해주세요"
+            message = "요청 본문이 올바르지 않습니다. 필수 필드 누락, 허용되지 않는 값(enum), 날짜 형식(yyyy-MM-dd)을 확인해주세요"
         )
 
         return ResponseEntity

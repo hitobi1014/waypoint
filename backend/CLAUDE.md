@@ -73,6 +73,8 @@ src/main/kotlin/com/pms/
 - Controller는 요청/응답 검증과 위임만 담당한다. 비즈니스 로직은 Service에 둔다.
 - Entity에 setter를 열어두지 않는다. 상태 변경은 도메인 메서드로 캡슐화한다 (예: `ticket.changeStatus(newStatus)`).
 - DTO와 Entity를 분리한다. Controller/Service 경계를 Entity가 직접 넘지 않게 한다.
+- API의 날짜(`LocalDate`)는 `yyyy-MM-dd` 문자열만 받는다 (`StrictLocalDateDeserializer`). 시각이나 시간대를 붙이면 400이다.
+- 수정 API(PATCH)는 폼 전체 교체 방식이다. 생략한 필드와 `null`은 모두 값을 지운다.
 - Repository 커스텀 쿼리가 복잡해지면 QueryDSL을 사용한다.
 
 ## Soft Delete 규칙
