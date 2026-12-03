@@ -81,6 +81,7 @@ export const useTicketForm = ({
     const { projectId, ...fields } = data;
     const updateDto: UpdateTicketRequest = {
       ...fields,
+      description: fields.description || null,
       dueDate: toApiDate(fields.dueDate),
     };
 
@@ -89,7 +90,8 @@ export const useTicketForm = ({
       if (mode === 'edit' && initialData) {
         saved = await updateTicket.mutateAsync({
           ticketId: initialData.id,
-          data: updateDto,
+          // externalRef 는 입력란이 없다. 빠뜨리면 지워지므로 기존 값을 그대로 보낸다
+          data: { ...updateDto, externalRef: initialData.externalRef },
         });
       } else {
         const createDto: CreateTicketRequest = {

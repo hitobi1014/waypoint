@@ -82,6 +82,10 @@ export function ProjectForm({
         ? parseISO(initialData.startDate)
         : undefined,
       dueDate: initialData?.dueDate ? parseISO(initialData.dueDate) : undefined,
+      // 입력란은 없지만 PATCH 는 전체 교체라, 빠뜨리면 저장소 정보가 지워진다
+      repoUrl: initialData?.repoUrl ?? undefined,
+      repoOwner: initialData?.repoOwner ?? undefined,
+      repoName: initialData?.repoName ?? undefined,
     },
   });
 

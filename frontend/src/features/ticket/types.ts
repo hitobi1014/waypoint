@@ -74,7 +74,9 @@ export interface CreateTicketRequest {
 export type UpdateTicketRequest = Omit<
   CreateTicketRequest,
   'projectId' | 'parentTicketId'
->;
+> & {
+  externalRef?: string | null; // PATCH 는 전체 교체라 기존 값을 함께 보낸다
+};
 
 // 상태만 변경 (PATCH /tickets/{id}/status)
 export interface UpdateTicketStatusRequest {

@@ -6,6 +6,7 @@ import type {
 } from '@/features/project/types.ts';
 import type { CreateProjectSchema } from '@/features/project/schemas/projectSchema.ts';
 import { api } from '@/lib/api';
+import { toApiDate } from '@/utils/dateUtils.ts';
 
 export function useProjects() {
   return useQuery<ProjectListItem[]>({
@@ -33,9 +34,9 @@ export async function createProject(
 ): Promise<Project> {
   return api.post<Project>('/projects', {
     name: data.name,
-    startDate: data.startDate?.toISOString(),
-    dueDate: data.dueDate?.toISOString(),
-    description: data.description,
+    startDate: toApiDate(data.startDate),
+    dueDate: toApiDate(data.dueDate),
+    description: data.description || null,
     status: data.status,
     repoUrl: data.repoUrl,
     repoOwner: data.repoOwner,
@@ -52,9 +53,9 @@ export async function updateProject(
 ): Promise<Project> {
   return api.patch<Project>(`/projects/${id}`, {
     name: data.name,
-    startDate: data.startDate?.toISOString(),
-    dueDate: data.dueDate?.toISOString(),
-    description: data.description,
+    startDate: toApiDate(data.startDate),
+    dueDate: toApiDate(data.dueDate),
+    description: data.description || null,
     status: data.status,
     repoUrl: data.repoUrl,
     repoOwner: data.repoOwner,
