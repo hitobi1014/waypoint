@@ -58,6 +58,13 @@ server:
 
 # 화이트리스트 설정
 app:
+  auth:
+    # 테스트 로그인: local/dev 프로필에서 enabled=true 일 때만 동작
+    test-login:
+      enabled: ${TEST_LOGIN_ENABLED:false}
+      username: ${TEST_LOGIN_USERNAME:}
+      password: ${TEST_LOGIN_PASSWORD:}
+
   security:
     allowed-github-id: ${ALLOWED_GITHUB_ID}
 

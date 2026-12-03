@@ -53,7 +53,8 @@ class GlobalExceptionHandler {
         val fieldErrors = e.bindingResult.fieldErrors.map {
             FieldError(
                 field = it.field,
-                rejectedValue = it.rejectedValue,
+                // 비밀번호는 응답에 되돌려 보내지 않는다
+                rejectedValue = if (it.field.contains("password", ignoreCase = true)) null else it.rejectedValue,
                 message = it.defaultMessage ?: "Invalid value"
             )
         }

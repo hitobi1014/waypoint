@@ -22,6 +22,7 @@ enum class ErrorCode(
     ),
 
     // 401 Unauthorized
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "아이디 또는 비밀번호가 올바르지 않습니다"),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "인증이 필요합니다"),
     INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "INVALID_TOKEN", "유효하지 않은 토큰입니다"),
     EXPIRED_TOKEN(HttpStatus.UNAUTHORIZED, "EXPIRED_TOKEN", "만료된 토큰입니다"),
@@ -44,6 +45,13 @@ enum class ErrorCode(
     // 409 Conflict
     DUPLICATE_RESOURCE(HttpStatus.CONFLICT, "DUPLICATE_RESOURCE", "이미 존재하는 리소스입니다"),
     LABEL_NAME_DUPLICATE(HttpStatus.CONFLICT, "LABEL_NAME_DUPLICATE", "이미 존재하는 라벨 이름입니다"),
+
+    // 429 Too Many Requests
+    TOO_MANY_LOGIN_ATTEMPTS(
+        HttpStatus.TOO_MANY_REQUESTS,
+        "TOO_MANY_LOGIN_ATTEMPTS",
+        "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요"
+    ),
 
     // 415 Unsupported Media Type
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "지원하지 않는 미디어 타입입니다"),
