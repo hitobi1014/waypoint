@@ -57,11 +57,11 @@ AI는 대신 만들어주는 도구가 아니라 설계 리뷰어이자 멘토�
 ```
 src/main/kotlin/com/pms/
  ├─ project/       # Project 도메인 (Entity, Controller, Service, Repository, dto/)
- ├─ ticket/        # Ticket 도메인
+ ├─ ticket/        # Ticket 도메인 (서브태스크 포함)
  ├─ milestone/     # Milestone 도메인
- ├─ subtask/       # SubTask 도메인
+ ├─ activitylog/   # ActivityLog 도메인
  ├─ label/         # Label, TicketLabel 도메인
- ├─ auth/          # GitHub OAuth, Spring Security 설정
+ ├─ auth/          # 로그인(GitHub OAuth, 테스트 계정), 세션, Spring Security 설정, users
  └─ common/        # BaseEntity(soft delete 포함), 전역 예외처리, 공통 config
 ```
 
@@ -79,7 +79,8 @@ src/main/kotlin/com/pms/
 
 - `projects`, `milestones`는 soft delete 대상이다 (`deleted_at` 컬럼).
 - `@SQLDelete` + `@SQLRestriction(clause = "deleted_at IS NULL")` 패턴을 따른다.
-- `subtasks`, `labels`, `activity_logs`는 hard delete로 유지한다 (soft delete 적용하지 않음).
+- `tickets`(서브태스크 포함), `labels`, `activity_logs`는 hard delete로 유지한다 (soft delete 적용하지 않음).
+- 서브태스크는 별도 테이블이 아니라 `tickets`의 자기 참조(`parent_ticket_id`, 1 depth)다.
 - 복구 API는 별도 엔드포인트로 분리한다 (`PATCH /{resource}/{id}/restore` 형태).
 
 ## DB 마이그레이션
@@ -91,9 +92,17 @@ src/main/kotlin/com/pms/
 
 ## 인증
 
-- GitHub OAuth 로그인만 지원한다. 별도 회원가입/비밀번호 로그인 없음.
-- 로그인 성공 시 화이트리스트된 GitHub username 1개만 접근 허용한다 (1인 서비스이므로).
-- Supabase Auth는 사용하지 않는다. Supabase는 PostgreSQL 호스팅 용도로만 사용한다.
+- **서버 세션 + HttpOnly 쿠키**(`PMS_SESSION`) 방식이다. JWT/Bearer 토큰은 사용하지 않는다.
+- 세션은 서버 메모리에 둔다 (서버 1대 전제). 재시작하면 다시 로그인한다.
+- 세션에는 `UserPrincipal(userId)`만 담는다.
+- 로그인 수단:
+  - GitHub OAuth: `app.auth.allowed-github-ids`(GitHub **숫자 ID**)에 있는 계정만 허용한다.
+  - 테스트 계정: `local`/`dev` 프로필이면서 `app.auth.test-login.enabled=true`일 때만 등록한다 (`@TestLoginEnabled`). 운영에서는 켜지 않는다.
+- 별도 회원가입은 없다. Supabase Auth는 사용하지 않는다 (Supabase는 PostgreSQL 호스팅 용도).
+- CSRF 보호를 켠다 (`XSRF-TOKEN` 쿠키 + `X-XSRF-TOKEN` 헤더). 끄지 않는다.
+- 프론트는 프록시를 통해 같은 origin으로 호출한다. CORS는 열지 않는다.
+- 인증/권한 에러는 리다이렉트가 아니라 `ApiResponse`(401/403)로 응답한다. 새 공개 경로는 `SecurityConfig`에 명시한다.
+- 로컬 실행에는 `SPRING_PROFILES_ACTIVE=local`이 필요하다 (기본 활성 프로필 없음).
 
 ## 테스트
 

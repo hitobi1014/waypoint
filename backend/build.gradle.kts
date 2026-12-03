@@ -68,6 +68,11 @@ allOpen {
     annotation("jakarta.persistence.Embeddable")
 }
 
+// 로컬 시크릿이 담긴 설정은 배포 산출물에 넣지 않는다 (bootRun과 IDE 실행에는 그대로 쓰인다)
+tasks.withType<Jar>().configureEach {
+    exclude("**/application-local.yml")
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
 }
