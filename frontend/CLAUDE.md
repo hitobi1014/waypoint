@@ -71,9 +71,13 @@ AI는 대신 만들어주는 도구가 아니라 설계 리뷰어이자 멘토�
 
 ## API 통신
 
-- API 베이스 URL은 환경변수(`VITE_API_BASE_URL`)로 관리한다.
+- API 베이스 URL은 같은 origin의 상대 경로 `/api`를 쓴다. 로컬은 Vite 프록시(`vite.config.ts`)가 백엔드로 넘기며 `changeOrigin: false`를 유지한다. 접속은 `127.0.0.1`이 아니라 `localhost:5173`.
 - 백엔드 응답 타입은 `features/{도메인}/types.ts`에 정의한다. (향후 OpenAPI 코드젠 도입 전까지는 수동 정의)
-- 인증 토큰은 `lib/`의 axios 인터셉터에서 일괄 처리한다.
+- 인증은 서버 세션 + HttpOnly 쿠키다. 토큰 저장, `Authorization` 헤더, `withCredentials`를 쓰지 않는다.
+- CSRF 헤더(`XSRF-TOKEN` 쿠키 → `X-XSRF-TOKEN`)는 axios 설정이 처리한다. `fetch`를 써야 하면 헤더를 직접 넣는다.
+- CSRF 재시도와 401 처리는 `lib/authInterceptor.ts`에서 일괄 처리한다.
+- 로그인 상태는 `['auth','me']` 쿼리 하나로 판단하고 Zustand에 복사하지 않는다.
+- 새 화면은 `routes/index.tsx`의 `RequireAuth` 아래에 추가한다.
 
 ## 상태값 (백엔드와 동기화 필요)
 
