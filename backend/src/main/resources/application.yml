@@ -7,6 +7,9 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # Supabase pooler 는 접속 수 한도가 있고, 배포 중에는 인스턴스 두 개가 잠시 함께 접속한다
+      maximum-pool-size: ${DB_POOL_SIZE:5}
 
   jpa:
     hibernate:
