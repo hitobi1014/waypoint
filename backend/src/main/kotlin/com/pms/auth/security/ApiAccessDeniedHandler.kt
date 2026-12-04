@@ -3,6 +3,7 @@ package com.pms.auth.security
 import com.pms.common.exception.ErrorCode
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.slf4j.LoggerFactory
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.web.access.AccessDeniedHandler
 import org.springframework.security.web.csrf.CsrfException
@@ -16,6 +17,8 @@ class ApiAccessDeniedHandler(
     private val errorResponseWriter: SecurityErrorResponseWriter,
 ) : AccessDeniedHandler {
 
+    private val log = LoggerFactory.getLogger(ApiAccessDeniedHandler::class.java)
+
     override fun handle(
         request: HttpServletRequest,
         response: HttpServletResponse,
@@ -26,6 +29,8 @@ class ApiAccessDeniedHandler(
         } else {
             ErrorCode.FORBIDDEN
         }
+        // 접근 로그의 403 만으로는 CSRF 실패인지 권한 문제인지 알 수 없다
+        log.warn("접근 거부: {} - {}", errorCode.code, accessDeniedException.message)
         errorResponseWriter.write(response, errorCode)
     }
 }

@@ -1,0 +1,10 @@
+# 모두 제외한 뒤 빌드에 필요한 것만 허용한다 (.env 같은 시크릿이 섞이지 않게)
+*
+!gradlew
+!gradle
+!settings.gradle.kts
+!build.gradle.kts
+!src
+
+# 로컬 시크릿이 담긴 설정
+**/application-local.yml

@@ -7,6 +7,9 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # Supabase pooler 는 접속 수 한도가 있고, 배포 중에는 인스턴스 두 개가 잠시 함께 접속한다
+      maximum-pool-size: ${DB_POOL_SIZE:5}
 
   jpa:
     hibernate:
@@ -36,6 +39,27 @@ spring:
           github:
             user-name-attribute: id
 
+# 헬스체크: health 외의 actuator 엔드포인트는 노출하지 않는다
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        # liveness 는 서버 생존만, readiness 는 DB 연결까지 확인한다
+        readiness:
+          include: readinessState,db
+
+logging:
+  pattern:
+    # 같은 요청에서 나온 로그를 묶어 볼 수 있게 requestId 를 모든 줄에 찍는다
+    level: "%5p [%X{requestId:-}]"
+
 springdoc:
   api-docs:
     enabled: false  # 기본값: 비활성화
@@ -43,6 +67,8 @@ springdoc:
     enabled: false  # 기본값: 비활성화
 
 server:
+  # Render 는 PORT 환경변수로 수신 포트를 알려준다
+  port: ${PORT:8080}
   # 신뢰하는 프록시 뒤에서만 framework 로 설정
   forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   servlet:

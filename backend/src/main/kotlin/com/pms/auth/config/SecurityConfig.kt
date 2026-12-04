@@ -50,6 +50,7 @@ class SecurityConfig(
                 }
                 auth
                     .requestMatchers("/error").permitAll()
+                    .requestMatchers(HttpMethod.GET, *HEALTH_PATHS).permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/auth/test-login").permitAll()
                     .requestMatchers(
                         HttpMethod.GET,
@@ -88,6 +89,8 @@ class SecurityConfig(
 
         /** application.yml의 server.servlet.session.cookie.name 과 같아야 한다 */
         private const val SESSION_COOKIE_NAME = "PMS_SESSION"
+        private val HEALTH_PATHS =
+            arrayOf("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness")
         private val SWAGGER_PATHS = arrayOf("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/api-docs/**")
     }
 }
