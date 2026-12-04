@@ -36,6 +36,27 @@ spring:
           github:
             user-name-attribute: id
 
+# 헬스체크: health 외의 actuator 엔드포인트는 노출하지 않는다
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        # liveness 는 서버 생존만, readiness 는 DB 연결까지 확인한다
+        readiness:
+          include: readinessState,db
+
+logging:
+  pattern:
+    # 같은 요청에서 나온 로그를 묶어 볼 수 있게 requestId 를 모든 줄에 찍는다
+    level: "%5p [%X{requestId:-}]"
+
 springdoc:
   api-docs:
     enabled: false  # 기본값: 비활성화
