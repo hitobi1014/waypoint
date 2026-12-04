@@ -67,6 +67,8 @@ springdoc:
     enabled: false  # 기본값: 비활성화
 
 server:
+  # Render 는 PORT 환경변수로 수신 포트를 알려준다
+  port: ${PORT:8080}
   # 신뢰하는 프록시 뒤에서만 framework 로 설정
   forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   servlet:
