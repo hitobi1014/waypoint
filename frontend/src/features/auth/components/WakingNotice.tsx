@@ -29,7 +29,7 @@ export const WakingNotice = () => {
       {/* 매초 바뀌는 시간은 스크린리더가 반복해 읽지 않도록 알림 영역 밖에 둔다 */}
       <div role="status" className="flex flex-col items-center gap-2">
         <p>서버를 깨우는 중입니다...</p>
-        <p className="text-muted-foreground">
+        <p className="text-muted-foreground break-keep">
           한동안 접속이 없었다면 3분 정도 걸릴 수 있습니다.
         </p>
       </div>
