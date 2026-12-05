@@ -10,12 +10,28 @@ RUN ./gradlew dependencies --no-daemon --quiet > /dev/null
 COPY src src
 RUN ./gradlew bootJar --no-daemon
 
-# 2단계: 실행에는 JRE 와 jar 만 담는다
+# 2단계: jar 를 풀고, 기동 때 읽는 클래스를 아카이브(CDS)로 만들어 둔다
+FROM eclipse-temurin:21-jre AS cds
+WORKDIR /build
+COPY --from=build /app/build/libs/*.jar app.jar
+RUN java -Djarmode=tools -jar app.jar extract --destination /app
+
+# 학습 실행: 컨텍스트를 한 번 띄우고 바로 종료한다. DB 에 접속하지 않으며 환경변수는 더미 값이다
+WORKDIR /app
+RUN DB_URL=jdbc:postgresql://localhost:5432/training DB_USERNAME=training DB_PASSWORD=training \
+    GITHUB_CLIENT_ID=training GITHUB_CLIENT_SECRET=training ALLOWED_GITHUB_IDS=1 FRONTEND_URL=http://localhost \
+    java -XX:ArchiveClassesAtExit=app.jsa -XX:TieredStopAtLevel=1 -Dspring.context.exit=onRefresh -jar app.jar \
+    --spring.flyway.enabled=false \
+    --spring.jpa.hibernate.ddl-auto=none \
+    --spring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false
+
+# 3단계: 실행에는 JRE, 풀어 놓은 jar, 클래스 아카이브만 담는다
+# 아카이브는 만든 JVM, jar 경로와 같아야 쓰이므로 2단계와 같은 이미지와 /app 을 쓴다
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
 RUN useradd --system --no-create-home app
-COPY --from=build /app/build/libs/*.jar app.jar
+COPY --from=cds /app ./
 USER app
 
 # 로그 시각을 한국 시간으로 출력한다
@@ -25,4 +41,4 @@ ENV TZ=Asia/Seoul
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1"
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:SharedArchiveFile=app.jsa", "-jar", "app.jar"]
