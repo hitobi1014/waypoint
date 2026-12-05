@@ -21,7 +21,8 @@ USER app
 # 로그 시각을 한국 시간으로 출력한다
 ENV TZ=Asia/Seoul
 # 512MB 컨테이너 기준: 힙은 절반만 쓰고 나머지는 metaspace, 스레드 등에 남긴다
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError"
+# TieredStopAtLevel=1: 가벼운 JIT(C1)만 써서 CPU 가 적은 환경의 기동을 줄인다 (최대 처리량은 낮아진다)
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1"
 
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
