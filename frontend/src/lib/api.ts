@@ -28,6 +28,12 @@ export interface FieldError {
 const REQUEST_FAILURE_MESSAGE = '요청 처리 중 오류가 발생했습니다';
 const NETWORK_FAILURE_MESSAGE = '네트워크 오류가 발생했습니다';
 
+/** 백엔드가 아니라 프론트가 붙이는 코드: 성공 상태인데 약속한 JSON 형태가 아니다 */
+const INVALID_RESPONSE_CODE = 'INVALID_RESPONSE';
+
+/** 앞단(Vercel, Render)이 백엔드의 응답을 받지 못했을 때의 상태 코드 */
+const GATEWAY_ERROR_STATUSES = [502, 503, 504];
+
 /**
  * API 에러 클래스
  * status는 응답을 받은 경우 본문 형태와 상관없이 채워진다. (401은 status로 판단)
@@ -50,6 +56,21 @@ export class ApiError extends Error {
     this.details = error?.details;
     this.fieldErrors = error?.fieldErrors;
   }
+}
+
+/**
+ * 서버가 잠들었거나 기동 중이라 잠시 뒤 다시 시도할 만한 에러인지 판단한다.
+ * 401 같은 백엔드의 정상 응답과 500(서버 버그)은 해당하지 않는다.
+ */
+export function isServerWakingError(error: unknown) {
+  if (!(error instanceof ApiError)) return false;
+  // 응답 자체가 없음 (네트워크 오류, 타임아웃)
+  if (error.status === undefined) return true;
+
+  return (
+    GATEWAY_ERROR_STATUSES.includes(error.status) ||
+    error.code === INVALID_RESPONSE_CODE
+  );
 }
 
 /** 어떤 에러든 ApiError로 변환한다 */
@@ -98,6 +119,13 @@ async function request<T>(
     }
 
     const apiResponse = response.data;
+
+    // 2xx 인데 HTML 안내 페이지 등이 온 경우
+    if (typeof apiResponse?.success !== 'boolean') {
+      throw new ApiError(REQUEST_FAILURE_MESSAGE, response.status, {
+        code: INVALID_RESPONSE_CODE,
+      });
+    }
 
     // success가 false인 경우 에러 처리
     if (!apiResponse.success) {
