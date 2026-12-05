@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api.ts';
 import { clearSession, ME_QUERY_KEY } from '@/features/auth/api/session.ts';
+import {
+  createWakeRetry,
+  WAKE_RETRY_DELAY_MS,
+} from '@/features/auth/api/wakeRetry.ts';
 import type { AuthUser, TestLoginRequest } from '@/features/auth/types.ts';
 
 /** 미로그인(401)은 에러가 아니라 null 이다 */
@@ -13,8 +17,15 @@ const fetchMe = async (): Promise<AuthUser | null> => {
   }
 };
 
+const retryMe = createWakeRetry();
+
 export const useMe = () =>
-  useQuery({ queryKey: ME_QUERY_KEY, queryFn: fetchMe, retry: false });
+  useQuery({
+    queryKey: ME_QUERY_KEY,
+    queryFn: fetchMe,
+    retry: retryMe,
+    retryDelay: WAKE_RETRY_DELAY_MS,
+  });
 
 export const useTestLogin = () => {
   const queryClient = useQueryClient();
