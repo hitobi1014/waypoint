@@ -9,13 +9,19 @@ import { TestLoginForm } from '@/features/auth/components/TestLoginForm.tsx';
 import { getOAuthErrorMessage } from '@/features/auth/constants/loginError.ts';
 
 export default function LoginPage() {
-  const { data: user, isError, refetch } = useMe();
+  const { data: user, isError, failureCount, refetch } = useMe();
   const login = useTestLogin();
   const [searchParams] = useSearchParams();
 
   // /me 를 먼저 끝내야 XSRF 쿠키가 생긴다
   if (user === undefined) {
-    return <AuthStatusScreen isError={isError} onRetry={() => refetch()} />;
+    return (
+      <AuthStatusScreen
+        isError={isError}
+        isWaking={failureCount > 0}
+        onRetry={() => refetch()}
+      />
+    );
   }
   if (user) return <Navigate to="/" replace />;
 

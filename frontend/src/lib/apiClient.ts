@@ -10,7 +10,8 @@ const HIDDEN = '(숨김)';
 export const apiClient = axios.create({
   // 같은 origin 의 상대 경로 (로컬은 Vite 프록시가 백엔드로 넘긴다)
   baseURL: '/api',
-  timeout: 5000,
+  // 무료 플랜 백엔드의 느린 응답을 감안한다. 기동(약 3분)은 재시도로 기다린다
+  timeout: 15_000,
   // 서버가 내려준 XSRF-TOKEN 쿠키 값을 변경 요청의 헤더로 되돌려 보낸다
   xsrfCookieName: 'XSRF-TOKEN',
   xsrfHeaderName: 'X-XSRF-TOKEN',
