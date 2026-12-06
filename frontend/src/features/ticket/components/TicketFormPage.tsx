@@ -89,7 +89,7 @@ export const TicketFormPage = ({
               : '새 티켓 만들기'}
         </h1>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
           <PixelPanel title="내용">
             <TicketMainFields />
           </PixelPanel>

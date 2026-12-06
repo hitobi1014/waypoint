@@ -31,6 +31,7 @@ export const PriorityField = ({ value, onChange }: PriorityFieldProps) => {
       onValueChange={(values) =>
         onChange((values[0] as TicketPriority) || null)
       }
+      className="flex justify-between"
     >
       {TICKET_PRIORITY_OPTIONS.map((item) => {
         const selected = value === item.value;

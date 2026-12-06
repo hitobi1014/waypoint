@@ -38,7 +38,7 @@ export const MilestoneIdField = ({
               ? '마일스톤 로딩 중...'
               : milestones.length === 0
                 ? '프로젝트를 먼저 선택하세요'
-                : '없음'
+                : '선택 안 함'
           }
         >
           {displayValue}
@@ -46,6 +46,10 @@ export const MilestoneIdField = ({
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
+          {/* 이미 고른 마일스톤을 해제할 수 있도록 값이 null 인 항목을 둔다 */}
+          {milestones.length > 0 && (
+            <SelectItem value={null}>선택 안 함</SelectItem>
+          )}
           {milestones.map((milestone) => (
             <SelectItem key={milestone.id} value={String(milestone.id)}>
               {milestone.title}

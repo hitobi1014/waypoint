@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 
-import { Calendar } from '@/components/ui/calendar';
+import { DateCalendar } from '@/components/calendar/DateCalendar.tsx';
 import {
   InputGroup,
   InputGroupAddon,
@@ -113,16 +113,12 @@ export function CustomDatePicker({
             alignOffset={-8}
             sideOffset={10}
           >
-            <Calendar
-              mode="single"
-              locale={ko}
+            <DateCalendar
               selected={date}
               month={month}
-              disabled={[
-                ...(minDate ? [{ before: minDate }] : []),
-                ...(maxDate ? [{ after: maxDate }] : []),
-              ]}
               onMonthChange={setMonth}
+              minDate={minDate}
+              maxDate={maxDate}
               onSelect={(selectedDate) => {
                 onChange?.(selectedDate);
                 setInputValue(formatDate(selectedDate));
