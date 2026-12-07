@@ -428,6 +428,17 @@ p {
     .prose-pixel :where(pre) {
         border: 2px solid var(--px-line);
     }
+    /* 체크박스 항목(- [ ] 할 일): 점 대신 체크박스가 그 자리에 오도록 해당 li 만 손본다.
+       (같은 ul 안의 일반 항목은 점이 그대로 남아야 해서 ul 이 아니라 li 에 적용) */
+    .prose-pixel .task-list-item {
+        list-style: none;
+        margin-inline-start: -1.4em;
+        padding-inline-start: 0;
+    }
+    .prose-pixel .task-list-item > input {
+        margin-inline-end: 0.5em;
+        vertical-align: middle;
+    }
     /* ==형광펜== */
     .prose-pixel mark {
         background: var(--tone-khaki-solid);
