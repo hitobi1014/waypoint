@@ -1,7 +1,7 @@
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field.tsx';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { MarkdownEditor } from '@/components/markdown/MarkdownEditor.tsx';
 import {
   Select,
   SelectContent,
@@ -19,6 +19,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { PROJECT_STATUS_OPTIONS } from '@/features/project/constants/projectStatus.ts';
 import {
   createProjectSchema,
+  PROJECT_DESCRIPTION_MAX_LENGTH,
   type CreateProjectSchema,
 } from '@/features/project/schemas/projectSchema.ts';
 import { toast } from '@/components/ui/toast.tsx';
@@ -129,11 +130,19 @@ export function ProjectForm({
         </Field>
         <Field>
           <FieldLabel htmlFor="project-description">설명</FieldLabel>
-          <Textarea
-            id="project-description"
-            placeholder="프로젝트에 대한 간단한 설명을 입력하세요"
-            rows={4}
-            {...register('description')}
+          <Controller
+            name="description"
+            control={control}
+            render={({ field, fieldState }) => (
+              <MarkdownEditor
+                id="project-description"
+                placeholder="프로젝트에 대한 간단한 설명을 입력하세요"
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
+                aria-invalid={fieldState.invalid}
+              />
+            )}
           />
           {errors.description && (
             <p className="text-destructive text-sm">

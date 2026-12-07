@@ -4,7 +4,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { parseISO } from 'date-fns';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { MarkdownEditor } from '@/components/markdown/MarkdownEditor.tsx';
 import { Field, FieldError, FieldGroup } from '@/components/ui/field';
 import {
   Sheet,
@@ -24,6 +24,7 @@ import { MilestonePanelFooter } from '@/features/milestone/components/MilestoneP
 import { MilestoneDateFields } from '@/features/milestone/components/fields/MilestoneDateFields.tsx';
 import { MilestoneStatusField } from '@/features/milestone/components/fields/MilestoneStatusField.tsx';
 import {
+  MILESTONE_DESCRIPTION_MAX_LENGTH,
   MILESTONE_TITLE_MAX_LENGTH,
   type MilestoneFormValues,
   createMilestoneSchema,
@@ -175,11 +176,19 @@ export const MilestonePanel = ({
               <CustomFieldLabel htmlFor="milestone-description">
                 설명
               </CustomFieldLabel>
-              <Textarea
-                id="milestone-description"
-                className="min-h-28"
-                placeholder="목표, 범위, 완료 기준을 적어두세요"
-                {...form.register('description')}
+              <Controller
+                name="description"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <MarkdownEditor
+                    id="milestone-description"
+                    placeholder="목표, 범위, 완료 기준을 적어두세요"
+                    value={field.value ?? ''}
+                    onChange={field.onChange}
+                    maxLength={MILESTONE_DESCRIPTION_MAX_LENGTH}
+                    aria-invalid={fieldState.invalid}
+                  />
+                )}
               />
               <FieldError errors={[errors.description]} />
             </Field>
