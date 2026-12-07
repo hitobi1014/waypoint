@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { stringWithMaxLength } from '@/lib/zodString.ts';
 import { startOfDay } from 'date-fns';
 import { toApiDate } from '@/utils/dateUtils.ts';
 import { ticketStatusSchema } from '@/features/ticket/constants/ticketStatus.ts';
@@ -22,12 +23,10 @@ const ticketFormBaseSchema = z.object({
   priority: ticketPrioritySchema,
 
   // 선택 필드
-  description: z
-    .string()
-    .max(
-      TICKET_DESCRIPTION_MAX_LENGTH,
-      `티켓 설명은 ${TICKET_DESCRIPTION_MAX_LENGTH}자 이하여야 합니다`,
-    )
+  description: stringWithMaxLength(
+    TICKET_DESCRIPTION_MAX_LENGTH,
+    `티켓 설명은 ${TICKET_DESCRIPTION_MAX_LENGTH}자 이하여야 합니다`,
+  )
     .optional()
     .nullable(),
 

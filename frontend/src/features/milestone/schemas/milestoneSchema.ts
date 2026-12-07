@@ -1,5 +1,6 @@
 import { isValid, parseISO, startOfDay } from 'date-fns';
 import { z } from 'zod';
+import { stringWithMaxLength } from '@/lib/zodString.ts';
 import { milestoneStatusSchema } from '@/features/milestone/constants/milestoneStatus.ts';
 
 export const MILESTONE_TITLE_MAX_LENGTH = 100;
@@ -39,13 +40,10 @@ export const createMilestoneSchema = (projectRange: ProjectDateRange = {}) => {
       projectId: z.number({ error: '프로젝트를 선택해주세요' }),
 
       // 선택: 설명, 시작일, 종료일, 상태(수정인 경우에만 검증)
-      description: z
-        .string()
-        .max(
-          MILESTONE_DESCRIPTION_MAX_LENGTH,
-          `마일스톤 설명은 ${MILESTONE_DESCRIPTION_MAX_LENGTH}자 이하여야 합니다.`,
-        )
-        .nullish(),
+      description: stringWithMaxLength(
+        MILESTONE_DESCRIPTION_MAX_LENGTH,
+        `마일스톤 설명은 ${MILESTONE_DESCRIPTION_MAX_LENGTH}자 이하여야 합니다.`,
+      ).nullish(),
 
       // 별도 검증 필요시 refine 추가
       startDate: z.date().nullish(),
