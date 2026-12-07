@@ -1,5 +1,6 @@
 package com.pms.ticket.dto
 
+import com.pms.common.constant.ValidationLimits.DESCRIPTION_MAX_LENGTH
 import com.pms.ticket.Ticket
 import com.pms.ticket.TicketPriority
 import com.pms.ticket.TicketStatus
@@ -22,7 +23,7 @@ data class CreateTicketRequest(
     @field:Size(max = 100, message = "티켓 제목은 100자를 초과할 수 없습니다.")
     val title: String,
 
-    @field:Size(max = 2000, message = "설명은 2000자를 초과할 수 없습니다.")
+    @field:Size(max = DESCRIPTION_MAX_LENGTH, message = "설명은 ${DESCRIPTION_MAX_LENGTH}자를 초과할 수 없습니다.")
     val description: String?,
 
     val status: TicketStatus,
