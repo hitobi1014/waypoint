@@ -11,6 +11,8 @@ interface MarkdownEditorProps {
   placeholder?: string;
   /** 처음 보여줄 보기 방식 (기본: 편집) */
   defaultMode?: MarkdownMode;
+  /** 주면 글자 수(현재 / 최대)를 보여주고, 넘으면 빨갛게 표시한다 */
+  maxLength?: number;
   className?: string;
   'aria-invalid'?: boolean;
 }
@@ -25,6 +27,7 @@ export function MarkdownEditor({
   id,
   placeholder,
   defaultMode = 'edit',
+  maxLength,
   className,
   'aria-invalid': ariaInvalid,
 }: MarkdownEditorProps) {
@@ -35,7 +38,17 @@ export function MarkdownEditor({
   return (
     // @container: 아래 @2xl 은 화면이 아니라 이 편집기의 폭을 기준으로 한다
     <div className={cn('@container flex flex-col gap-2', className)}>
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-3">
+        {maxLength !== undefined && (
+          <span
+            className={cn(
+              'text-muted-foreground',
+              value.length > maxLength && 'text-destructive',
+            )}
+          >
+            {value.length} / {maxLength}
+          </span>
+        )}
         <MarkdownModeToggle value={mode} onChange={setMode} />
       </div>
       <div

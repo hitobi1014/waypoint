@@ -1,14 +1,18 @@
-import { useFormContext } from 'react-hook-form';
+import { Controller, useFormContext } from 'react-hook-form';
 import { Field, FieldError, FieldGroup } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { MarkdownEditor } from '@/components/markdown/MarkdownEditor.tsx';
 import { CustomFieldLabel } from '@/components/CustomFieldLabel.tsx';
-import type { TicketFormValues } from '@/features/ticket/schemas/ticketSchema.ts';
+import {
+  TICKET_DESCRIPTION_MAX_LENGTH,
+  type TicketFormValues,
+} from '@/features/ticket/schemas/ticketSchema.ts';
 
 // 폼 좌측: 제목, 설명 (본문 성격의 필드)
 export const TicketMainFields = () => {
   const {
     register,
+    control,
     formState: { errors },
   } = useFormContext<TicketFormValues>();
 
@@ -27,10 +31,19 @@ export const TicketMainFields = () => {
       </Field>
       <Field>
         <CustomFieldLabel htmlFor="ticket-description">설명</CustomFieldLabel>
-        <Textarea
-          id="ticket-description"
-          className="font-prose min-h-48"
-          {...register('description')}
+        {/* 값은 폼이 소유한다. 제어 컴포넌트라 register 대신 Controller 로 연결 */}
+        <Controller
+          name="description"
+          control={control}
+          render={({ field, fieldState }) => (
+            <MarkdownEditor
+              id="ticket-description"
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              maxLength={TICKET_DESCRIPTION_MAX_LENGTH}
+              aria-invalid={fieldState.invalid}
+            />
+          )}
         />
         <FieldError errors={[errors.description]} />
       </Field>

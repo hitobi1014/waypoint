@@ -4,6 +4,9 @@ import { toApiDate } from '@/utils/dateUtils.ts';
 import { ticketStatusSchema } from '@/features/ticket/constants/ticketStatus.ts';
 import { ticketPrioritySchema } from '@/features/ticket/constants/ticketPriority.ts';
 
+// 설명은 마크다운이라 기호까지 길이에 포함된다. 백엔드 DTO 검증과 같은 값을 유지한다
+export const TICKET_DESCRIPTION_MAX_LENGTH = 5000;
+
 // 티켓 생성/수정 폼 (마일스톤 필드와 무관한 기본 필드)
 const ticketFormBaseSchema = z.object({
   // 필수 필드
@@ -21,7 +24,10 @@ const ticketFormBaseSchema = z.object({
   // 선택 필드
   description: z
     .string()
-    .max(2000, '티켓 설명은 2000자 이하여야 합니다')
+    .max(
+      TICKET_DESCRIPTION_MAX_LENGTH,
+      `티켓 설명은 ${TICKET_DESCRIPTION_MAX_LENGTH}자 이하여야 합니다`,
+    )
     .optional()
     .nullable(),
 
