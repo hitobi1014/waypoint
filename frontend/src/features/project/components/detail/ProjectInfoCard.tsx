@@ -1,3 +1,4 @@
+import { MarkdownView } from '@/components/markdown/MarkdownView.tsx';
 import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
 import DateDisplay from '@/features/project/components/DateDisplay.tsx';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
@@ -26,7 +27,11 @@ export const ProjectInfoCard = ({
     <Card className="flex flex-col gap-2">
       <CardHeader>
         <p className="text-muted-foreground">설명</p>
-        <p className="font-prose whitespace-pre-wrap">{description}</p>
+        {description ? (
+          <MarkdownView>{description}</MarkdownView>
+        ) : (
+          <p className="text-muted-foreground">설명이 없습니다.</p>
+        )}
       </CardHeader>
       {/*날짜*/}
       <CardContent className="flex flex-col gap-2">

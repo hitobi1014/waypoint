@@ -1,5 +1,9 @@
 import { z } from 'zod';
+import { stringWithMaxLength } from '@/lib/zodString.ts';
 import { projectStatusSchema } from '@/features/project/constants/projectStatus.ts';
+
+// 설명은 마크다운이라 기호까지 길이에 포함된다. 백엔드 DTO 검증과 같은 값을 유지한다
+export const PROJECT_DESCRIPTION_MAX_LENGTH = 5000;
 
 export const createProjectSchema = z
   .object({
@@ -19,10 +23,10 @@ export const createProjectSchema = z
           ? '종료일을 입력해주세요'
           : '올바른 날짜 형식이 아닙니다',
     }),
-    description: z
-      .string()
-      .max(500, '설명은 500자 이하여야 합니다.')
-      .optional(),
+    description: stringWithMaxLength(
+      PROJECT_DESCRIPTION_MAX_LENGTH,
+      `설명은 ${PROJECT_DESCRIPTION_MAX_LENGTH}자 이하여야 합니다.`,
+    ).optional(),
     status: projectStatusSchema.optional(),
     repoUrl: z.string().max(500).optional(),
     repoOwner: z.string().max(255).optional(),

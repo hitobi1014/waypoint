@@ -1,5 +1,6 @@
 package com.pms.project.dto
 
+import com.pms.common.constant.ValidationLimits.DESCRIPTION_MAX_LENGTH
 import com.pms.project.Project
 import com.pms.project.ProjectStatus
 import jakarta.validation.constraints.AssertTrue
@@ -15,7 +16,7 @@ data class CreateProjectRequest(
     val startDate: LocalDate?,
     val dueDate: LocalDate?,
 
-    @field:Size(max = 2000, message = "설명은 2000자를 초과할 수 없습니다.")
+    @field:Size(max = DESCRIPTION_MAX_LENGTH, message = "설명은 ${DESCRIPTION_MAX_LENGTH}자를 초과할 수 없습니다.")
     val description: String?,
 
     val status: ProjectStatus?,

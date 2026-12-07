@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
+import { MarkdownView } from '@/components/markdown/MarkdownView.tsx';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelBar } from '@/components/pixel/PixelBar.tsx';
 import type { KeyboardEvent } from 'react';
@@ -109,7 +110,7 @@ export const MilestoneCard = ({
       {/*title, description*/}
       <h3 className="mt-1 font-semibold">{milestone.title}</h3>
       {milestone.description && (
-        <p className="text-muted-foreground mt-1">{milestone.description}</p>
+        <MarkdownView className="mt-2">{milestone.description}</MarkdownView>
       )}
 
       {/*period, progress, updatedAt*/}
