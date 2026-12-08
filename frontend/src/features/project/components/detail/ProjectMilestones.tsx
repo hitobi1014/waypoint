@@ -21,7 +21,7 @@ export const ProjectMilestones = ({
           <h2 className="text-primary">마일스톤 ({totalMilestones || 0})</h2>
           {/*TODO 마일스톤 view 이동 변경하기*/}
           <Link
-            to={`/milestones/${id}`}
+            to={`/projects/${id}/milestones`}
             className="hover:text-foreground text-tone-navy-ink flex cursor-pointer items-center gap-2"
           >
             전체 보기

@@ -45,6 +45,7 @@ export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
   };
 
   return (
+    // TODO 마일스톤 상세 페이지 생기면 Link 태그로 변경 후 이동 연결하기
     <div
       className={cn(
         'grid grid-cols-1 gap-1 p-2',

@@ -25,7 +25,7 @@ import {
   type SortDirection,
 } from '@/features/milestone/constants/milestoneSort.ts';
 
-const MilestoneDetail = () => {
+const MilestonePage = () => {
   const projectId = Number(useParams<{ projectId: string }>().projectId);
   const { data: project, isLoading, isError } = useProject(projectId);
   const {
@@ -183,4 +183,4 @@ const MilestoneDetail = () => {
   );
 };
 
-export default MilestoneDetail;
+export default MilestonePage;

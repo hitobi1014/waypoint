@@ -12,7 +12,7 @@ import TicketEditPage from '@/features/ticket/pages/TicketEditPage';
 import SubtaskCreatePage from '@/features/ticket/pages/SubtaskCreatePage';
 import Calendar from '@/features/calendar/pages/Calendar';
 import { LabelsPage } from '@/features/label/pages/LabelsPage';
-import MilestoneDetail from '@/features/milestone/pages/MilestoneDetail.tsx';
+import MilestonePage from '@/features/milestone/pages/MilestonePage.tsx';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -37,8 +37,8 @@ export const router = createBrowserRouter([
             element: <ProjectDetail />,
           },
           {
-            path: 'milestones/:projectId',
-            element: <MilestoneDetail />,
+            path: 'projects/:projectId/milestones',
+            element: <MilestonePage />,
           },
           {
             path: 'tickets',
