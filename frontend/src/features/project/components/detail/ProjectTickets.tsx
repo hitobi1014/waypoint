@@ -58,9 +58,10 @@ export const ProjectTickets = ({
               {recentTickets.map((ticket) => {
                 const statusConfig = TICKET_STATUS_CONFIG[ticket.status];
                 return (
-                  <div
+                  <Link
                     key={ticket.id}
-                    className="border-px-line flex items-center justify-between gap-2 border-b-2 border-dashed px-4 py-2 last:border-b-0"
+                    to={`/tickets/${ticket.id}`}
+                    className="border-px-line hover:bg-accent flex items-center justify-between gap-2 border-b-2 border-dashed px-4 py-2 last:border-b-0"
                   >
                     {/* 좌측: Dot + 제목 */}
                     <div className="flex items-center gap-2">
@@ -75,7 +76,7 @@ export const ProjectTickets = ({
 
                     {/* 우측: 상태 Badge */}
                     <PixelBadge status={ticket.status} />
-                  </div>
+                  </Link>
                 );
               })}
             </div>
