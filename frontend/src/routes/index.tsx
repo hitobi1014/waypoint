@@ -13,6 +13,9 @@ import SubtaskCreatePage from '@/features/ticket/pages/SubtaskCreatePage';
 import Calendar from '@/features/calendar/pages/Calendar';
 import { LabelsPage } from '@/features/label/pages/LabelsPage';
 import MilestonePage from '@/features/milestone/pages/MilestonePage.tsx';
+import MilestoneDetailPage from '@/features/milestone/pages/MilestoneDetailPage.tsx';
+import MilestoneCreatePage from '@/features/milestone/pages/MilestoneCreatePage.tsx';
+import MilestoneEditPage from '@/features/milestone/pages/MilestoneEditPage.tsx';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -39,6 +42,18 @@ export const router = createBrowserRouter([
           {
             path: 'projects/:projectId/milestones',
             element: <MilestonePage />,
+          },
+          {
+            path: 'projects/:projectId/milestones/:milestoneId',
+            element: <MilestoneDetailPage />,
+          },
+          {
+            path: 'projects/:projectId/milestones/new',
+            element: <MilestoneCreatePage />,
+          },
+          {
+            path: 'projects/:projectId/milestones/:milestoneId/edit',
+            element: <MilestoneEditPage />,
           },
           {
             path: 'tickets',
