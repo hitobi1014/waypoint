@@ -8,6 +8,12 @@ import { MarkdownView } from '@/components/markdown/MarkdownView.tsx';
 import { MilestoneTickets } from '@/features/milestone/components/detail-page/MilestoneTickets.tsx';
 import { MilestoneProgress } from '@/features/milestone/components/detail-page/MilestoneProgress.tsx';
 import { formatDisplayDateTime } from '@/utils/dateUtils.ts';
+import { MilestonePeriod } from '@/features/milestone/components/detail-page/MilestonePeriod.tsx';
+import { DeleteMilestoneDialog } from '@/features/milestone/components/DeleteMilestoneDialog.tsx';
+import { DoneConfirmDialog } from '@/features/milestone/components/DoneConfirmDialog.tsx';
+import { useMilestoneActions } from '@/features/milestone/hooks/useMilestoneActions.ts';
+import { Button } from '@/components/ui/button';
+import type { MilestoneStatus } from '@/features/milestone/constants/milestoneStatus.ts';
 
 const MilestoneDetailPage = () => {
   const { projectId, milestoneId } = useMilestoneParam();
@@ -16,6 +22,12 @@ const MilestoneDetailPage = () => {
     isLoading,
     isError,
   } = useMilestone(projectId, milestoneId);
+  const actions = useMilestoneActions();
+
+  const handleChangeStatus = (status: MilestoneStatus) => {
+    if (!milestone) return;
+    actions.requestStatusChange(milestone, status);
+  };
 
   const renderContent = () => {
     if (isLoading) {
@@ -31,7 +43,7 @@ const MilestoneDetailPage = () => {
     }
 
     return (
-      <div className="mt-6 grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_350px]">
+      <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_350px]">
         <div className="flex flex-col gap-6">
           <PixelPanel title="설명">
             {milestone.description ? (
@@ -44,23 +56,14 @@ const MilestoneDetailPage = () => {
         </div>
         <div className="flex flex-col gap-6">
           <MilestoneProgress milestone={milestone} />
-          <PixelPanel title="기간">
-            <p>기간껍데기</p>
-          </PixelPanel>
+          <MilestonePeriod
+            startDate={milestone.startDate}
+            dueDate={milestone.dueDate}
+          />
           <p className="text-muted-foreground">
             마지막 수정 {formatDisplayDateTime(milestone.updatedAt, '-')}
           </p>
         </div>
-      </div>
-    );
-  };
-
-  const headerActionButtons = () => {
-    return (
-      <div className="flex">
-        {milestone?.status && (
-          <MilestoneStatusBadge status={milestone.status} />
-        )}
       </div>
     );
   };
@@ -70,10 +73,34 @@ const MilestoneDetailPage = () => {
       <ProjectHeader
         backLabel={'마일스톤 목록'}
         backTo={`/projects/${projectId}/milestones`}
-        title={milestone?.title ?? '테스트'}
-        actions={headerActionButtons()}
+        title={milestone?.title ?? '마일스톤'}
+        titleAddon={
+          milestone?.status && (
+            <MilestoneStatusBadge
+              status={milestone.status}
+              onChange={handleChangeStatus}
+            />
+          )
+        }
+        actions={
+          <div className="flex gap-x-4">
+            <Button>수정</Button>
+            <Button variant="outline">삭제</Button>
+          </div>
+        }
       />
-      <main className="@container">{renderContent()}</main>
+      <main className="@container mt-6">{renderContent()}</main>
+      <DeleteMilestoneDialog
+        milestone={actions.deleting}
+        isDeleting={actions.isDeleting}
+        onConfirm={actions.confirmDelete}
+        onClose={actions.closeDelete}
+      />
+      <DoneConfirmDialog
+        milestone={actions.pendingDone}
+        onConfirm={actions.confirmDone}
+        onClose={actions.closeDone}
+      />
     </div>
   );
 };
