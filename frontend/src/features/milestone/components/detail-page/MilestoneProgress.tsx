@@ -5,6 +5,7 @@ import { TicketStatusCountList } from '@/features/ticket/components/TicketStatus
 import { countByStatus } from '@/features/ticket/utils/countByStatus.ts';
 import { useTickets } from '@/features/ticket/api/useTickets.ts';
 import { PixelState } from '@/components/pixel/PixelState.tsx';
+import { getMilestoneTickets } from '@/features/milestone/utils/milestoneTickets.ts';
 
 interface MilestoneProgressProps {
   milestone: Milestone;
@@ -12,7 +13,7 @@ interface MilestoneProgressProps {
 
 export const MilestoneProgress = ({ milestone }: MilestoneProgressProps) => {
   const { data: tickets, isLoading, isError } = useTickets(milestone.projectId);
-  const displayTickets = tickets?.filter((t) => t.milestoneId === milestone.id);
+  const displayTickets = tickets && getMilestoneTickets(tickets, milestone.id);
 
   const renderContent = () => {
     if (isLoading) {

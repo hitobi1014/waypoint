@@ -4,6 +4,7 @@ import type { Milestone } from '@/features/milestone/types.ts';
 import { useTickets } from '@/features/ticket/api/useTickets.ts';
 import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { TicketLinkRow } from '@/features/ticket/components/TicketLinkRow.tsx';
+import { getMilestoneTickets } from '@/features/milestone/utils/milestoneTickets.ts';
 
 interface MilestoneTicketsProps {
   milestone: Milestone;
@@ -13,7 +14,7 @@ export const MilestoneTickets = ({ milestone }: MilestoneTicketsProps) => {
   티켓목록에서 마일스톤으로 필터링?
    */
   const { data: tickets, isLoading, isError } = useTickets(milestone.projectId);
-  const displayTickets = tickets?.filter((t) => t.milestoneId === milestone.id);
+  const displayTickets = tickets && getMilestoneTickets(tickets, milestone.id);
 
   const renderContent = () => {
     if (isLoading) {
