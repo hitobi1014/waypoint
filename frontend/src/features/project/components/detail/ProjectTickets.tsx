@@ -1,14 +1,11 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
-import { Link } from 'react-router-dom';
 import type {
   TicketInDetail,
   TicketSummary,
 } from '@/features/project/types.ts';
 import { TicketStatusProgressBar } from '@/features/project/components/detail/TicketStatusProgressBar.tsx';
-import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.ts';
-import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
 import { PanelActionLink } from '@/components/pixel/PanelActionLink.tsx';
-import { cn } from '@/lib/utils.ts';
+import { TicketLinkRow } from '@/features/ticket/components/TicketLinkRow.tsx';
 
 interface ProjectTicketsProps {
   id: number;
@@ -53,30 +50,14 @@ export const ProjectTickets = ({
             </p>
           ) : (
             <div>
-              {recentTickets.map((ticket) => {
-                const statusConfig = TICKET_STATUS_CONFIG[ticket.status];
-                return (
-                  <Link
-                    key={ticket.id}
-                    to={`/tickets/${ticket.id}`}
-                    className="border-px-line hover:bg-accent flex items-center justify-between gap-2 border-b-2 border-dashed px-4 py-2 last:border-b-0"
-                  >
-                    {/* 좌측: Dot + 제목 */}
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={cn(
-                          'h-2 w-2 shrink-0',
-                          statusConfig.dotClassName,
-                        )}
-                      />
-                      <p>{ticket.title}</p>
-                    </div>
-
-                    {/* 우측: 상태 Badge */}
-                    <PixelBadge status={ticket.status} />
-                  </Link>
-                );
-              })}
+              {recentTickets.map((ticket) => (
+                <TicketLinkRow
+                  key={ticket.id}
+                  id={ticket.id}
+                  title={ticket.title}
+                  status={ticket.status}
+                />
+              ))}
             </div>
           )}
         </div>
