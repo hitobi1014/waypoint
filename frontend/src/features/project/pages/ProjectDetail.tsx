@@ -25,7 +25,7 @@ const ProjectDetail = () => {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-6 p-8">
+      <div className="flex flex-col gap-6 p-4 md:p-8">
         <Skeleton className="h-10 w-1/3" />
         <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
@@ -39,7 +39,7 @@ const ProjectDetail = () => {
 
   if (isError || !project) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <PixelState
           state="error"
           title="프로젝트를 찾을 수 없습니다."
@@ -84,7 +84,7 @@ const ProjectDetail = () => {
   ];
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <ProjectHeader
         backLabel="Projects"
         backTo="/projects"

@@ -13,7 +13,9 @@ const MilestoneCreatePage = () => {
   // 프로젝트 기간으로 날짜를 검증하므로 불러온 뒤에 폼을 띄운다
   if (isLoading) {
     return (
-      <p className="text-muted-foreground p-8">프로젝트를 불러오는 중...</p>
+      <p className="text-muted-foreground p-4 md:p-8">
+        프로젝트를 불러오는 중...
+      </p>
     );
   }
   if (isError || !project) {

@@ -45,7 +45,7 @@ const MilestonePage = () => {
 
   if (isLoading) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <p className="text-muted-foreground">프로젝트를 불러오는 중...</p>
       </div>
     );
@@ -53,7 +53,7 @@ const MilestonePage = () => {
 
   if (isError || !project) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <p className="text-destructive">프로젝트를 찾을 수 없습니다.</p>
       </div>
     );
@@ -92,7 +92,7 @@ const MilestonePage = () => {
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <ProjectHeader
         backLabel={project.name}
         backTo={`/projects/${projectId}`}

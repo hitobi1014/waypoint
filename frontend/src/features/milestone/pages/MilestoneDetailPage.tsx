@@ -75,7 +75,7 @@ const MilestoneDetailPage = () => {
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <ProjectHeader
         backLabel={'마일스톤 목록'}
         backTo={`/projects/${projectId}/milestones`}

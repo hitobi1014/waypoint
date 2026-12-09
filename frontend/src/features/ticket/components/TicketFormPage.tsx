@@ -41,7 +41,10 @@ export const TicketFormPage = ({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} className="flex flex-col gap-6 px-10 py-7">
+      <form
+        onSubmit={onSubmit}
+        className="flex flex-col gap-6 px-4 py-5 md:px-10 md:py-7"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav
             aria-label="경로"
