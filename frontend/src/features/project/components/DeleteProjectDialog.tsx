@@ -12,9 +12,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/toast.tsx';
-import { TriangleAlert } from 'lucide-react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { useDeleteProject } from '@/features/project/api/useProjects.ts';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel } from '@/components/ui/field.tsx';
 
@@ -34,9 +34,9 @@ export function DeleteProjectDialog({
   trigger,
 }: DeleteProjectDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [confirmName, setConfirmName] = useState('');
-  const queryClient = useQueryClient();
+  const deleteProject = useDeleteProject();
+  const isDeleting = deleteProject.isPending;
   const navigate = useNavigate();
 
   const isConfirmNameMatch = confirmName === projectName;
@@ -44,32 +44,20 @@ export function DeleteProjectDialog({
   const handleDelete = async () => {
     if (!isConfirmNameMatch) return;
 
-    setIsDeleting(true);
     try {
-      console.log('프로젝트 삭제:', projectId);
-      // TODO: API 호출
-      // await deleteProject(projectId);
-
-      toast.add({
-        description: '프로젝트가 삭제되었습니다',
-      });
-
-      // 프로젝트 목록 캐시 무효화
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-
-      // 모달 닫기
+      await deleteProject.mutateAsync(projectId);
+      toast.add({ description: '프로젝트가 삭제되었습니다' });
       setOpen(false);
-
-      // 프로젝트 목록 페이지로 이동
-      navigate('/projects');
-    } catch (error) {
-      console.error('프로젝트 삭제 실패:', error);
+      navigate('/projects', { replace: true });
+    } catch (error: unknown) {
       toast.add({
         type: 'error',
-        description: '프로젝트 삭제에 실패했습니다. 다시 시도해주세요.',
+        description:
+          error instanceof Error
+            ? error.message
+            : '프로젝트 삭제에 실패했습니다. 다시 시도해주세요.',
         priority: 'high',
       });
-      setIsDeleting(false);
     }
   };
 
@@ -77,6 +65,7 @@ export function DeleteProjectDialog({
     <AlertDialog
       open={open}
       onOpenChange={(isOpen) => {
+        if (isDeleting) return;
         setOpen(isOpen);
         if (!isOpen) {
           // 모달 닫힐 때 입력값 초기화
@@ -88,7 +77,7 @@ export function DeleteProjectDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia>
-            <TriangleAlert className="text-destructive" />
+            <PixelIcon name="alert" className="text-destructive" />
           </AlertDialogMedia>
           <AlertDialogTitle>프로젝트를 삭제하시겠습니까?</AlertDialogTitle>
           <AlertDialogDescription>

@@ -4,6 +4,7 @@ import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
 import { useProject } from '@/features/project/api/useProjects.ts';
 import { Button } from '@/components/ui/button';
+import { DeleteProjectDialog } from '@/features/project/components/DeleteProjectDialog.tsx';
 import CustomBadge from '@/components/CustomBadge.tsx';
 import { cn } from '@/lib/utils.ts';
 import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
@@ -93,14 +94,31 @@ const ProjectDetail = () => {
           />
         }
         actions={
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<Link to={`/projects/${project.id}/edit`} />}
-          >
-            <PixelIcon name="edit" />
-            수정
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link to={`/projects/${project.id}/edit`} />}
+            >
+              <PixelIcon name="edit" />
+              수정
+            </Button>
+            <DeleteProjectDialog
+              projectId={project.id}
+              projectName={project.name}
+              ticketCount={project.statistics.totalTickets}
+              milestoneCount={project.statistics.totalMilestones}
+              trigger={
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  aria-label="프로젝트 삭제"
+                >
+                  <PixelIcon name="trash" />
+                </Button>
+              }
+            />
+          </>
         }
       />
       <main className="mt-6">
