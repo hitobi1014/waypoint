@@ -46,8 +46,7 @@ export const useMilestoneActions = () => {
     milestone: Milestone,
     status: MilestoneStatus,
   ) => {
-    const hasIncompleteTickets =
-      milestone.completedTicketCount < milestone.ticketCount;
+    const hasIncompleteTickets = milestone.doneTickets < milestone.totalTickets;
     if (status === 'DONE' && hasIncompleteTickets) {
       setPendingDone(milestone);
       return;

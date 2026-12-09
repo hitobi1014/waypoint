@@ -25,7 +25,7 @@ export const DoneConfirmDialog = ({
   onClose,
 }: DoneConfirmDialogProps) => {
   const remaining = milestone
-    ? milestone.ticketCount - milestone.completedTicketCount
+    ? milestone.totalTickets - milestone.doneTickets
     : 0;
 
   return (

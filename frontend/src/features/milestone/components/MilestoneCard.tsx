@@ -41,7 +41,7 @@ export const MilestoneCard = ({
   onDelete,
   onStatusChange,
 }: MilestoneCardProps) => {
-  const { ticketCount, completedTicketCount } = milestone;
+  const { totalTickets, doneTickets } = milestone;
   const navigate = useNavigate();
 
   // 완료(DONE)된 마일스톤은 마감일이 지나도 지연으로 보지 않는다
@@ -51,8 +51,7 @@ export const MilestoneCard = ({
   const overdueDays = milestone.dueDate
     ? differenceInCalendarDays(new Date(), parseISO(milestone.dueDate))
     : 0;
-  const progress =
-    ticketCount > 0 ? (completedTicketCount / ticketCount) * 100 : 0;
+  const progress = totalTickets > 0 ? (doneTickets / totalTickets) * 100 : 0;
 
   // 카드 자체가 포커스된 경우에만 키보드로 열기 (내부 버튼의 키 입력은 무시)
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -137,7 +136,7 @@ export const MilestoneCard = ({
               </span>
             )}
           </div>
-          {ticketCount > 0 ? (
+          {totalTickets > 0 ? (
             <div className="flex items-center gap-x-2">
               <PixelBar
                 value={progress}
@@ -147,7 +146,7 @@ export const MilestoneCard = ({
                 className="w-28"
               />
               <span className="text-muted-foreground">
-                {completedTicketCount}/{ticketCount}
+                {doneTickets}/{totalTickets}
               </span>
             </div>
           ) : (
