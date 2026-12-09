@@ -20,7 +20,7 @@ import {
   useCreateMilestone,
   useUpdateMilestone,
 } from '@/features/milestone/api/useMilestones.ts';
-import { MilestonePanelFooter } from '@/features/milestone/components/MilestonePanelFooter.tsx';
+import { MilestoneFormButtons } from '@/features/milestone/components/MilestoneFormButtons.tsx';
 import { MilestoneDateFields } from '@/features/milestone/components/fields/MilestoneDateFields.tsx';
 import { MilestoneStatusField } from '@/features/milestone/components/fields/MilestoneStatusField.tsx';
 import {
@@ -222,7 +222,7 @@ export const MilestonePanel = ({
             )}
           </FieldGroup>
 
-          <MilestonePanelFooter
+          <MilestoneFormButtons
             mode={mode}
             isSubmitting={isSubmitting}
             onCancel={() => handleOpenChange(false)}

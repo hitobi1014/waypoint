@@ -14,8 +14,10 @@ import { DoneConfirmDialog } from '@/features/milestone/components/DoneConfirmDi
 import { useMilestoneActions } from '@/features/milestone/hooks/useMilestoneActions.ts';
 import { Button } from '@/components/ui/button';
 import type { MilestoneStatus } from '@/features/milestone/constants/milestoneStatus.ts';
+import { useNavigate } from 'react-router-dom';
 
 const MilestoneDetailPage = () => {
+  const navigate = useNavigate();
   const { projectId, milestoneId } = useMilestoneParam();
   const {
     data: milestone,
@@ -84,7 +86,15 @@ const MilestoneDetailPage = () => {
         }
         actions={
           <div className="flex gap-x-4">
-            <Button>수정</Button>
+            <Button
+              onClick={() =>
+                navigate(
+                  `/projects/${projectId}/milestones/${milestoneId}/edit`,
+                )
+              }
+            >
+              수정
+            </Button>
             <Button variant="outline">삭제</Button>
           </div>
         }

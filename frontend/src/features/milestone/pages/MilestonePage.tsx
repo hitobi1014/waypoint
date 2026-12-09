@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { Button } from '@/components/ui/button.tsx';
@@ -37,6 +37,7 @@ const MilestonePage = () => {
   const [sortKey, setSortKey] = useState<MilestoneSortKey>('status');
   const [direction, setDirection] = useState<SortDirection>('asc');
   const actions = useMilestoneActions();
+  const navigate = useNavigate();
 
   const sortedMilestones = useMemo(
     () => sortMilestones(milestones ?? [], sortKey, direction),
@@ -138,18 +139,12 @@ const MilestonePage = () => {
                 )}
               </Button>
             </div>
-            <MilestonePanel
-              mode="create"
-              projectId={projectId}
-              projectStartDate={project.startDate}
-              projectDueDate={project.dueDate}
-              trigger={
-                <Button>
-                  <PixelIcon name="plus" />
-                  마일스톤 생성
-                </Button>
-              }
-            />
+            <Button
+              onClick={() => navigate(`/projects/${projectId}/milestones/new`)}
+            >
+              <PixelIcon name="plus" />
+              마일스톤 생성
+            </Button>
           </>
         }
       />
