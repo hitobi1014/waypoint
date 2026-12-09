@@ -10,11 +10,13 @@ interface MilestoneTicketsProps {
   milestone: Milestone;
 }
 export const MilestoneTickets = ({ milestone }: MilestoneTicketsProps) => {
-  /*
-  티켓목록에서 마일스톤으로 필터링?
-   */
   const { data: tickets, isLoading, isError } = useTickets(milestone.projectId);
-  const displayTickets = tickets && getMilestoneTickets(tickets, milestone.id);
+  // 완료된 티켓은 아래로 보내서 지금 볼 티켓이 위에 오게 한다 (sort는 순서를 유지한다)
+  const displayTickets =
+    tickets &&
+    getMilestoneTickets(tickets, milestone.id).sort(
+      (a, b) => Number(a.status === 'DONE') - Number(b.status === 'DONE'),
+    );
 
   const renderContent = () => {
     if (isLoading) {
@@ -56,7 +58,7 @@ export const MilestoneTickets = ({ milestone }: MilestoneTicketsProps) => {
       title={`연결된 티켓 (${displayTickets?.length ?? 0})`}
       actions={
         <PanelActionLink to={`/tickets?projectId=${milestone.projectId}`}>
-          보드에서 보기
+          프로젝트 보드에서 보기
         </PanelActionLink>
       }
       bodyClassName="p-0"
