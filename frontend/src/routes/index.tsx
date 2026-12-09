@@ -5,6 +5,8 @@ import { RequireAuth } from '@/features/auth/components/RequireAuth.tsx';
 import DashboardPage from '@/features/dashboard/pages/DashboardPage.tsx';
 import { ProjectList } from '@/features/project/pages/ProjectList';
 import ProjectDetail from '@/features/project/pages/ProjectDetail';
+import ProjectCreatePage from '@/features/project/pages/ProjectCreatePage';
+import ProjectEditPage from '@/features/project/pages/ProjectEditPage';
 import TicketList from '@/features/ticket/pages/TicketList';
 import TicketCreatePage from '@/features/ticket/pages/TicketCreatePage';
 import TicketDetailPage from '@/features/ticket/pages/TicketDetailPage';
@@ -36,8 +38,16 @@ export const router = createBrowserRouter([
             element: <ProjectList />,
           },
           {
+            path: 'projects/new',
+            element: <ProjectCreatePage />,
+          },
+          {
             path: 'projects/:projectId',
             element: <ProjectDetail />,
+          },
+          {
+            path: 'projects/:projectId/edit',
+            element: <ProjectEditPage />,
           },
           {
             path: 'projects/:projectId/milestones',

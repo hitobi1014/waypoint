@@ -93,10 +93,12 @@ export function useUpdateProject() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: CreateProjectSchema }) =>
       updateProject(id, data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['projects', variables.id] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-    },
+    // Promise 를 반환하면 다시 받은 뒤에 mutateAsync 가 끝나, 이동한 상세가 옛 값으로 깜빡이지 않는다
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['projects', variables.id] }),
+        queryClient.invalidateQueries({ queryKey: ['projects'] }),
+      ]),
   });
 }
 
