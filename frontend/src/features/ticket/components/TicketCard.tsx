@@ -1,4 +1,5 @@
 import type { TicketListResponse } from '@/features/ticket/types.ts';
+import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
 import { cn } from '@/lib/utils.ts';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
@@ -24,6 +25,7 @@ interface TicketCardProps {
   dropEffect?: 'drop' | 'done';
   onClick: (ticket: TicketListResponse) => void;
   onDelete: (ticket: TicketListResponse) => void;
+  onStatusChange?: (ticket: TicketListResponse, status: TicketStatus) => void;
 }
 
 export const TicketCard = ({
@@ -32,6 +34,7 @@ export const TicketCard = ({
   dropEffect,
   onClick,
   onDelete,
+  onStatusChange,
 }: TicketCardProps) => {
   const projectId = useProjectIdParam();
   const { ref: dragRef, isDragging } = useDraggable({
@@ -70,7 +73,13 @@ export const TicketCard = ({
       <CardHeader className="p-3">
         <div className="flex items-start justify-between gap-2">
           <h4 className="line-clamp-2">{ticket.title}</h4>
-          <TicketActionsMenu onDelete={() => onDelete(ticket)} />
+          <TicketActionsMenu
+            currentStatus={ticket.status}
+            onStatusChange={
+              onStatusChange && ((status) => onStatusChange(ticket, status))
+            }
+            onDelete={() => onDelete(ticket)}
+          />
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-y-2 p-3 pt-0">

@@ -26,7 +26,7 @@ const TicketDetailPage = () => {
   if (isError || !ticket) return <TicketNotFound />;
 
   return (
-    <div className="flex flex-col gap-6 px-10 py-7">
+    <div className="flex flex-col gap-6 px-4 py-5 md:px-10 md:py-7">
       <TicketDetailHeader
         ticket={ticket}
         projectName={projectName}

@@ -111,7 +111,7 @@ export const LabelFormDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:max-h-[90dvh] max-md:w-full max-md:max-w-full max-md:translate-x-0 max-md:translate-y-0 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] md:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {mode === 'create' ? '새 라벨 만들기' : '라벨 수정'}

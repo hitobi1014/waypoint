@@ -279,7 +279,7 @@ export function ProjectForm({ mode, initialData }: ProjectFormProps) {
           </PixelPanel>
         </main>
 
-        <div className="bg-card border-px-line sticky bottom-0 -mx-4 mt-6 border-t-2 px-4 py-3 @4xl:hidden">
+        <div className="bg-card border-px-line sticky bottom-0 -mx-4 mt-6 border-t-2 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] @4xl:hidden">
           {buttons(true)}
         </div>
       </form>

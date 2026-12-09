@@ -14,7 +14,7 @@ const MilestoneEditPage = () => {
   }
   // 폼은 defaultValues 를 처음 한 번만 읽으므로 데이터가 모두 온 뒤에 띄운다
   if (project.isLoading || milestone.isLoading) {
-    return <p className="text-muted-foreground p-8">불러오는 중...</p>;
+    return <p className="text-muted-foreground p-4 md:p-8">불러오는 중...</p>;
   }
   if (project.isError || !project.data) {
     return <PixelState state="error" title="프로젝트를 찾을 수 없습니다." />;

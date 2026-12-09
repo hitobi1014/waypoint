@@ -1,3 +1,4 @@
+import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 import type {
   KanbanColumn,
   TicketListResponse,
@@ -65,11 +66,19 @@ export const KanbanBoard = ({
     );
     if (newStatus == null) return;
 
-    const ticketId = Number(source.id);
-    const ticket = tickets.find((t) => t.id === ticketId);
-    // 티켓이 없거나 같은 컬럼에 놓았으면 변경 없음
-    if (ticket == null || ticket.status === newStatus) return;
+    const ticket = tickets.find((t) => t.id === Number(source.id));
+    if (ticket != null) changeStatus(ticket, newStatus);
+  };
 
+  // 드래그 드롭과 카드 메뉴(모바일 대안)가 함께 쓴다
+  const changeStatus = (
+    ticket: TicketListResponse,
+    newStatus: TicketStatus,
+  ) => {
+    // 같은 컬럼이면 변경 없음
+    if (ticket.status === newStatus) return;
+
+    const ticketId = ticket.id;
     setDroppedTicketId(ticketId);
 
     // 낙관적 업데이트로 이미 화면이 바뀌므로 실패했을 때만 알린다
@@ -88,7 +97,7 @@ export const KanbanBoard = ({
   };
 
   return (
-    <div className="scrollbar-subtle flex min-h-0 flex-1 gap-4 overflow-x-auto p-2 pb-3">
+    <div className="scrollbar-subtle flex min-h-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain p-2 pb-3 md:snap-none">
       <DragDropProvider onDragEnd={handleDragEnd}>
         {columns.map((column) => (
           <KanbanColumnComponent
@@ -98,6 +107,7 @@ export const KanbanBoard = ({
             droppedTicketId={droppedTicketId}
             onTicketClick={onTicketClick}
             onDelete={onDelete}
+            onStatusChange={changeStatus}
           />
         ))}
       </DragDropProvider>

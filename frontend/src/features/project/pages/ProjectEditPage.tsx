@@ -14,7 +14,9 @@ const ProjectEditPage = () => {
   // 폼은 defaultValues 를 처음 한 번만 읽으므로 데이터가 온 뒤에 띄운다
   if (isLoading) {
     return (
-      <p className="text-muted-foreground p-8">프로젝트를 불러오는 중...</p>
+      <p className="text-muted-foreground p-4 md:p-8">
+        프로젝트를 불러오는 중...
+      </p>
     );
   }
   if (isError || !project) {

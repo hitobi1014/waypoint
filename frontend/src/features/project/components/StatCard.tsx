@@ -14,9 +14,9 @@ export function StatCard({
 }: StatCardProps) {
   return (
     <Card>
-      <CardContent className="flex items-center gap-4 p-4">
+      <CardContent className="flex items-center gap-3 p-3 md:gap-4 md:p-4">
         {icon && (
-          <span className="bg-px-inset pixel-border pixel-border-strong flex size-12 shrink-0 items-center justify-center">
+          <span className="bg-px-inset pixel-border pixel-border-strong flex size-10 shrink-0 items-center justify-center md:size-12">
             <PixelIcon
               name={icon}
               className={cn('text-primary', iconClassName)}
@@ -24,7 +24,7 @@ export function StatCard({
           </span>
         )}
         <div className="min-w-0">
-          <p className="text-muted-foreground truncate">{label}</p>
+          <p className="text-muted-foreground md:truncate">{label}</p>
           <p className={cn('text-xl', valueClassName)}>
             {value}
             {suffix && (

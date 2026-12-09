@@ -9,7 +9,7 @@ import { TicketStatusWidget } from '@/features/dashboard/components/TicketStatus
 
 const DashboardPage = () => {
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <header className="mb-6 flex items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <Mascot state="idle" scale={4} decorative />

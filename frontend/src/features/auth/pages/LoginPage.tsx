@@ -36,7 +36,7 @@ export default function LoginPage() {
       : 'idle';
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
+    <main className="flex min-h-dvh items-center justify-center p-4">
       <div className="flex w-full max-w-96 flex-col gap-6">
         <div className="flex flex-col items-center gap-1">
           <Mascot state={mascotState} scale={6} decorative />

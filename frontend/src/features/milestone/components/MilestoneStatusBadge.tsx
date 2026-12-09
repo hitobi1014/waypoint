@@ -30,7 +30,7 @@ export const MilestoneStatusBadge = ({
           <button
             type="button"
             aria-label="마일스톤 상태 변경"
-            className="hover:bg-accent -ml-1.5 flex items-center gap-x-2 px-1.5 py-1"
+            className="hover:bg-accent -ml-1.5 flex items-center gap-x-2 px-1.5 py-1 max-md:min-h-11"
             onClick={(e) => e.stopPropagation()}
           />
         }

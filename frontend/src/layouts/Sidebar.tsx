@@ -4,6 +4,7 @@ import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import type { PixelIconName } from '@/components/pixel/pixelIcons.ts';
 import { Mascot } from '@/components/pixel/Mascot.tsx';
 import { UserMenu } from '@/features/auth/components/UserMenu.tsx';
+import { isPathActive } from '@/layouts/navigation.ts';
 import { cn } from '@/lib/utils.ts';
 
 interface MenuItem {
@@ -25,13 +26,10 @@ const menuGroups: MenuItem[][] = [
 
 export default function Sidebar() {
   const location = useLocation();
-  const isActive = (path: string) => {
-    if (path === '/') return location.pathname === '/';
-    return location.pathname.startsWith(path);
-  };
+  const isActive = (path: string) => isPathActive(location.pathname, path);
 
   return (
-    <aside className="bg-sidebar border-sidebar-border flex w-60 shrink-0 flex-col border-r-2">
+    <aside className="bg-sidebar border-sidebar-border hidden w-60 shrink-0 flex-col border-r-2 md:flex">
       {/* 로고 영역: 마스코트 + 서비스 이름 */}
       <div className="border-sidebar-border flex h-16 items-center gap-3 border-b-2 px-4">
         <Mascot state="idle" scale={2} decorative />

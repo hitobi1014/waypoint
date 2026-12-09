@@ -1,9 +1,10 @@
 import { Outlet } from 'react-router-dom';
+import { MobileTabBar } from '@/layouts/MobileTabBar.tsx';
 import Sidebar from '@/layouts/Sidebar.tsx';
 
 export function AppLayout() {
   return (
-    <div className="bg-background flex h-screen">
+    <div className="bg-background flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
       {/* 키보드 사용자가 사이드바를 건너뛰고 본문으로 갈 수 있는 링크 (포커스될 때만 보임) */}
       <a
         href="#main-content"
@@ -12,9 +13,13 @@ export function AppLayout() {
         본문으로 건너뛰기
       </a>
       <Sidebar />
-      <main id="main-content" className="flex-1 overflow-auto">
+      <main
+        id="main-content"
+        className="min-h-0 flex-1 overflow-auto overscroll-contain"
+      >
         <Outlet />
       </main>
+      <MobileTabBar />
     </div>
   );
 }

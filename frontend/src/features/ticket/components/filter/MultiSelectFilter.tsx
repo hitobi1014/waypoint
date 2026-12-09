@@ -109,7 +109,7 @@ export const MultiSelectFilter = <T extends string | number>({
             <button
               type="button"
               onClick={() => onChange([])}
-              className="underline"
+              className="underline max-md:min-h-11 max-md:px-2"
             >
               선택 해제
             </button>

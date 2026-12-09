@@ -49,8 +49,8 @@ export const CalendarToolbar = ({
   onToday,
 }: CalendarToolbarProps) => {
   return (
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-wrap items-center gap-2">
         {/*  프로젝트 선택*/}
         <Select
           value={projectId !== undefined ? projectId : 'all'}
@@ -58,7 +58,7 @@ export const CalendarToolbar = ({
             if (value) onProjectChange(value);
           }}
         >
-          <SelectTrigger className="min-w-36">
+          <SelectTrigger className="min-w-0 max-md:w-full md:min-w-36">
             <SelectValue>
               {projectId
                 ? projects.find((p) => p.id === projectId)?.name
@@ -87,7 +87,7 @@ export const CalendarToolbar = ({
         {/*  날짜 표기 년,월*/}
         <h3 className="text-primary">{title}</h3>
       </div>
-      <div className="flex items-center gap-x-4">
+      <div className="flex items-center justify-between gap-x-4">
         {/*  서브태스크 스위치*/}
         <div className="flex items-center space-x-2">
           <Switch
@@ -106,7 +106,13 @@ export const CalendarToolbar = ({
           }}
         >
           <ToggleGroupItem value="dayGridMonth">월간</ToggleGroupItem>
-          <ToggleGroupItem value="dayGridWeek">주간</ToggleGroupItem>
+          <ToggleGroupItem value="dayGridWeek" className="max-md:hidden">
+            주간
+          </ToggleGroupItem>
+          {/* 모바일 전용: 월 칸이 작아 목록 뷰를 함께 제공 */}
+          <ToggleGroupItem value="listWeek" className="md:hidden">
+            목록
+          </ToggleGroupItem>
         </ToggleGroup>
       </div>
     </div>

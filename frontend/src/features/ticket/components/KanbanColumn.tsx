@@ -1,3 +1,4 @@
+import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 import type {
   KanbanColumn as KanbanCol,
   TicketListResponse,
@@ -15,6 +16,7 @@ interface KanbanColumnProps {
   droppedTicketId: number | null;
   onTicketClick: (ticket: TicketListResponse) => void;
   onDelete: (ticket: TicketListResponse) => void;
+  onStatusChange: (ticket: TicketListResponse, status: TicketStatus) => void;
 }
 
 // 컬럼 = RPG 창: 제목 바(상태 뱃지 + 개수) + 카드 목록
@@ -24,6 +26,7 @@ export const KanbanColumn = ({
   droppedTicketId,
   onTicketClick,
   onDelete,
+  onStatusChange,
 }: KanbanColumnProps) => {
   const { ref, isDropTarget } = useDroppable({
     id: column.status,
@@ -33,7 +36,7 @@ export const KanbanColumn = ({
     <section
       aria-label={`${column.label} 컬럼`}
       className={cn(
-        'bg-card pixel-border flex min-h-0 w-72 shrink-0 flex-col',
+        'bg-card pixel-border flex min-h-0 w-[85%] shrink-0 snap-start flex-col md:w-72',
         isDropTarget && 'pixel-border-mint pixel-glow',
       )}
     >
@@ -70,6 +73,7 @@ export const KanbanColumn = ({
               }
               onClick={onTicketClick}
               onDelete={onDelete}
+              onStatusChange={onStatusChange}
             />
           ))
         )}

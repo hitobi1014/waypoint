@@ -1,4 +1,6 @@
 import type { ComponentType, SVGProps } from 'react';
+import { Download } from 'pixelarticons/react/Download.js';
+import { Filter } from 'pixelarticons/react/Filter.js';
 import { Plus } from 'pixelarticons/react/Plus.js';
 import { WarningDiamond } from 'pixelarticons/react/WarningDiamond.js';
 import { ChevronLeft } from 'pixelarticons/react/ChevronLeft.js';
@@ -82,6 +84,8 @@ export const ICONS = {
   github: Github,
   login: Login,
   logout: Logout,
+  download: Download,
+  filter: Filter,
 } as const satisfies Record<string, ComponentType<SVGProps<SVGSVGElement>>>;
 
 export type PixelIconName = keyof typeof ICONS;
