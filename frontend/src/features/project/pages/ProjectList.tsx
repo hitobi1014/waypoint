@@ -23,7 +23,7 @@ export function ProjectList() {
   return (
     <div className="p-4 md:p-8">
       {/* Header */}
-      <header className="mb-6 flex items-center justify-between">
+      <header className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-foreground text-xl">Projects</h1>
           <p className="text-muted-foreground mt-1">
@@ -34,7 +34,7 @@ export function ProjectList() {
         </div>
 
         {/* View Toggle */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center justify-between gap-4">
           <div className="bg-px-inset pixel-border pixel-border-strong flex gap-1 p-1">
             <button
               onClick={() => setViewMode('grid')}
