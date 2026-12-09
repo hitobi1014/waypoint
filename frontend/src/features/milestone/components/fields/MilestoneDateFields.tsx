@@ -36,7 +36,7 @@ export const MilestoneDateFields = ({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-4 @4xl:grid-cols-1">
         <Field>
           <CustomFieldLabel>시작일</CustomFieldLabel>
           <Controller

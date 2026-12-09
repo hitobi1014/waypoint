@@ -1,13 +1,11 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
-import { Link } from 'react-router-dom';
 import type {
   TicketInDetail,
   TicketSummary,
 } from '@/features/project/types.ts';
 import { TicketStatusProgressBar } from '@/features/project/components/detail/TicketStatusProgressBar.tsx';
-import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.ts';
-import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
-import { cn } from '@/lib/utils.ts';
+import { PanelActionLink } from '@/components/pixel/PanelActionLink.tsx';
+import { TicketLinkRow } from '@/features/ticket/components/TicketLinkRow.tsx';
 
 interface ProjectTicketsProps {
   id: number;
@@ -30,12 +28,9 @@ export const ProjectTickets = ({
       <CardHeader className="border-px-line border-b-2 py-4">
         <span className="flex justify-between gap-2">
           <h2 className="text-primary">티켓 ({totalTickets})</h2>
-          <Link
-            to={`/tickets?projectId=${id}`}
-            className="hover:text-foreground text-tone-navy-ink flex cursor-pointer items-center gap-2"
-          >
+          <PanelActionLink to={`/tickets?projectId=${id}`}>
             보드에서 보기
-          </Link>
+          </PanelActionLink>
         </span>
       </CardHeader>
 
@@ -55,29 +50,14 @@ export const ProjectTickets = ({
             </p>
           ) : (
             <div>
-              {recentTickets.map((ticket) => {
-                const statusConfig = TICKET_STATUS_CONFIG[ticket.status];
-                return (
-                  <div
-                    key={ticket.id}
-                    className="border-px-line flex items-center justify-between gap-2 border-b-2 border-dashed px-4 py-2 last:border-b-0"
-                  >
-                    {/* 좌측: Dot + 제목 */}
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={cn(
-                          'h-2 w-2 shrink-0',
-                          statusConfig.dotClassName,
-                        )}
-                      />
-                      <p>{ticket.title}</p>
-                    </div>
-
-                    {/* 우측: 상태 Badge */}
-                    <PixelBadge status={ticket.status} />
-                  </div>
-                );
-              })}
+              {recentTickets.map((ticket) => (
+                <TicketLinkRow
+                  key={ticket.id}
+                  id={ticket.id}
+                  title={ticket.title}
+                  status={ticket.status}
+                />
+              ))}
             </div>
           )}
         </div>

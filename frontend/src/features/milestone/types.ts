@@ -8,8 +8,8 @@ export interface Milestone {
   status: MilestoneStatus;
   startDate: string | null; // 'yyyy-MM-dd'
   dueDate: string | null; // 'yyyy-MM-dd'
-  ticketCount: number;
-  completedTicketCount: number;
+  totalTickets: number;
+  doneTickets: number;
   updatedAt: string; // ISO datetime
 }
 

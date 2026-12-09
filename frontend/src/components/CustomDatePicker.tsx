@@ -47,6 +47,8 @@ interface DatePickerProps {
   minDate?: Date;
   /** 선택 가능한 가장 늦은 날짜 */
   maxDate?: Date;
+  /** 선행 조건이 채워지기 전까지 입력과 달력을 막는다 */
+  disabled?: boolean;
 }
 
 // 값이 없을 때 달력이 처음 열리는 달: 오늘이 선택 가능 범위 밖이면 가장 가까운 경계로 이동
@@ -62,6 +64,7 @@ export function CustomDatePicker({
   onChange,
   minDate,
   maxDate,
+  disabled = false,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
   const date = value;
@@ -75,6 +78,7 @@ export function CustomDatePicker({
       <InputGroupInput
         value={inputValue}
         placeholder="날짜 선택"
+        disabled={disabled}
         onChange={(e) => {
           const newDate = parseInputDate(e.target.value);
           setInputValue(e.target.value);
@@ -101,6 +105,7 @@ export function CustomDatePicker({
                 variant="ghost"
                 size="icon-xs"
                 aria-label="Select date"
+                disabled={disabled}
               >
                 <PixelIcon name="calendar" className="size-4" />
                 <span className="sr-only">Select date</span>

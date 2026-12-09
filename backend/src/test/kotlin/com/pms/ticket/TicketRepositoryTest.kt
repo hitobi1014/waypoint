@@ -549,6 +549,44 @@ class TicketRepositoryTest {
     }
 
     @Test
+    @DisplayName("countTicketsByMilestones - 서브태스크는 전체/완료 개수에서 제외")
+    fun `countTicketsByMilestones excludes subtasks`() {
+        // given
+        val project = projectRepository.save(Project(name = "프로젝트 A"))
+        val milestoneId = 1L
+
+        val parent = ticketRepository.save(
+            Ticket(projectId = project.id!!, milestoneId = milestoneId, title = "부모", status = TicketStatus.DONE)
+        )
+        ticketRepository.save(
+            Ticket(projectId = project.id!!, milestoneId = milestoneId, title = "일반", status = TicketStatus.TODO)
+        )
+        // 같은 마일스톤에 지정된 서브태스크 (DONE 포함) - 집계에서 빠져야 한다
+        ticketRepository.save(
+            Ticket(projectId = project.id!!, milestoneId = milestoneId, title = "서브1", status = TicketStatus.DONE, parentTicketId = parent.id)
+        )
+        ticketRepository.save(
+            Ticket(projectId = project.id!!, milestoneId = milestoneId, title = "서브2", status = TicketStatus.TODO, parentTicketId = parent.id)
+        )
+        // 서브태스크만 마일스톤에 지정된 경우 그 마일스톤은 결과에 나오지 않는다
+        ticketRepository.save(
+            Ticket(projectId = project.id!!, milestoneId = 2L, title = "서브3", status = TicketStatus.DONE, parentTicketId = parent.id)
+        )
+
+        entityManager.flush()
+        entityManager.clear()
+
+        // when
+        val result = ticketRepository.countTicketsByMilestones(project.id!!)
+            .associate { it.milestoneId to (it.totalCount to it.doneCount) }
+
+        // then
+        assertEquals(setOf(milestoneId), result.keys)
+        assertEquals(2L, result[milestoneId]?.first)
+        assertEquals(1L, result[milestoneId]?.second)
+    }
+
+    @Test
     @DisplayName("countTicketsByMilestones - 마일스톤 없으면 빈 리스트")
     fun `countTicketsByMilestones returns empty list when no milestones`() {
         // given

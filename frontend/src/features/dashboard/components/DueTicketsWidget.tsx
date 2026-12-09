@@ -10,7 +10,7 @@ import {
   TicketRow,
   TicketRowList,
 } from '@/features/dashboard/components/TicketRow.tsx';
-import { getMainTickets } from '@/features/dashboard/utils/dashboardTickets.ts';
+import { getMainTickets } from '@/features/ticket/utils/mainTickets.ts';
 
 interface DueTicketItem {
   id: number;

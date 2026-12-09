@@ -1,7 +1,4 @@
-import {
-  StatCard,
-
-} from '@/features/project/components/StatCard.tsx';
+import { StatCard } from '@/features/project/components/StatCard.tsx';
 import type { StatCardProps } from '@/features/project/types.ts';
 
 interface ProjectStatsProps {

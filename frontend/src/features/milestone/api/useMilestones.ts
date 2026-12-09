@@ -25,6 +25,16 @@ export const useMilestones = (projectId: number | undefined) => {
   return useQuery(milestonesQueryOptions(projectId));
 };
 
+export const useMilestone = (
+  projectId: number | undefined,
+  milestoneId: number | undefined,
+) => {
+  return useQuery({
+    ...milestonesQueryOptions(projectId),
+    select: (milestones) => milestones.find((m) => m.id === milestoneId),
+  });
+};
+
 export const useCreateMilestone = () => {
   const queryClient = useQueryClient();
 
@@ -32,8 +42,9 @@ export const useCreateMilestone = () => {
     mutationFn: async (data: CreateMilestoneRequest) => {
       return api.post<Milestone>(`/milestones`, data);
     },
+    // Promise 를 반환하면 목록을 다시 받은 뒤에 mutateAsync 가 끝난다
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
+      return queryClient.invalidateQueries({
         queryKey: ['milestones', variables.projectId],
       });
     },
@@ -53,8 +64,9 @@ export const useUpdateMilestone = () => {
     }) => {
       return api.patch<Milestone>(`/milestones/${id}`, data);
     },
+    // Promise 를 반환하면 목록을 다시 받은 뒤에 mutateAsync 가 끝난다
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
+      return queryClient.invalidateQueries({
         queryKey: ['milestones', variables.data.projectId],
       });
     },

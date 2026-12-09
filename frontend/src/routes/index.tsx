@@ -5,6 +5,8 @@ import { RequireAuth } from '@/features/auth/components/RequireAuth.tsx';
 import DashboardPage from '@/features/dashboard/pages/DashboardPage.tsx';
 import { ProjectList } from '@/features/project/pages/ProjectList';
 import ProjectDetail from '@/features/project/pages/ProjectDetail';
+import ProjectCreatePage from '@/features/project/pages/ProjectCreatePage';
+import ProjectEditPage from '@/features/project/pages/ProjectEditPage';
 import TicketList from '@/features/ticket/pages/TicketList';
 import TicketCreatePage from '@/features/ticket/pages/TicketCreatePage';
 import TicketDetailPage from '@/features/ticket/pages/TicketDetailPage';
@@ -12,7 +14,10 @@ import TicketEditPage from '@/features/ticket/pages/TicketEditPage';
 import SubtaskCreatePage from '@/features/ticket/pages/SubtaskCreatePage';
 import Calendar from '@/features/calendar/pages/Calendar';
 import { LabelsPage } from '@/features/label/pages/LabelsPage';
-import MilestoneDetail from '@/features/milestone/pages/MilestoneDetail.tsx';
+import MilestonePage from '@/features/milestone/pages/MilestonePage.tsx';
+import MilestoneDetailPage from '@/features/milestone/pages/MilestoneDetailPage.tsx';
+import MilestoneCreatePage from '@/features/milestone/pages/MilestoneCreatePage.tsx';
+import MilestoneEditPage from '@/features/milestone/pages/MilestoneEditPage.tsx';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -33,12 +38,32 @@ export const router = createBrowserRouter([
             element: <ProjectList />,
           },
           {
+            path: 'projects/new',
+            element: <ProjectCreatePage />,
+          },
+          {
             path: 'projects/:projectId',
             element: <ProjectDetail />,
           },
           {
-            path: 'milestones/:projectId',
-            element: <MilestoneDetail />,
+            path: 'projects/:projectId/edit',
+            element: <ProjectEditPage />,
+          },
+          {
+            path: 'projects/:projectId/milestones',
+            element: <MilestonePage />,
+          },
+          {
+            path: 'projects/:projectId/milestones/:milestoneId',
+            element: <MilestoneDetailPage />,
+          },
+          {
+            path: 'projects/:projectId/milestones/new',
+            element: <MilestoneCreatePage />,
+          },
+          {
+            path: 'projects/:projectId/milestones/:milestoneId/edit',
+            element: <MilestoneEditPage />,
           },
           {
             path: 'tickets',

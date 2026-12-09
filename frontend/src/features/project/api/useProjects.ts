@@ -93,10 +93,12 @@ export function useUpdateProject() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: CreateProjectSchema }) =>
       updateProject(id, data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['projects', variables.id] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-    },
+    // Promise 를 반환하면 다시 받은 뒤에 mutateAsync 가 끝나, 이동한 상세가 옛 값으로 깜빡이지 않는다
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['projects', variables.id] }),
+        queryClient.invalidateQueries({ queryKey: ['projects'] }),
+      ]),
   });
 }
 
@@ -108,8 +110,13 @@ export function useDeleteProject() {
 
   return useMutation({
     mutationFn: deleteProject,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
+    onSuccess: (_, id) => {
+      // 삭제된 프로젝트의 캐시는 다시 받지 않고 버린다 (다시 받으면 404 에러가 잠깐 보인다)
+      queryClient.removeQueries({ queryKey: ['projects', id] });
+      queryClient.removeQueries({ queryKey: ['milestones', id] });
+      queryClient.invalidateQueries({ queryKey: ['projects'], exact: true });
+      // 프로젝트에 속한 티켓도 함께 지워지므로 티켓 목록을 갱신한다
+      queryClient.invalidateQueries({ queryKey: ['tickets'] });
     },
   });
 }

@@ -4,10 +4,6 @@ import {
   type TicketStatus,
 } from '@/features/ticket/constants/ticketStatus.ts';
 
-export const getMainTickets = (tickets: TicketListResponse[]) => {
-  return tickets.filter((t) => t.parentTicketId == null);
-};
-
 // 상태별 개수. 티켓이 없는 상태도 0으로 채워 모든 키가 존재하도록 보장한다
 export const countByStatus = (
   tickets: TicketListResponse[],

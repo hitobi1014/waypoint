@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { Button } from '@/components/ui/button.tsx';
@@ -13,7 +13,6 @@ import {
 import { useProject } from '@/features/project/api/useProjects.ts';
 import { ProjectHeader } from '@/features/project/components/detail/ProjectHeader.tsx';
 import { useMilestones } from '@/features/milestone/api/useMilestones.ts';
-import { MilestonePanel } from '@/features/milestone/components/MilestonePanel.tsx';
 import { DeleteMilestoneDialog } from '@/features/milestone/components/DeleteMilestoneDialog.tsx';
 import { DoneConfirmDialog } from '@/features/milestone/components/DoneConfirmDialog.tsx';
 import { useMilestoneActions } from '@/features/milestone/hooks/useMilestoneActions.ts';
@@ -25,7 +24,7 @@ import {
   type SortDirection,
 } from '@/features/milestone/constants/milestoneSort.ts';
 
-const MilestoneDetail = () => {
+const MilestonePage = () => {
   const projectId = Number(useParams<{ projectId: string }>().projectId);
   const { data: project, isLoading, isError } = useProject(projectId);
   const {
@@ -37,6 +36,7 @@ const MilestoneDetail = () => {
   const [sortKey, setSortKey] = useState<MilestoneSortKey>('status');
   const [direction, setDirection] = useState<SortDirection>('asc');
   const actions = useMilestoneActions();
+  const navigate = useNavigate();
 
   const sortedMilestones = useMemo(
     () => sortMilestones(milestones ?? [], sortKey, direction),
@@ -83,7 +83,6 @@ const MilestoneDetail = () => {
           <MilestoneCard
             key={milestone.id}
             milestone={milestone}
-            onEdit={actions.startEdit}
             onDelete={actions.startDelete}
             onStatusChange={actions.requestStatusChange}
           />
@@ -138,36 +137,16 @@ const MilestoneDetail = () => {
                 )}
               </Button>
             </div>
-            <MilestonePanel
-              mode="create"
-              projectId={projectId}
-              projectStartDate={project.startDate}
-              projectDueDate={project.dueDate}
-              trigger={
-                <Button>
-                  <PixelIcon name="plus" />
-                  마일스톤 생성
-                </Button>
-              }
-            />
+            <Button
+              onClick={() => navigate(`/projects/${projectId}/milestones/new`)}
+            >
+              <PixelIcon name="plus" />
+              마일스톤 생성
+            </Button>
           </>
         }
       />
       <main className="mt-6">{renderContent()}</main>
-      {actions.editing && (
-        <MilestonePanel
-          key={actions.editing.id}
-          mode="edit"
-          projectId={projectId}
-          projectStartDate={project.startDate}
-          projectDueDate={project.dueDate}
-          initialData={actions.editing}
-          open
-          onOpenChange={(open) => {
-            if (!open) actions.closeEdit();
-          }}
-        />
-      )}
       <DeleteMilestoneDialog
         milestone={actions.deleting}
         isDeleting={actions.isDeleting}
@@ -183,4 +162,4 @@ const MilestoneDetail = () => {
   );
 };
 
-export default MilestoneDetail;
+export default MilestonePage;
