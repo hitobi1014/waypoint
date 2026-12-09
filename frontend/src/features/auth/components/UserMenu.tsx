@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { InstallAppButton } from '@/components/pwa/InstallAppButton.tsx';
 import { useLogout, useMe } from '@/features/auth/api/useAuth.ts';
 
 /** 사이드바 아래: 접속한 사용자와 로그아웃 */
@@ -19,6 +20,7 @@ export const UserMenu = () => {
           로그아웃하지 못했습니다.
         </p>
       )}
+      <InstallAppButton />
       <Button
         variant="ghost"
         className="justify-start px-2"
