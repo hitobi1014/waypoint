@@ -125,7 +125,7 @@ export const CalendarView = () => {
         onToday={() => ref.current?.getApi().today()}
       />
       {/*  컨텐츠*/}
-      <div className="calendar min-h-[28rem] flex-1">
+      <div className="calendar min-h-0 flex-1 md:min-h-[28rem]">
         <FullCalendar
           ref={ref}
           plugins={[dayGridPlugin, listPlugin, interactionPlugin]}
