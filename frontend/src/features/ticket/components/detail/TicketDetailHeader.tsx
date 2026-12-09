@@ -1,7 +1,10 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
-import { Button } from '@/components/ui/button';
+import {
+  DeleteIconButton,
+  EditLinkButton,
+} from '@/components/DetailActionButtons.tsx';
 import type { Ticket } from '@/features/ticket/types.ts';
 
 interface TicketDetailHeaderProps {
@@ -16,8 +19,6 @@ export const TicketDetailHeader = ({
   projectName,
   onDelete,
 }: TicketDetailHeaderProps) => {
-  const navigate = useNavigate();
-
   return (
     <header className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -54,21 +55,8 @@ export const TicketDetailHeader = ({
           <span className="text-foreground font-medium">#{ticket.id}</span>
         </nav>
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={() => navigate(`/tickets/${ticket.id}/edit`)}
-          >
-            <PixelIcon name="edit" />
-            수정
-          </Button>
-          <Button
-            variant="outline"
-            className="text-destructive"
-            onClick={onDelete}
-          >
-            <PixelIcon name="trash" />
-            삭제
-          </Button>
+          <EditLinkButton to={`/tickets/${ticket.id}/edit`} />
+          <DeleteIconButton aria-label="티켓 삭제" onClick={onDelete} />
         </div>
       </div>
 

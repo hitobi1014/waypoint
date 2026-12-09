@@ -12,7 +12,10 @@ import { MilestonePeriod } from '@/features/milestone/components/detail-page/Mil
 import { DeleteMilestoneDialog } from '@/features/milestone/components/DeleteMilestoneDialog.tsx';
 import { DoneConfirmDialog } from '@/features/milestone/components/DoneConfirmDialog.tsx';
 import { useMilestoneActions } from '@/features/milestone/hooks/useMilestoneActions.ts';
-import { Button } from '@/components/ui/button';
+import {
+  DeleteIconButton,
+  EditLinkButton,
+} from '@/components/DetailActionButtons.tsx';
 import type { MilestoneStatus } from '@/features/milestone/constants/milestoneStatus.ts';
 import { useNavigate } from 'react-router-dom';
 
@@ -86,24 +89,16 @@ const MilestoneDetailPage = () => {
           )
         }
         actions={
-          <div className="flex gap-x-4">
-            <Button
-              onClick={() =>
-                navigate(
-                  `/projects/${projectId}/milestones/${milestoneId}/edit`,
-                )
-              }
-            >
-              수정
-            </Button>
-            <Button
-              variant="outline"
+          <>
+            <EditLinkButton
+              to={`/projects/${projectId}/milestones/${milestoneId}/edit`}
+            />
+            <DeleteIconButton
+              aria-label="마일스톤 삭제"
               disabled={!milestone}
               onClick={() => milestone && actions.startDelete(milestone)}
-            >
-              삭제
-            </Button>
-          </div>
+            />
+          </>
         }
       />
       <main className="@container mt-6">{renderContent()}</main>
