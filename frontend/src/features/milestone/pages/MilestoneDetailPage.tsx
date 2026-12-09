@@ -61,6 +61,7 @@ const MilestoneDetailPage = () => {
           <MilestonePeriod
             startDate={milestone.startDate}
             dueDate={milestone.dueDate}
+            isDone={milestone.status === 'DONE'}
           />
           <p className="text-muted-foreground">
             마지막 수정 {formatDisplayDateTime(milestone.updatedAt, '-')}
@@ -95,7 +96,13 @@ const MilestoneDetailPage = () => {
             >
               수정
             </Button>
-            <Button variant="outline">삭제</Button>
+            <Button
+              variant="outline"
+              disabled={!milestone}
+              onClick={() => milestone && actions.startDelete(milestone)}
+            >
+              삭제
+            </Button>
           </div>
         }
       />
@@ -103,7 +110,11 @@ const MilestoneDetailPage = () => {
       <DeleteMilestoneDialog
         milestone={actions.deleting}
         isDeleting={actions.isDeleting}
-        onConfirm={actions.confirmDelete}
+        onConfirm={async () => {
+          if (await actions.confirmDelete()) {
+            navigate(`/projects/${projectId}/milestones`, { replace: true });
+          }
+        }}
         onClose={actions.closeDelete}
       />
       <DoneConfirmDialog

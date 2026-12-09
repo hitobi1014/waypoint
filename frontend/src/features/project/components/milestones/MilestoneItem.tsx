@@ -6,14 +6,16 @@ import {
   formatDisplayDate,
   isPastDate,
 } from '@/utils/dateUtils.ts';
+import { Link } from 'react-router-dom';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelBar } from '@/components/pixel/PixelBar.tsx';
 
 interface MilestoneItemProps {
+  projectId: number;
   milestone: MilestoneDetail;
 }
 
-export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
+export const MilestoneItem = ({ projectId, milestone }: MilestoneItemProps) => {
   const milestoneStatusConfig = MILESTONE_STATUS_CONFIG[milestone.status];
 
   const dateRange = formatDateRange(milestone.startDate, milestone.dueDate);
@@ -45,10 +47,10 @@ export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
   };
 
   return (
-    // TODO 마일스톤 상세 페이지 생기면 Link 태그로 변경 후 이동 연결하기
-    <div
+    <Link
+      to={`/projects/${projectId}/milestones/${milestone.id}`}
       className={cn(
-        'grid grid-cols-1 gap-1 p-2',
+        'hover:bg-accent grid grid-cols-1 gap-1 p-2',
         dueDateIsPast && 'border-l-tone-danger-solid border-l-2 pl-3',
       )}
     >
@@ -85,6 +87,6 @@ export const MilestoneItem = ({ milestone }: MilestoneItemProps) => {
           {milestone.doneTickets}/{milestone.totalTickets}
         </p>
       </div>
-    </div>
+    </Link>
   );
 };

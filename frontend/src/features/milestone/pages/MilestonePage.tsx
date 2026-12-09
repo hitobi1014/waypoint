@@ -13,7 +13,6 @@ import {
 import { useProject } from '@/features/project/api/useProjects.ts';
 import { ProjectHeader } from '@/features/project/components/detail/ProjectHeader.tsx';
 import { useMilestones } from '@/features/milestone/api/useMilestones.ts';
-import { MilestonePanel } from '@/features/milestone/components/MilestonePanel.tsx';
 import { DeleteMilestoneDialog } from '@/features/milestone/components/DeleteMilestoneDialog.tsx';
 import { DoneConfirmDialog } from '@/features/milestone/components/DoneConfirmDialog.tsx';
 import { useMilestoneActions } from '@/features/milestone/hooks/useMilestoneActions.ts';
@@ -84,7 +83,6 @@ const MilestonePage = () => {
           <MilestoneCard
             key={milestone.id}
             milestone={milestone}
-            onEdit={actions.startEdit}
             onDelete={actions.startDelete}
             onStatusChange={actions.requestStatusChange}
           />
@@ -149,20 +147,6 @@ const MilestonePage = () => {
         }
       />
       <main className="mt-6">{renderContent()}</main>
-      {actions.editing && (
-        <MilestonePanel
-          key={actions.editing.id}
-          mode="edit"
-          projectId={projectId}
-          projectStartDate={project.startDate}
-          projectDueDate={project.dueDate}
-          initialData={actions.editing}
-          open
-          onOpenChange={(open) => {
-            if (!open) actions.closeEdit();
-          }}
-        />
-      )}
       <DeleteMilestoneDialog
         milestone={actions.deleting}
         isDeleting={actions.isDeleting}

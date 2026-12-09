@@ -19,7 +19,6 @@ export const ProjectMilestones = ({
       <CardHeader className="border-px-line border-b-2 p-4">
         <span className="flex justify-between gap-2">
           <h2 className="text-primary">마일스톤 ({totalMilestones || 0})</h2>
-          {/*TODO 마일스톤 view 이동 변경하기*/}
           <PanelActionLink to={`/projects/${id}/milestones`}>
             전체 보기
           </PanelActionLink>
@@ -27,7 +26,11 @@ export const ProjectMilestones = ({
       </CardHeader>
       <CardContent className="flex flex-col gap-2 px-4">
         {milestones.map((milestone) => (
-          <MilestoneItem key={milestone.id} milestone={milestone} />
+          <MilestoneItem
+            key={milestone.id}
+            projectId={id}
+            milestone={milestone}
+          />
         ))}
       </CardContent>
     </Card>

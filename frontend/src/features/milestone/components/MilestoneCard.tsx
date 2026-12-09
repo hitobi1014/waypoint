@@ -23,7 +23,6 @@ import { useNavigate } from 'react-router-dom';
 
 interface MilestoneCardProps {
   milestone: Milestone;
-  onEdit?: (milestone: Milestone) => void;
   onDelete?: (milestone: Milestone) => void;
   onStatusChange?: (milestone: Milestone, status: MilestoneStatus) => void;
 }
@@ -37,12 +36,12 @@ const formatPeriod = (startDate: string | null, dueDate: string | null) => {
 
 export const MilestoneCard = ({
   milestone,
-  onEdit,
   onDelete,
   onStatusChange,
 }: MilestoneCardProps) => {
   const { totalTickets, doneTickets } = milestone;
   const navigate = useNavigate();
+  const detailPath = `/projects/${milestone.projectId}/milestones/${milestone.id}`;
 
   // 완료(DONE)된 마일스톤은 마감일이 지나도 지연으로 보지 않는다
   const isOverdue =
@@ -58,7 +57,7 @@ export const MilestoneCard = ({
     if (e.target !== e.currentTarget) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      onEdit?.(milestone);
+      navigate(detailPath);
     }
   };
 
@@ -66,9 +65,7 @@ export const MilestoneCard = ({
     <div
       role="button"
       tabIndex={0}
-      onClick={() =>
-        navigate(`/projects/${milestone.projectId}/milestones/${milestone.id}`)
-      }
+      onClick={() => navigate(detailPath)}
       onKeyDown={handleKeyDown}
       className={cn(
         'bg-card pixel-border p-4 hover:[--pxb-color:var(--px-mint)]',
@@ -97,7 +94,7 @@ export const MilestoneCard = ({
             <PixelIcon name="more" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-            <DropdownMenuItem onClick={() => onEdit?.(milestone)}>
+            <DropdownMenuItem onClick={() => navigate(`${detailPath}/edit`)}>
               수정
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -113,7 +110,10 @@ export const MilestoneCard = ({
       {/*title, description*/}
       <h3 className="mt-1 font-semibold">{milestone.title}</h3>
       {milestone.description && (
-        <MarkdownView className="mt-2">{milestone.description}</MarkdownView>
+        // 긴 설명은 카드에서 잘라 보여주고 전체는 상세에서 본다
+        <div className="mt-2 max-h-24 overflow-hidden">
+          <MarkdownView>{milestone.description}</MarkdownView>
+        </div>
       )}
 
       {/*period, progress, updatedAt*/}
