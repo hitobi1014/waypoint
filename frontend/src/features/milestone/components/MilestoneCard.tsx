@@ -19,6 +19,7 @@ import {
   formatDisplayDateTime,
   isPastDate,
 } from '@/utils/dateUtils.ts';
+import { useNavigate } from 'react-router-dom';
 
 interface MilestoneCardProps {
   milestone: Milestone;
@@ -41,6 +42,7 @@ export const MilestoneCard = ({
   onStatusChange,
 }: MilestoneCardProps) => {
   const { ticketCount, completedTicketCount } = milestone;
+  const navigate = useNavigate();
 
   // 완료(DONE)된 마일스톤은 마감일이 지나도 지연으로 보지 않는다
   const isOverdue =
@@ -65,7 +67,9 @@ export const MilestoneCard = ({
     <div
       role="button"
       tabIndex={0}
-      onClick={() => onEdit?.(milestone)}
+      onClick={() =>
+        navigate(`/projects/${milestone.projectId}/milestones/${milestone.id}`)
+      }
       onKeyDown={handleKeyDown}
       className={cn(
         'bg-card pixel-border p-4 hover:[--pxb-color:var(--px-mint)]',
