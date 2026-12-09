@@ -7,6 +7,7 @@ import type {
 import { TicketStatusProgressBar } from '@/features/project/components/detail/TicketStatusProgressBar.tsx';
 import { TICKET_STATUS_CONFIG } from '@/features/ticket/constants/ticketStatus.ts';
 import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
+import { PanelActionLink } from '@/components/pixel/PanelActionLink.tsx';
 import { cn } from '@/lib/utils.ts';
 
 interface ProjectTicketsProps {
@@ -30,12 +31,9 @@ export const ProjectTickets = ({
       <CardHeader className="border-px-line border-b-2 py-4">
         <span className="flex justify-between gap-2">
           <h2 className="text-primary">티켓 ({totalTickets})</h2>
-          <Link
-            to={`/tickets?projectId=${id}`}
-            className="hover:text-foreground text-tone-navy-ink flex cursor-pointer items-center gap-2"
-          >
+          <PanelActionLink to={`/tickets?projectId=${id}`}>
             보드에서 보기
-          </Link>
+          </PanelActionLink>
         </span>
       </CardHeader>
 
