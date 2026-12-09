@@ -80,6 +80,15 @@ export default defineConfig({
       '/api': { target: 'http://localhost:8080', changeOrigin: false },
     },
   },
+  // pnpm build && pnpm preview 로 PWA(설치 버튼, 서비스 워커)를 확인할 때도 개발과 같은 포트/프록시를 쓴다.
+  // (개발 서버는 서비스 워커를 끄므로 설치 버튼이 뜨지 않는다. dev 와 preview 는 동시에 못 띄운다)
+  preview: {
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      '/api': { target: 'http://localhost:8080', changeOrigin: false },
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

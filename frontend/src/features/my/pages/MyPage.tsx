@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { Mascot } from '@/components/pixel/Mascot.tsx';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
+import { useInstallPrompt } from '@/components/pwa/installPrompt.ts';
 import { InstallAppButton } from '@/components/pwa/InstallAppButton.tsx';
 import { Button } from '@/components/ui/button';
 import { useLogout, useMe } from '@/features/auth/api/useAuth.ts';
@@ -14,6 +15,7 @@ const MyPage = () => {
   const isMobile = useIsMobile();
   const { data: user } = useMe();
   const logout = useLogout();
+  const { canInstall } = useInstallPrompt();
 
   if (!isMobile) return <Navigate to="/" replace />;
 
@@ -38,8 +40,13 @@ const MyPage = () => {
       </MyMenuGroup>
 
       <MyMenuGroup title="앱">
-        {/* 설치할 수 없는 상태에서는 버튼이 그려지지 않는다 */}
         <InstallAppButton className="min-h-14 w-full px-4" />
+        {/* 버튼이 안 보이는 이유를 알 수 있게 안내한다 */}
+        {!canInstall && (
+          <p className="text-muted-foreground px-4 py-3">
+            이미 설치했거나, 설치할 수 없는 환경입니다.
+          </p>
+        )}
       </MyMenuGroup>
 
       <MyMenuGroup title="계정">
