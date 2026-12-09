@@ -4,7 +4,6 @@ import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
 import { useProject } from '@/features/project/api/useProjects.ts';
 import { Button } from '@/components/ui/button';
-import { ProjectModal } from '@/features/project/components/modal/ProjectModal.tsx';
 import CustomBadge from '@/components/CustomBadge.tsx';
 import { cn } from '@/lib/utils.ts';
 import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
@@ -94,16 +93,14 @@ const ProjectDetail = () => {
           />
         }
         actions={
-          <ProjectModal
-            mode="edit"
-            initialData={project}
-            trigger={
-              <Button variant="outline">
-                <PixelIcon name="edit" />
-                수정
-              </Button>
-            }
-          />
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link to={`/projects/${project.id}/edit`} />}
+          >
+            <PixelIcon name="edit" />
+            수정
+          </Button>
         }
       />
       <main className="mt-6">
