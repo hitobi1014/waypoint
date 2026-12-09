@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { parseISO } from 'date-fns';
-import { Controller, useForm } from 'react-hook-form';
+import { addDays, parseISO } from 'date-fns';
+import { useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { CustomDatePicker } from '@/components/CustomDatePicker.tsx';
 import { CustomFieldLabel } from '@/components/CustomFieldLabel.tsx';
@@ -73,6 +74,8 @@ export function ProjectForm({ mode, initialData }: ProjectFormProps) {
     register,
     handleSubmit,
     control,
+    setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<CreateProjectSchema>({
     resolver: zodResolver(createProjectSchema),
@@ -90,6 +93,21 @@ export function ProjectForm({ mode, initialData }: ProjectFormProps) {
       repoName: initialData?.repoName ?? undefined,
     },
   });
+
+  // 종료일은 시작일을 입력한 뒤, 시작일 다음 날부터 고를 수 있다
+  const startDate = useWatch({ control, name: 'startDate' });
+  const minDueDate = startDate ? addDays(startDate, 1) : undefined;
+  // 종료일 입력창은 자체 문자열 상태가 있어서, 값을 비울 때 key 를 바꿔 다시 만든다
+  const [dueResetKey, setDueResetKey] = useState(0);
+
+  const handleStartDateChange = (date: Date | undefined) => {
+    const dueDate = getValues('dueDate');
+    // 시작일을 지웠거나 종료일이 새 시작일 이전이 되면 종료일을 비운다
+    if (dueDate && (!date || dueDate <= date)) {
+      setValue('dueDate', undefined as unknown as Date);
+      setDueResetKey((key) => key + 1);
+    }
+  };
 
   const onSubmit = async (data: CreateProjectSchema) => {
     try {
@@ -136,7 +154,7 @@ export function ProjectForm({ mode, initialData }: ProjectFormProps) {
           actions={<div className="hidden @4xl:flex">{buttons(false)}</div>}
         />
         {/* 모바일: 이름 → 설정 → 설명 한 열 / PC: 왼쪽 이름·설명, 오른쪽 설정 */}
-        <main className="mt-6 grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_350px] @4xl:items-start">
+        <main className="mt-6 grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_400px] @4xl:items-start">
           <PixelPanel
             title="이름"
             className="@4xl:col-start-1 @4xl:row-start-1"
@@ -200,7 +218,10 @@ export function ProjectForm({ mode, initialData }: ProjectFormProps) {
                     render={({ field }) => (
                       <CustomDatePicker
                         value={field.value}
-                        onChange={field.onChange}
+                        onChange={(date) => {
+                          field.onChange(date);
+                          handleStartDateChange(date);
+                        }}
                       />
                     )}
                   />
@@ -213,8 +234,11 @@ export function ProjectForm({ mode, initialData }: ProjectFormProps) {
                     control={control}
                     render={({ field }) => (
                       <CustomDatePicker
+                        key={dueResetKey}
                         value={field.value}
                         onChange={field.onChange}
+                        minDate={minDueDate}
+                        disabled={!startDate}
                       />
                     )}
                   />
