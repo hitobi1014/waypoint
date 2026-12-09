@@ -16,7 +16,10 @@ import { toApiDate } from '@/utils/dateUtils.ts';
 import { toast } from '@/components/ui/toast.tsx';
 import { Field, FieldGroup } from '@/components/ui/field.tsx';
 import { CustomFieldLabel } from '@/components/CustomFieldLabel.tsx';
-import { MilestoneContentFields } from '@/features/milestone/components/fields/MilestoneContentFields.tsx';
+import {
+  MilestoneDescriptionField,
+  MilestoneTitleField,
+} from '@/features/milestone/components/fields/MilestoneContentFields.tsx';
 import { MilestoneDateFields } from '@/features/milestone/components/fields/MilestoneDateFields.tsx';
 import { MilestoneStatusField } from '@/features/milestone/components/fields/MilestoneStatusField.tsx';
 import { MilestoneFormButtons } from '@/features/milestone/components/MilestoneFormButtons.tsx';
@@ -117,59 +120,81 @@ export const MilestoneForm = ({
   };
 
   return (
-    <div className="p-8">
-      <form onSubmit={form.handleSubmit(onSubmit)}>
+    // 컨테이너 쿼리(@4xl)는 자손에만 적용되므로 패딩은 안쪽 div 에 둔다
+    <div className="@container">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="p-4 @4xl:p-8">
         <ProjectHeader
           backLabel={mode === 'edit' ? '마일스톤 상세' : '마일스톤 목록'}
           backTo={backPath}
           title={mode === 'create' ? '새 마일스톤' : '마일스톤 수정'}
           actions={
-            <MilestoneFormButtons
-              mode={mode}
-              isSubmitting={isSubmitting}
-              onCancel={() => navigate(backPath)}
-            />
+            // 모바일에서는 하단 고정 바에 버튼을 둔다
+            <div className="hidden @4xl:flex">
+              <MilestoneFormButtons
+                mode={mode}
+                isSubmitting={isSubmitting}
+                onCancel={() => navigate(backPath)}
+              />
+            </div>
           }
         />
-        <main className="@container mt-6">
-          <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_350px]">
-            <PixelPanel title="내용">
-              <MilestoneContentFields form={form} />
-            </PixelPanel>
+        {/* 모바일: 타이틀 → 설정 → 설명 순서로 한 열 / PC: 왼쪽 타이틀·설명, 오른쪽 설정 */}
+        <main className="mt-6 grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_350px] @4xl:items-start">
+          <PixelPanel
+            title="타이틀"
+            className="@4xl:col-start-1 @4xl:row-start-1"
+          >
+            <MilestoneTitleField form={form} />
+          </PixelPanel>
 
-            <PixelPanel title="설정">
-              <FieldGroup>
-                {/*3. 상태 (수정 시에만)*/}
-                {mode === 'edit' && (
-                  <Field>
-                    <CustomFieldLabel htmlFor="milestone-status">
-                      상태
-                    </CustomFieldLabel>
-                    <Controller
-                      name="status"
-                      control={form.control}
-                      render={({ field }) => (
-                        <MilestoneStatusField
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        />
-                      )}
-                    />
-                  </Field>
-                )}
+          <PixelPanel
+            title="설정"
+            className="@4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1"
+          >
+            <FieldGroup>
+              {mode === 'edit' && (
+                <Field>
+                  <CustomFieldLabel htmlFor="milestone-status">
+                    상태
+                  </CustomFieldLabel>
+                  <Controller
+                    name="status"
+                    control={form.control}
+                    render={({ field }) => (
+                      <MilestoneStatusField
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      />
+                    )}
+                  />
+                </Field>
+              )}
+              <MilestoneDateFields
+                control={form.control}
+                startDateError={errors.startDate}
+                dueDateError={errors.dueDate}
+                projectStartDate={projectStartDate}
+                projectDueDate={projectDueDate}
+              />
+            </FieldGroup>
+          </PixelPanel>
 
-                {/*4. 시작일 / 종료일*/}
-                <MilestoneDateFields
-                  control={form.control}
-                  startDateError={errors.startDate}
-                  dueDateError={errors.dueDate}
-                  projectStartDate={projectStartDate}
-                  projectDueDate={projectDueDate}
-                />
-              </FieldGroup>
-            </PixelPanel>
-          </div>
+          <PixelPanel
+            title="설명"
+            className="@4xl:col-start-1 @4xl:row-start-2"
+          >
+            <MilestoneDescriptionField form={form} />
+          </PixelPanel>
         </main>
+
+        <div className="bg-card border-px-line sticky bottom-0 -mx-4 mt-6 border-t-2 px-4 py-3 @4xl:hidden">
+          <MilestoneFormButtons
+            mode={mode}
+            isSubmitting={isSubmitting}
+            onCancel={() => navigate(backPath)}
+            stretch
+          />
+        </div>
       </form>
     </div>
   );

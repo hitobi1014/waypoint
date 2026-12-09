@@ -7,16 +7,19 @@ interface MilestoneFormButtonsProps {
   mode: FormMode;
   isSubmitting: boolean;
   onCancel: () => void;
+  // 모바일 하단 바: 버튼을 가로로 채우고(취소 1 : 확인 2) 안내 문구는 숨긴다
+  stretch?: boolean;
 }
 
 export const MilestoneFormButtons = ({
   mode,
   isSubmitting,
   onCancel,
+  stretch = false,
 }: MilestoneFormButtonsProps) => {
   return (
     <div className="flex w-full items-center gap-4">
-      {mode === 'create' && (
+      {mode === 'create' && !stretch && (
         <div className="text-muted-foreground flex items-center gap-x-2">
           <div
             className={cn(
@@ -27,11 +30,25 @@ export const MilestoneFormButtons = ({
           예정 상태로 생성됩니다
         </div>
       )}
-      <div className="ml-auto flex items-center gap-4">
-        <Button type="button" variant="outline" onClick={onCancel}>
+      <div
+        className={cn(
+          'flex items-center gap-4',
+          stretch ? 'flex-1' : 'ml-auto',
+        )}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          className={cn(stretch && 'flex-1')}
+          onClick={onCancel}
+        >
           취소
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          className={cn(stretch && 'flex-[2]')}
+          disabled={isSubmitting}
+        >
           {mode === 'create' ? '생성' : '수정'}
         </Button>
       </div>

@@ -9,19 +9,17 @@ import {
   type MilestoneFormValues,
 } from '@/features/milestone/schemas/milestoneSchema.ts';
 
-interface MilestoneContentFieldsProps {
+interface MilestoneFieldProps {
   form: UseFormReturn<MilestoneFormValues>;
 }
 
-// 타이틀 + 설명 입력
-export const MilestoneContentFields = ({
-  form,
-}: MilestoneContentFieldsProps) => {
+// 타이틀 입력
+export const MilestoneTitleField = ({ form }: MilestoneFieldProps) => {
   const { errors } = form.formState;
   const title = useWatch({ control: form.control, name: 'title' });
 
   return (
-    <FieldGroup className="flex-1">
+    <FieldGroup>
       <Field>
         <div className="flex items-center justify-between">
           <CustomFieldLabel htmlFor="milestone-title" required>
@@ -39,7 +37,16 @@ export const MilestoneContentFields = ({
         />
         <FieldError errors={[errors.title]} />
       </Field>
+    </FieldGroup>
+  );
+};
 
+// 설명 입력
+export const MilestoneDescriptionField = ({ form }: MilestoneFieldProps) => {
+  const { errors } = form.formState;
+
+  return (
+    <FieldGroup>
       <Field>
         <CustomFieldLabel htmlFor="milestone-description">
           설명
