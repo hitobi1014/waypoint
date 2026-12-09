@@ -26,7 +26,7 @@ export const LabelFormFooter = ({
       </Button>
       <Button type="submit" disabled={isSubmitting}>
         {mode === 'create' ? '생성' : '저장'}
-        <span className="ml-1 flex items-center gap-1">
+        <span className="ml-1 flex items-center gap-1 max-md:hidden">
           <kbd className={KEYCAP_CLASS}>
             {isMac ? <Command className="size-3" /> : 'Ctrl'}
           </kbd>
