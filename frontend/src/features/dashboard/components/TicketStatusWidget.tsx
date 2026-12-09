@@ -1,7 +1,7 @@
 import { DashboardWidget } from '@/features/dashboard/components/DashboardWidget.tsx';
 import { useTickets } from '@/features/ticket/api/useTickets.ts';
 import { TicketStatusBar } from '@/features/ticket/components/TicketStatusBar.tsx';
-import { getMainTickets } from '@/features/dashboard/utils/dashboardTickets.ts';
+import { getMainTickets } from '@/features/ticket/utils/mainTickets.ts';
 import { countByStatus } from '@/features/ticket/utils/countByStatus.ts';
 import { TicketStatusCountList } from '@/features/ticket/components/TicketStatusCountList.tsx';
 

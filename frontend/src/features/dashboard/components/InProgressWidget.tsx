@@ -11,7 +11,7 @@ import {
   TICKET_STATUS_CONFIG,
   type TicketStatus,
 } from '@/features/ticket/constants/ticketStatus.ts';
-import { getMainTickets } from '@/features/dashboard/utils/dashboardTickets.ts';
+import { getMainTickets } from '@/features/ticket/utils/mainTickets.ts';
 
 interface InProgressTicketItem {
   id: number;

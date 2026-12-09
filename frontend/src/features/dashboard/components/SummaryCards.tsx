@@ -2,7 +2,7 @@ import { useProjects } from '@/features/project/api/useProjects.ts';
 import { useTickets } from '@/features/ticket/api/useTickets.ts';
 import { StatCard } from '@/features/project/components/StatCard.tsx';
 import { getDaysUntil } from '@/utils/dateUtils.ts';
-import { getMainTickets } from '@/features/dashboard/utils/dashboardTickets.ts';
+import { getMainTickets } from '@/features/ticket/utils/mainTickets.ts';
 
 export const SummaryCards = () => {
   const { data: projects } = useProjects();
