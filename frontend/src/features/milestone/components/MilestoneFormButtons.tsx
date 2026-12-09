@@ -3,7 +3,7 @@ import { MILESTONE_STATUS_CONFIG } from '@/features/milestone/constants/mileston
 import { cn } from '@/lib/utils.ts';
 import type { FormMode } from '@/types/form.ts';
 
-interface MilestonePanelFooterProps {
+interface MilestoneFormButtonsProps {
   mode: FormMode;
   isSubmitting: boolean;
   onCancel: () => void;
@@ -13,7 +13,7 @@ export const MilestoneFormButtons = ({
   mode,
   isSubmitting,
   onCancel,
-}: MilestonePanelFooterProps) => {
+}: MilestoneFormButtonsProps) => {
   return (
     <div className="flex w-full items-center gap-4">
       {mode === 'create' && (

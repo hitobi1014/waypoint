@@ -7,12 +7,11 @@ import {
 import type { MilestoneStatus } from '@/features/milestone/constants/milestoneStatus.ts';
 import type { Milestone } from '@/features/milestone/types.ts';
 
-// 카드에서 일어나는 수정/상태변경/삭제 흐름과 관련 다이얼로그 상태를 관리
+// 카드·상세에서 일어나는 상태변경/삭제 흐름과 관련 다이얼로그 상태를 관리
 export const useMilestoneActions = () => {
   const updateMilestone = useUpdateMilestone();
   const deleteMilestone = useDeleteMilestone();
 
-  const [editing, setEditing] = useState<Milestone | null>(null);
   const [deleting, setDeleting] = useState<Milestone | null>(null);
   const [pendingDone, setPendingDone] = useState<Milestone | null>(null);
 
@@ -59,8 +58,9 @@ export const useMilestoneActions = () => {
     setPendingDone(null);
   };
 
+  // 삭제에 성공했는지 반환한다 (상세 페이지에서 목록으로 이동할 때 사용)
   const confirmDelete = async () => {
-    if (!deleting) return;
+    if (!deleting) return false;
     try {
       await deleteMilestone.mutateAsync({
         id: deleting.id,
@@ -68,6 +68,7 @@ export const useMilestoneActions = () => {
       });
       toast.add({ description: '마일스톤이 삭제되었습니다' });
       setDeleting(null);
+      return true;
     } catch (error: unknown) {
       toast.add({
         type: 'error',
@@ -75,16 +76,14 @@ export const useMilestoneActions = () => {
           error instanceof Error ? error.message : '삭제에 실패했습니다',
         priority: 'high',
       });
+      return false;
     }
   };
 
   return {
-    editing,
     deleting,
     pendingDone,
     isDeleting: deleteMilestone.isPending,
-    startEdit: setEditing,
-    closeEdit: () => setEditing(null),
     startDelete: setDeleting,
     closeDelete: () => setDeleting(null),
     closeDone: () => setPendingDone(null),
