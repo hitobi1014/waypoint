@@ -10,6 +10,8 @@ import {
   useTicketFilterStore,
   useTicketUIStore,
 } from '@/features/ticket/store.ts';
+import { TicketCardList } from '@/features/ticket/components/table/TicketCardList.tsx';
+import { useIsMobile } from '@/hooks/useMediaQuery.ts';
 import { TicketTable } from '@/features/ticket/components/table/TicketTable.tsx';
 import { TicketFilterBar } from '@/features/ticket/components/filter/TicketFilterBar.tsx';
 import { Separator } from '@/components/ui/separator';
@@ -28,6 +30,7 @@ const TicketList = () => {
     refetch,
   } = useTickets(projectId);
   const { viewMode } = useTicketUIStore();
+  const isMobile = useIsMobile();
   const { filters, setFilters } = useTicketFilterStore();
 
   const filterTicketList = filterTickets(
@@ -74,6 +77,17 @@ const TicketList = () => {
       );
     }
 
+    // 구조 자체가 다르므로 여기만 JS 분기: 모바일은 카드, 데스크톱은 표
+    if (isMobile)
+      return (
+        <TicketCardList
+          isLoading={isLoading}
+          tickets={filterTicketList}
+          onTicketClick={(ticket) => openDetail(ticket.id)}
+          onDelete={setDeleteTarget}
+        />
+      );
+
     return (
       <TicketTable
         isLoading={isLoading}
@@ -85,7 +99,7 @@ const TicketList = () => {
   };
 
   return (
-    <div className="flex h-full flex-col p-8">
+    <div className="flex h-full flex-col p-4 md:p-8">
       <header className="mb-6">
         <h1 className="text-xl">티켓 관리</h1>
         <TicketFilters onCreate={openCreate} />

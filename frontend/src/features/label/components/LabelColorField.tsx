@@ -53,7 +53,7 @@ export const LabelColorField = ({
                   aria-pressed={isSelected}
                   onClick={() => onChange(color)}
                   className={cn(
-                    'pixel-border flex size-7 items-center justify-center [--pxb-color:transparent] hover:[--pxb-color:var(--px-text-dim)]',
+                    'pixel-border flex size-7 items-center justify-center [--pxb-color:transparent] hover:[--pxb-color:var(--px-text-dim)] max-md:size-9',
                     isSelected && '[--pxb-color:var(--px-mint)]',
                   )}
                   style={{ backgroundColor: color }}

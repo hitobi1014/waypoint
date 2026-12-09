@@ -8,6 +8,16 @@ import type {
   TicketListResponse,
 } from '@/features/ticket/types.ts';
 import { useMemo } from 'react';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import { countByFilterOption } from '@/features/ticket/utils/countByFilterOption.ts';
 
 interface TicketFilterBarProps {
@@ -26,8 +36,11 @@ export const TicketFilterBar = ({
     [tickets, value],
   );
 
-  return (
-    <div>
+  const activeCount =
+    value.status.length + value.priority.length + value.label.length;
+
+  const filters = (
+    <>
       <MultiSelectFilter
         label="상태"
         options={TICKET_STATUS_OPTIONS}
@@ -49,6 +62,33 @@ export const TicketFilterBar = ({
         onChange={(label) => onChange({ ...value, label })}
         getCount={(labelId) => counts.label[labelId] ?? 0}
       />
-    </div>
+    </>
+  );
+
+  return (
+    <>
+      {/* 데스크톱: 필터를 한 줄로 나열 */}
+      <div className="max-md:hidden">{filters}</div>
+
+      {/* 모바일: 버튼 하나로 모아 바텀 시트에서 선택 */}
+      <Sheet>
+        <SheetTrigger
+          render={<Button variant="outline" className="md:hidden" />}
+        >
+          <PixelIcon name="filter" className="size-4" />
+          필터
+          {activeCount > 0 && <Badge>{activeCount}</Badge>}
+        </SheetTrigger>
+        <SheetContent
+          side="bottom"
+          className="max-h-[85dvh] pb-[env(safe-area-inset-bottom)]"
+        >
+          <SheetHeader>
+            <SheetTitle>필터</SheetTitle>
+          </SheetHeader>
+          <div className="flex flex-wrap gap-2 px-4 pb-4">{filters}</div>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 };

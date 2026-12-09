@@ -10,6 +10,8 @@ import FullCalendar from '@fullcalendar/react';
 import koLocale from '@fullcalendar/core/locales/ko';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import listPlugin from '@fullcalendar/list';
+import { useIsMobile } from '@/hooks/useMediaQuery.ts';
 import { ticketsToEvents } from '@/features/calendar/utils/ticketsToEvents.ts';
 import { compareParentFirst } from '@/features/calendar/utils/eventOrder.ts';
 import { createAllowEventDrop } from '@/features/calendar/utils/allowEventDrop.ts';
@@ -27,7 +29,11 @@ interface Range {
 }
 
 export const CalendarView = () => {
-  const [view, setView] = useState<CalendarViewType>('dayGridMonth');
+  const isMobile = useIsMobile();
+  // 모바일은 목록 뷰로 시작한다 (월 칸이 너무 작다). 이후 전환은 사용자가 한다
+  const [view, setView] = useState<CalendarViewType>(
+    isMobile ? 'listWeek' : 'dayGridMonth',
+  );
   const [projectId, setProjectId] = useState<number | undefined>(undefined);
   const [title, setTitle] = useState<string>('');
   const [range, setRange] = useState<Range | undefined>();
@@ -122,7 +128,8 @@ export const CalendarView = () => {
       <div className="calendar min-h-[28rem] flex-1">
         <FullCalendar
           ref={ref}
-          plugins={[dayGridPlugin, interactionPlugin]}
+          plugins={[dayGridPlugin, listPlugin, interactionPlugin]}
+          longPressDelay={300} // 터치에서 길게 눌러야 드래그: 스크롤과 충돌 방지
           editable={true}
           eventDurationEditable={false}
           eventAllow={createAllowEventDrop(milestones)}
@@ -143,7 +150,7 @@ export const CalendarView = () => {
           eventContent={(arg) => <CalendarEvent arg={arg} />}
           eventClick={(arg) => navigate(`/tickets/${arg.event.id}`)}
           height="100%" // 부모(.calendar) 높이에 맞춰 주 칸이 균등 분배 → 페이지 스크롤 없음
-          dayMaxEvents // 칸 높이에 들어가는 만큼만 보이고 나머지는 +N more
+          dayMaxEvents={isMobile ? 2 : true} // 데스크톱: 칸 높이만큼, 모바일: 2개까지 보이고 나머지는 +N more
         />
       </div>
     </div>

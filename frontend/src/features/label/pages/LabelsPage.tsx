@@ -90,7 +90,7 @@ export const LabelsPage = () => {
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <header className="mb-6">
         <h1 className="text-foreground text-xl">라벨</h1>
         <p className="text-muted-foreground mt-1">
@@ -99,7 +99,7 @@ export const LabelsPage = () => {
       </header>
 
       <div className="mb-4 flex items-center justify-between gap-4">
-        <div className="relative w-64">
+        <div className="relative min-w-0 flex-1 md:w-64 md:flex-none">
           <PixelIcon
             name="search"
             className="text-muted-foreground absolute top-3 left-2 size-4"

@@ -38,12 +38,12 @@ export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
   };
 
   return (
-    <div className="mt-4 flex items-center justify-between gap-4">
+    <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
       <Select
         value={projectId !== undefined ? String(projectId) : 'all'}
         onValueChange={handleProjectChange}
       >
-        <SelectTrigger className="w-64">
+        <SelectTrigger className="w-full md:w-64">
           <SelectValue placeholder="프로젝트 선택">{displayValue}</SelectValue>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>
@@ -55,7 +55,7 @@ export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
           ))}
         </SelectContent>
       </Select>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div className="bg-px-inset pixel-border pixel-border-strong flex gap-1 p-1">
           <button
             type="button"
