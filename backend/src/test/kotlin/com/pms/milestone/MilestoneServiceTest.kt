@@ -5,6 +5,8 @@ import com.pms.common.exception.InvalidInputException
 import com.pms.milestone.fixture.MilestoneFixture
 import com.pms.project.ProjectRepository
 import com.pms.project.fixture.ProjectFixture
+import com.pms.ticket.TicketRepository
+import com.pms.ticket.dto.MilestoneTicketCount
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
@@ -12,6 +14,7 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -30,6 +33,15 @@ class MilestoneServiceTest {
 
     @MockK
     private lateinit var projectRepository: ProjectRepository
+
+    @MockK
+    private lateinit var ticketRepository: TicketRepository
+
+    /** 기본값: 어떤 마일스톤에도 티켓이 없다. 개수가 필요한 테스트는 자기 stub으로 덮어쓴다. */
+    @BeforeEach
+    fun stubNoTickets() {
+        every { ticketRepository.countTicketsByMilestones(any()) } returns emptyList()
+    }
 
     @Test
     @DisplayName("getMilestones - 빈 목록 반환")
@@ -227,6 +239,102 @@ class MilestoneServiceTest {
         verify(exactly = 1) { milestoneRepository.findByProjectId(projectId) }
     }
 
+    // ---------- getMilestones 티켓 개수 ----------
+
+    @Test
+    @DisplayName("getMilestones - 티켓이 없는 마일스톤은 0/0으로 채움")
+    fun `getMilestones fills zero when milestone has no tickets`() {
+        // given
+        val projectId = 1L
+        every { milestoneRepository.findByProjectId(projectId) } returns
+            listOf(MilestoneFixture.create(id = 1L, projectId = projectId))
+
+        // when
+        val result = milestoneService.getMilestones(projectId)
+
+        // then
+        assertEquals(0, result[0].totalTickets)
+        assertEquals(0, result[0].doneTickets)
+    }
+
+    @Test
+    @DisplayName("getMilestones - 티켓 개수를 마일스톤별로 매핑하고, 집계가 없는 마일스톤은 0")
+    fun `getMilestones maps ticket counts per milestone`() {
+        // given
+        val projectId = 1L
+        every { milestoneRepository.findByProjectId(projectId) } returns listOf(
+            MilestoneFixture.create(id = 1L, projectId = projectId),
+            MilestoneFixture.create(id = 2L, projectId = projectId),
+            MilestoneFixture.create(id = 3L, projectId = projectId),
+        )
+        every { ticketRepository.countTicketsByMilestones(projectId) } returns listOf(
+            MilestoneTicketCount(milestoneId = 1L, totalCount = 5L, doneCount = 2L),
+            MilestoneTicketCount(milestoneId = 2L, totalCount = 3L, doneCount = 3L),
+        )
+
+        // when
+        val result = milestoneService.getMilestones(projectId)
+
+        // then
+        assertEquals(5, result[0].totalTickets)
+        assertEquals(2, result[0].doneTickets)
+        assertEquals(3, result[1].totalTickets)
+        assertEquals(3, result[1].doneTickets)
+        assertEquals(0, result[2].totalTickets)
+        assertEquals(0, result[2].doneTickets)
+    }
+
+    @Test
+    @DisplayName("getMilestones - 목록에 없는(삭제된) 마일스톤의 집계는 무시")
+    fun `getMilestones ignores counts of milestones not in list`() {
+        // given - 마일스톤 99는 soft delete되어 목록에는 없지만 티켓에 milestoneId가 남아 집계에는 나온다
+        val projectId = 1L
+        every { milestoneRepository.findByProjectId(projectId) } returns
+            listOf(MilestoneFixture.create(id = 1L, projectId = projectId))
+        every { ticketRepository.countTicketsByMilestones(projectId) } returns listOf(
+            MilestoneTicketCount(milestoneId = 1L, totalCount = 2L, doneCount = 1L),
+            MilestoneTicketCount(milestoneId = 99L, totalCount = 7L, doneCount = 7L),
+        )
+
+        // when
+        val result = milestoneService.getMilestones(projectId)
+
+        // then
+        assertEquals(1, result.size)
+        assertEquals(1L, result[0].id)
+        assertEquals(2, result[0].totalTickets)
+        assertEquals(1, result[0].doneTickets)
+    }
+
+    @Test
+    @DisplayName("getMilestones - 마일스톤이 여러 개여도 집계 쿼리는 1번 (N+1 없음)")
+    fun `getMilestones runs aggregation once regardless of milestone count`() {
+        // given
+        val projectId = 1L
+        every { milestoneRepository.findByProjectId(projectId) } returns
+            (1L..10L).map { MilestoneFixture.create(id = it, projectId = projectId) }
+
+        // when
+        milestoneService.getMilestones(projectId)
+
+        // then
+        verify(exactly = 1) { milestoneRepository.findByProjectId(projectId) }
+        verify(exactly = 1) { ticketRepository.countTicketsByMilestones(projectId) }
+    }
+
+    @Test
+    @DisplayName("getMilestones - 마일스톤이 없으면 집계 쿼리를 하지 않음")
+    fun `getMilestones skips aggregation when no milestones`() {
+        // given
+        every { milestoneRepository.findByProjectId(1L) } returns emptyList()
+
+        // when
+        milestoneService.getMilestones(1L)
+
+        // then
+        verify(exactly = 0) { ticketRepository.countTicketsByMilestones(any()) }
+    }
+
     // ---------- createMilestone ----------
 
     /** 프로젝트 존재를 확인하고, save()가 받은 Entity에 id를 부여해 반환하는 stub */
@@ -365,6 +473,21 @@ class MilestoneServiceTest {
     }
 
     @Test
+    @DisplayName("createMilestone - 응답의 티켓 개수는 0/0이고 집계 쿼리를 하지 않음")
+    fun `createMilestone responds zero ticket counts without aggregation`() {
+        // given
+        stubSave()
+
+        // when
+        val response = milestoneService.createMilestone(MilestoneFixture.createRequest())
+
+        // then
+        assertEquals(0, response.totalTickets)
+        assertEquals(0, response.doneTickets)
+        verify(exactly = 0) { ticketRepository.countTicketsByMilestones(any()) }
+    }
+
+    @Test
     @DisplayName("createMilestone - 프로젝트가 없으면 EntityNotFoundException, 저장하지 않음")
     fun `createMilestone throws when project not found`() {
         // given
@@ -425,6 +548,38 @@ class MilestoneServiceTest {
         assertEquals(LocalDate.of(2024, 3, 31), response.dueDate)
         assertEquals(MilestoneStatus.PLANNED, response.status)
         verify(exactly = 0) { milestoneRepository.save(any()) }
+    }
+
+    @Test
+    @DisplayName("updateMilestone - 응답에 해당 마일스톤의 현재 티켓 개수가 들어감")
+    fun `updateMilestone responds current ticket counts`() {
+        // given
+        stubUpdateTargets()
+        every { ticketRepository.countTicketsByMilestones(1L) } returns listOf(
+            MilestoneTicketCount(milestoneId = 4L, totalCount = 9L, doneCount = 9L),
+            MilestoneTicketCount(milestoneId = 5L, totalCount = 4L, doneCount = 1L),
+        )
+
+        // when
+        val response = milestoneService.updateMilestone(5L, MilestoneFixture.updateRequest())
+
+        // then
+        assertEquals(4, response.totalTickets)
+        assertEquals(1, response.doneTickets)
+    }
+
+    @Test
+    @DisplayName("updateMilestone - 티켓이 없으면 응답 티켓 개수는 0/0")
+    fun `updateMilestone responds zero when no tickets`() {
+        // given
+        stubUpdateTargets()
+
+        // when
+        val response = milestoneService.updateMilestone(5L, MilestoneFixture.updateRequest())
+
+        // then
+        assertEquals(0, response.totalTickets)
+        assertEquals(0, response.doneTickets)
     }
 
     @Test

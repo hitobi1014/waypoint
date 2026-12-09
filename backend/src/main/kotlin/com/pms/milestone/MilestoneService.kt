@@ -4,9 +4,9 @@ import com.pms.common.exception.EntityNotFoundException
 import com.pms.milestone.dto.CreateMilestoneRequest
 import com.pms.milestone.dto.MilestoneResponse
 import com.pms.milestone.dto.UpdateMilestoneRequest
-import com.pms.milestone.dto.toCreateResponse
 import com.pms.milestone.dto.toResponse
 import com.pms.project.ProjectRepository
+import com.pms.ticket.TicketRepository
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -16,12 +16,30 @@ import org.springframework.transaction.annotation.Transactional
 class MilestoneService(
     private val milestoneRepository: MilestoneRepository,
     private val projectRepository: ProjectRepository,
+    private val ticketRepository: TicketRepository,
 ) {
 
+    /**
+     * 프로젝트의 마일스톤 목록 조회
+     *
+     * 쿼리 수: 마일스톤 1 + 티켓 집계 1 = 2개 (마일스톤 수와 무관, N+1 없음)
+     * 티켓이 없는 마일스톤은 집계 결과에 없으므로 0으로 채운다.
+     * 삭제된 마일스톤은 @SQLRestriction으로 목록에 없으므로, 집계에 남은 milestoneId는 무시된다.
+     */
     fun getMilestones(projectId: Long): List<MilestoneResponse> {
-        // 1. 마일스톤 목록 조회 후 DTO 변환
-        return milestoneRepository.findByProjectId(projectId)
-            .map { it.toResponse() }
+        // 1. 마일스톤 목록 조회
+        val milestones = milestoneRepository.findByProjectId(projectId)
+        if (milestones.isEmpty()) return emptyList()
+
+        // 2. 마일스톤별 티켓 개수 일괄 조회 후 DTO 변환
+        val counts = ticketRepository.countTicketsByMilestones(projectId).associateBy { it.milestoneId }
+        return milestones.map {
+            val count = counts[it.id]
+            it.toResponse(
+                totalTickets = count?.totalCount?.toInt() ?: 0,
+                doneTickets = count?.doneCount?.toInt() ?: 0,
+            )
+        }
     }
 
     @Transactional
@@ -32,8 +50,9 @@ class MilestoneService(
         project.validateWithinPeriod(request.startDate, request.dueDate)
 
         // 2. 마일스톤 저장
+        // - 방금 만든 마일스톤에는 티켓이 있을 수 없으므로 집계 없이 0으로 응답한다
         val savedMilestone = milestoneRepository.save(request.toEntity())
-        return savedMilestone.toCreateResponse()
+        return savedMilestone.toResponse(totalTickets = 0, doneTickets = 0)
     }
 
     @Transactional
@@ -49,7 +68,13 @@ class MilestoneService(
         milestone.updateDates(request.startDate, request.dueDate)
         milestone.changeStatus(request.status)
 
-        return milestone.toResponse()
+        // 티켓 개수는 수정 대상이 아니지만 응답에는 현재 값이 필요하므로 집계한다
+        val count = ticketRepository.countTicketsByMilestones(milestone.projectId)
+            .firstOrNull { it.milestoneId == id }
+        return milestone.toResponse(
+            totalTickets = count?.totalCount?.toInt() ?: 0,
+            doneTickets = count?.doneCount?.toInt() ?: 0,
+        )
     }
 
     @Transactional

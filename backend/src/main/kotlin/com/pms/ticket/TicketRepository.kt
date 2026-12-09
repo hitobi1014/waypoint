@@ -71,7 +71,9 @@ interface TicketRepository : JpaRepository<Ticket, Long>, TicketRepositoryCustom
     ): List<Ticket>
 
     /**
-     * 마일스톤별 티켓 개수 (전체/완료)
+     * 마일스톤별 티켓 개수 (전체/완료, 서브태스크 제외)
+     *
+     * 프로젝트 상세와 마일스톤 목록이 함께 쓰므로, 집계 기준(서브태스크 제외)을 여기서만 관리한다.
      */
     @Query(
         """
@@ -81,7 +83,7 @@ interface TicketRepository : JpaRepository<Ticket, Long>, TicketRepositoryCustom
                 SUM(CASE WHEN t.status = 'DONE' THEN 1 ELSE 0 END)
             )
             FROM Ticket t
-            WHERE t.projectId = :projectId AND t.milestoneId IS NOT NULL
+            WHERE t.projectId = :projectId AND t.milestoneId IS NOT NULL AND t.parentTicketId IS NULL
             GROUP BY t.milestoneId
         """
     )
