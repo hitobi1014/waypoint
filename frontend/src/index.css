@@ -362,6 +362,20 @@ p {
 
     html {
         @apply font-sans;
+        /* 터치 시 파란 하이라이트 제거, 당겨서 새로고침이 앱 조작을 방해하지 않게 한다 */
+        -webkit-tap-highlight-color: transparent;
+        overscroll-behavior-y: contain;
+    }
+
+    /* 더블탭 확대 대기 시간을 없애 탭 반응을 빠르게 한다 */
+    button,
+    a,
+    [role='button'],
+    input,
+    select,
+    textarea,
+    label {
+        touch-action: manipulation;
     }
 
     button:not(:disabled),

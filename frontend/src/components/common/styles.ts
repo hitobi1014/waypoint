@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils.ts';
  */
 export const getToggleButtonClass = (isActive: boolean) =>
   cn(
-    'flex items-center gap-1 px-2 py-1',
+    'flex items-center gap-1 px-2 py-1 max-md:min-h-11',
     isActive
       ? 'bg-primary text-primary-foreground'
       : 'text-muted-foreground hover:text-foreground',
