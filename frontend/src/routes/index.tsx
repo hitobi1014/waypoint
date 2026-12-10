@@ -23,6 +23,7 @@ import ProjectLayout from '@/features/project/pages/ProjectLayout.tsx';
 import DocumentsPage from '@/features/document/pages/DocumentsPage.tsx';
 import DocumentCreatePage from '@/features/document/pages/DocumentCreatePage.tsx';
 import DocumentEditPage from '@/features/document/pages/DocumentEditPage.tsx';
+import TechStacksPage from '@/features/techStack/pages/TechStacksPage.tsx';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -56,6 +57,7 @@ export const router = createBrowserRouter([
                 path: 'documents/:documentId?',
                 element: <DocumentsPage />,
               },
+              { path: 'tech-stacks', element: <TechStacksPage /> },
             ],
           },
           {

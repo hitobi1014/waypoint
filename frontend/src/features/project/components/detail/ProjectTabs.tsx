@@ -5,6 +5,11 @@ export const ProjectTabs = ({ projectId }: { projectId: number }) => {
   const tabs = [
     { to: `/projects/${projectId}`, label: '개요', end: true },
     { to: `/projects/${projectId}/documents`, label: '문서', end: false },
+    {
+      to: `/projects/${projectId}/tech-stacks`,
+      label: '기술스택',
+      end: false,
+    },
   ];
 
   return (

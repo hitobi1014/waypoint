@@ -115,6 +115,7 @@ export function useDeleteProject() {
       queryClient.removeQueries({ queryKey: ['projects', id] });
       queryClient.removeQueries({ queryKey: ['milestones', id] });
       queryClient.removeQueries({ queryKey: ['documents'] });
+      queryClient.removeQueries({ queryKey: ['techStacks'] });
       queryClient.invalidateQueries({ queryKey: ['projects'], exact: true });
       // 프로젝트에 속한 티켓도 함께 지워지므로 티켓 목록을 갱신한다
       queryClient.invalidateQueries({ queryKey: ['tickets'] });

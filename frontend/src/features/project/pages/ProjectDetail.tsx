@@ -6,6 +6,7 @@ import { ProjectMilestones } from '@/features/project/components/detail/ProjectM
 import { ProjectTickets } from '@/features/project/components/detail/ProjectTickets.tsx';
 import type { StatCardProps } from '@/features/project/types.ts';
 import { formatDDay } from '@/utils/dateUtils.ts';
+import { TechStackSummary } from '@/features/techStack/components/TechStackSummary.tsx';
 import { GithubInfoCard } from '@/features/project/components/detail/GithubInfoCard.tsx';
 
 // 프로젝트의 개요 탭. 로딩과 에러는 상위 ProjectLayout 이 처리한다
@@ -62,6 +63,7 @@ const ProjectDetail = () => {
             createdAt={project.createdAt}
             updatedAt={project.updatedAt}
           />
+          <TechStackSummary projectId={project.id} />
           {/* 좌측 Bottom: 마일스톤*/}
           <ProjectMilestones
             id={project.id}
