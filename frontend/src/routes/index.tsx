@@ -19,6 +19,10 @@ import MilestonePage from '@/features/milestone/pages/MilestonePage.tsx';
 import MilestoneDetailPage from '@/features/milestone/pages/MilestoneDetailPage.tsx';
 import MilestoneCreatePage from '@/features/milestone/pages/MilestoneCreatePage.tsx';
 import MilestoneEditPage from '@/features/milestone/pages/MilestoneEditPage.tsx';
+import ProjectLayout from '@/features/project/pages/ProjectLayout.tsx';
+import DocumentsPage from '@/features/document/pages/DocumentsPage.tsx';
+import DocumentCreatePage from '@/features/document/pages/DocumentCreatePage.tsx';
+import DocumentEditPage from '@/features/document/pages/DocumentEditPage.tsx';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -43,8 +47,24 @@ export const router = createBrowserRouter([
             element: <ProjectCreatePage />,
           },
           {
+            // 개요 / 문서 탭은 프로젝트 헤더를 함께 쓴다
             path: 'projects/:projectId',
-            element: <ProjectDetail />,
+            element: <ProjectLayout />,
+            children: [
+              { index: true, element: <ProjectDetail /> },
+              {
+                path: 'documents/:documentId?',
+                element: <DocumentsPage />,
+              },
+            ],
+          },
+          {
+            path: 'projects/:projectId/documents/new',
+            element: <DocumentCreatePage />,
+          },
+          {
+            path: 'projects/:projectId/documents/:documentId/edit',
+            element: <DocumentEditPage />,
           },
           {
             path: 'projects/:projectId/edit',

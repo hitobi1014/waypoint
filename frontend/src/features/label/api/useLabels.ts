@@ -29,7 +29,10 @@ export const useUpdateLabel = () => {
     mutationFn: async ({ id, data }: { id: number; data: LabelRequest }) => {
       return api.patch<Label>(`/labels/${id}`, data);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['labels'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+      return queryClient.invalidateQueries({ queryKey: ['labels'] });
+    },
   });
 };
 
@@ -40,6 +43,9 @@ export const useDeleteLabel = () => {
     mutationFn: async (id: number) => {
       return api.delete(`/labels/${id}`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['labels'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+      return queryClient.invalidateQueries({ queryKey: ['labels'] });
+    },
   });
 };

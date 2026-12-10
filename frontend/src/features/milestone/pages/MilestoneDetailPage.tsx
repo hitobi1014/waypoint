@@ -18,6 +18,7 @@ import {
 } from '@/components/DetailActionButtons.tsx';
 import type { MilestoneStatus } from '@/features/milestone/constants/milestoneStatus.ts';
 import { useNavigate } from 'react-router-dom';
+import { MilestoneDocuments } from '@/features/document/components/MilestoneDocuments.tsx';
 
 const MilestoneDetailPage = () => {
   const navigate = useNavigate();
@@ -58,6 +59,10 @@ const MilestoneDetailPage = () => {
             )}
           </PixelPanel>
           <MilestoneTickets milestone={milestone} />
+          <MilestoneDocuments
+            projectId={milestone.projectId}
+            milestoneId={milestone.id}
+          />
         </div>
         <div className="flex flex-col gap-6">
           <MilestoneProgress milestone={milestone} />
