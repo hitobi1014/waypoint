@@ -6,4 +6,9 @@ object ValidationLimits {
      * `@Size`는 UTF-16 단위로 세므로 이모지는 보통 2글자다 (프론트의 JavaScript length와 같은 기준).
      */
     const val DESCRIPTION_MAX_LENGTH = 5000
+
+    const val DOCUMENT_TITLE_MAX_LENGTH = 200
+
+    /** 문서 본문(마크다운 원문)의 최대 길이. 세는 기준은 위와 같다. */
+    const val DOCUMENT_CONTENT_MAX_LENGTH = 100_000
 }

@@ -36,6 +36,7 @@ data class ProjectStatistics(
     val totalTickets: Int,          // 전체 티켓 수
     val doneTickets: Int,           // 완료된 티켓 수
     val totalMilestones: Int,       // 전체 마일스톤 수
+    val totalDocuments: Int,        // 삭제되지 않은 문서 수
     val daysUntilDue: Int?          // 남은 일수 (null이면 마감일 없음)
 )
 

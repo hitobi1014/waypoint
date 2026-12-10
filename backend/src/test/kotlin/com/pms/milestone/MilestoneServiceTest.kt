@@ -2,6 +2,7 @@ package com.pms.milestone
 
 import com.pms.common.exception.EntityNotFoundException
 import com.pms.common.exception.InvalidInputException
+import com.pms.document.DocumentRepository
 import com.pms.milestone.fixture.MilestoneFixture
 import com.pms.project.ProjectRepository
 import com.pms.project.fixture.ProjectFixture
@@ -36,6 +37,9 @@ class MilestoneServiceTest {
 
     @MockK
     private lateinit var ticketRepository: TicketRepository
+
+    @MockK
+    private lateinit var documentRepository: DocumentRepository
 
     /** 기본값: 어떤 마일스톤에도 티켓이 없다. 개수가 필요한 테스트는 자기 stub으로 덮어쓴다. */
     @BeforeEach
@@ -668,12 +672,14 @@ class MilestoneServiceTest {
         val milestone = MilestoneFixture.create(id = 5L)
         every { milestoneRepository.findById(5L) } returns Optional.of(milestone)
         every { milestoneRepository.delete(milestone) } returns Unit
+        every { documentRepository.detachMilestone(5L) } returns Unit
 
         // when
         milestoneService.deleteMilestone(5L)
 
         // then
         verify(exactly = 1) { milestoneRepository.delete(milestone) }
+        verify(exactly = 1) { documentRepository.detachMilestone(5L) }
     }
 
     @Test

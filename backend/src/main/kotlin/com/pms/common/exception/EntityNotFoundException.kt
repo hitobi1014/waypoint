@@ -29,6 +29,13 @@ class EntityNotFoundException(
             )
         }
 
+        fun document(id: Long): EntityNotFoundException {
+            return EntityNotFoundException(
+                ErrorCode.DOCUMENT_NOT_FOUND,
+                "문서 ID: $id 를 찾을 수 없습니다"
+            )
+        }
+
         fun label(id: Long): EntityNotFoundException {
             return EntityNotFoundException(
                 ErrorCode.LABEL_NOT_FOUND,

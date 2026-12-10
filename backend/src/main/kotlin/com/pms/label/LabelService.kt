@@ -49,7 +49,7 @@ class LabelService(
     fun deleteLabel(id: Long) {
         val label = labelRepository.findByIdOrNull(id)
             ?: throw EntityNotFoundException.label(id)
-        // hard delete (ticket_labels는 FK ON DELETE CASCADE로 함께 제거)
+        // hard delete (ticket_labels, document_labels는 FK ON DELETE CASCADE로 함께 제거)
         labelRepository.delete(label)
     }
 }

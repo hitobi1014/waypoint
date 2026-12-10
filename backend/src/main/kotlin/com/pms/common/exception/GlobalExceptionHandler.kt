@@ -4,6 +4,7 @@ import com.pms.common.dto.ApiResponse
 import com.pms.common.dto.ErrorResponse
 import com.pms.common.dto.FieldError
 import org.slf4j.LoggerFactory
+import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -44,6 +45,19 @@ class GlobalExceptionHandler {
     }
 
     /**
+     * 저장 시점의 낙관적 락 충돌 (@Version을 쓰는 Entity는 현재 Document뿐이다)
+     */
+    @ExceptionHandler(OptimisticLockingFailureException::class)
+    fun handleOptimisticLockingFailure(e: OptimisticLockingFailureException): ResponseEntity<ApiResponse<Unit>> {
+        val errorCode = ErrorCode.DOCUMENT_VERSION_CONFLICT
+        logger.warn("Optimistic locking failure: ${e.message}")
+
+        return ResponseEntity
+            .status(errorCode.status)
+            .body(ApiResponse.error(errorCode.code, errorCode.message))
+    }
+
+    /**
      * Bean Validation 검증 실패 (@Valid)
      */
     @ExceptionHandler(MethodArgumentNotValidException::class)
@@ -53,8 +67,12 @@ class GlobalExceptionHandler {
         val fieldErrors = e.bindingResult.fieldErrors.map {
             FieldError(
                 field = it.field,
-                // 비밀번호는 응답에 되돌려 보내지 않는다
-                rejectedValue = if (it.field.contains("password", ignoreCase = true)) null else it.rejectedValue,
+                // 비밀번호와 문서 본문(최대 10만 자 초과분)은 응답에 되돌려 보내지 않는다
+                rejectedValue = if (it.field.contains("password", ignoreCase = true) || it.field == "content") {
+                    null
+                } else {
+                    it.rejectedValue
+                },
                 message = it.defaultMessage ?: "Invalid value"
             )
         }
