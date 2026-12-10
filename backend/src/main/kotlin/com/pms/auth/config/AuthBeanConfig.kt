@@ -7,7 +7,6 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository
 import org.springframework.security.web.csrf.CsrfTokenRepository
-import java.time.Clock
 
 @Configuration
 class AuthBeanConfig {
@@ -26,7 +25,4 @@ class AuthBeanConfig {
         CookieCsrfTokenRepository.withHttpOnlyFalse().apply {
             setCookieCustomizer { it.sameSite("Lax").secure(secureCookie) }
         }
-
-    @Bean
-    fun clock(): Clock = Clock.systemUTC()
 }

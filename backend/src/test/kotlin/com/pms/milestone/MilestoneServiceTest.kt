@@ -4,6 +4,7 @@ import com.pms.common.exception.EntityNotFoundException
 import com.pms.common.exception.InvalidInputException
 import com.pms.document.DocumentRepository
 import com.pms.milestone.fixture.MilestoneFixture
+import com.pms.player.ExpService
 import com.pms.project.ProjectRepository
 import com.pms.project.fixture.ProjectFixture
 import com.pms.ticket.TicketRepository
@@ -41,9 +42,14 @@ class MilestoneServiceTest {
     @MockK
     private lateinit var documentRepository: DocumentRepository
 
+    @MockK(relaxUnitFun = true)
+    private lateinit var expService: ExpService
+
     /** 기본값: 어떤 마일스톤에도 티켓이 없다. 개수가 필요한 테스트는 자기 stub으로 덮어쓴다. */
     @BeforeEach
     fun stubNoTickets() {
+        // 잠금 조회는 각 테스트가 정한 findById 결과를 그대로 돌려준다
+        every { milestoneRepository.findByIdForUpdate(any()) } answers { milestoneRepository.findById(firstArg()).orElse(null) }
         every { ticketRepository.countTicketsByMilestones(any()) } returns emptyList()
     }
 
@@ -541,7 +547,7 @@ class MilestoneServiceTest {
         )
 
         // when
-        val response = milestoneService.updateMilestone(5L, request)
+        val response = milestoneService.updateMilestone(5L, request, 1L)
 
         // then
         assertEquals(5L, response.id)
@@ -565,7 +571,7 @@ class MilestoneServiceTest {
         )
 
         // when
-        val response = milestoneService.updateMilestone(5L, MilestoneFixture.updateRequest())
+        val response = milestoneService.updateMilestone(5L, MilestoneFixture.updateRequest(), 1L)
 
         // then
         assertEquals(4, response.totalTickets)
@@ -579,7 +585,7 @@ class MilestoneServiceTest {
         stubUpdateTargets()
 
         // when
-        val response = milestoneService.updateMilestone(5L, MilestoneFixture.updateRequest())
+        val response = milestoneService.updateMilestone(5L, MilestoneFixture.updateRequest(), 1L)
 
         // then
         assertEquals(0, response.totalTickets)
@@ -594,7 +600,7 @@ class MilestoneServiceTest {
         val request = MilestoneFixture.updateRequest(description = null, startDate = null, dueDate = null)
 
         // when
-        val response = milestoneService.updateMilestone(5L, request)
+        val response = milestoneService.updateMilestone(5L, request, 1L)
 
         // then
         assertNull(response.description)
@@ -610,7 +616,7 @@ class MilestoneServiceTest {
 
         // when & then
         assertThrows(EntityNotFoundException::class.java) {
-            milestoneService.updateMilestone(999L, MilestoneFixture.updateRequest())
+            milestoneService.updateMilestone(999L, MilestoneFixture.updateRequest(), 1L)
         }
     }
 
@@ -626,7 +632,7 @@ class MilestoneServiceTest {
 
         // when & then
         assertThrows(InvalidInputException::class.java) {
-            milestoneService.updateMilestone(5L, request)
+            milestoneService.updateMilestone(5L, request, 1L)
         }
     }
 
@@ -639,7 +645,7 @@ class MilestoneServiceTest {
 
         // when & then
         assertThrows(InvalidInputException::class.java) {
-            milestoneService.updateMilestone(5L, request)
+            milestoneService.updateMilestone(5L, request, 1L)
         }
     }
 
@@ -657,7 +663,7 @@ class MilestoneServiceTest {
         )
 
         // when
-        val response = milestoneService.updateMilestone(5L, request)
+        val response = milestoneService.updateMilestone(5L, request, 1L)
 
         // then
         assertEquals(LocalDate.of(2030, 1, 1), response.startDate)

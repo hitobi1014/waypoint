@@ -1,5 +1,6 @@
 package com.pms.project
 
+import com.pms.common.constant.SERVICE_ZONE
 import com.pms.document.DocumentRepository
 import com.pms.common.exception.EntityNotFoundException
 import com.pms.common.exception.InvalidInputException
@@ -782,7 +783,7 @@ class ProjectServiceTest {
     fun `getProjectById calculates daysUntilDue correctly`() {
         // given
         val projectId = 1L
-        val today = LocalDate.now(ProjectService.ZONE)
+        val today = LocalDate.now(SERVICE_ZONE)
         val dueDate = today.plusDays(10) // 오늘부터 10일 후
 
         val project = ProjectFixture.create(
@@ -908,7 +909,7 @@ class ProjectServiceTest {
         val projectId = 1L
         val project = ProjectFixture.create(id = projectId)
 
-        val today = LocalDate.now(ProjectService.ZONE)
+        val today = LocalDate.now(SERVICE_ZONE)
         val milestones = listOf(
             // 마감일 지남
             com.pms.milestone.Milestone(
@@ -1015,7 +1016,7 @@ class ProjectServiceTest {
     @Test
     @DisplayName("프로젝트 상세 조회 - 마감 당일은 0, 하루 지나면 -1, 내일은 1")
     fun `getProjectById daysUntilDue is zero on due date`() {
-        val today = LocalDate.now(ProjectService.ZONE)
+        val today = LocalDate.now(SERVICE_ZONE)
 
         listOf(today to 0, today.minusDays(1) to -1, today.plusDays(1) to 1).forEach { (due, expected) ->
             stubDetail(ProjectFixture.create(id = 1L, dueDate = due))
@@ -1028,7 +1029,7 @@ class ProjectServiceTest {
     @DisplayName("프로젝트 상세 조회 - DONE 마일스톤은 마감일이 지나도 isOverdue=false, 미완료는 true")
     fun `getProjectById done milestone is never overdue`() {
         // given
-        val today = LocalDate.now(ProjectService.ZONE)
+        val today = LocalDate.now(SERVICE_ZONE)
         fun milestone(id: Long, status: com.pms.milestone.MilestoneStatus, dueDate: LocalDate?) =
             com.pms.milestone.Milestone(id = id, projectId = 1L, title = "m$id", status = status, dueDate = dueDate)
         stubDetail(
