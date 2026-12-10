@@ -13,3 +13,28 @@ export interface PlayerStats {
   effectsEnabled: boolean;
   unseenLevelUp: { fromLevel: number; toLevel: number } | null;
 }
+
+export interface ActivityDay {
+  /** 'yyyy-MM-dd' (Asia/Seoul). Date 로 바꾸지 말고 문자열로 비교한다 */
+  date: string;
+  count: number;
+}
+
+export interface ExpEvent {
+  id: number;
+  sourceType: 'TICKET' | 'SUBTASK' | 'MILESTONE';
+  sourceId: number;
+  /** 지급 시점의 제목 */
+  title: string;
+  /** 항상 양수 */
+  amount: number;
+  awardedAt: string;
+  /** 값이 있으면 '완료 취소' */
+  revokedAt: string | null;
+}
+
+/** 보낸 항목만 바뀐다 */
+export interface UpdatePlayerSettingsRequest {
+  mascotName?: string;
+  effectsEnabled?: boolean;
+}

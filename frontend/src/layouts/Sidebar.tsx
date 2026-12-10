@@ -21,7 +21,10 @@ const menuGroups: MenuItem[][] = [
     { path: '/tickets', icon: 'list', label: '티켓' },
     { path: '/calendar', icon: 'calendar', label: '캘린더' },
   ],
-  [{ path: '/labels', icon: 'tag', label: '라벨' }],
+  [
+    { path: '/my', icon: 'home', label: '내 캐릭터' },
+    { path: '/labels', icon: 'tag', label: '라벨' },
+  ],
 ];
 
 export default function Sidebar() {

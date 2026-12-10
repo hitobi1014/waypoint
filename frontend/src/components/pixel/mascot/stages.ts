@@ -24,6 +24,10 @@ const STAGE_FROM_LEVEL: [MascotStage, number][] = [
 export const getMascotStage = (level: number): MascotStage =>
   STAGE_FROM_LEVEL.find(([, from]) => level >= from)?.[0] ?? 1;
 
+/** 다음 단계가 시작되는 레벨. 마지막 단계면 null */
+export const getNextStageLevel = (level: number): number | null =>
+  STAGE_FROM_LEVEL.findLast(([, from]) => from > level)?.[1] ?? null;
+
 // 몸을 감싸는 <g> 에서 변수를 덮어쓰면 안쪽 rect 의 var() 색이 바뀐다
 const skin = (name: SkinName) =>
   ({
