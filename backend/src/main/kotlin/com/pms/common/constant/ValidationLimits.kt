@@ -11,4 +11,8 @@ object ValidationLimits {
 
     /** 문서 본문(마크다운 원문)의 최대 길이. 세는 기준은 위와 같다. */
     const val DOCUMENT_CONTENT_MAX_LENGTH = 100_000
+
+    const val TECH_STACK_NAME_MAX_LENGTH = 100
+    const val TECH_STACK_VERSION_MAX_LENGTH = 50
+    const val TECH_STACK_DESCRIPTION_MAX_LENGTH = 200
 }
