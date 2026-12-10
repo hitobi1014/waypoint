@@ -10,7 +10,7 @@ data class AchievementResponse(
     val description: String,
     val hidden: Boolean,
     val earnedAt: Instant?,
-    val progress: AchievementProgressResponse?,
+    val progress: ProgressResponse?,
     val reward: Reward?,
 ) {
     companion object {
@@ -27,14 +27,9 @@ data class AchievementResponse(
                 description = if (masked) "숨겨진 업적" else achievement.description,
                 hidden = achievement.hidden,
                 earnedAt = earnedAt,
-                progress = if (masked) null else AchievementProgressResponse(shown, achievement.target),
+                progress = if (masked) null else ProgressResponse(shown, achievement.target),
                 reward = if (masked) null else achievement.reward,
             )
         }
     }
 }
-
-data class AchievementProgressResponse(
-    val current: Int,
-    val target: Int,
-)

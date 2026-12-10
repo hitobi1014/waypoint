@@ -17,6 +17,8 @@ data class PlayerStatsResponse(
     val achievementTotal: Int,
     /** 획득순 */
     val unseenAchievements: List<UnseenAchievement>,
+    /** 달성순 */
+    val unseenQuests: List<UnseenQuest>,
 )
 
 data class UnseenLevelUp(

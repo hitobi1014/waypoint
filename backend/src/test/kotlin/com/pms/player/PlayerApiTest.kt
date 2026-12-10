@@ -82,6 +82,7 @@ class PlayerApiTest {
                 "mascotName" to "몽이", "effectsEnabled" to true, "unseenLevelUp" to null,
                 "title" to null, "equipment" to mapOf("head" to null, "face" to null, "hand" to null),
                 "achievementEarned" to 0, "achievementTotal" to 16, "unseenAchievements" to emptyList<Any>(),
+                "unseenQuests" to emptyList<Any>(),
             ),
             JsonPath.read<Map<String, Any?>>(body, "$.data"),
         )

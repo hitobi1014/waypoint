@@ -11,4 +11,7 @@ enum class ExpSourceType {
 
     /** 업적 보상. sourceId는 user_achievements.id */
     ACHIEVEMENT,
+
+    /** 주간 퀘스트 보상. sourceId는 user_quests.id */
+    QUEST,
 }

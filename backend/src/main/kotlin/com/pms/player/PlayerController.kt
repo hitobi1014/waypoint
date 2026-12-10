@@ -5,11 +5,14 @@ import com.pms.common.dto.ApiResponse
 import com.pms.player.dto.AchievementResponse
 import com.pms.player.dto.AckAchievementsRequest
 import com.pms.player.dto.AckLevelUpRequest
+import com.pms.player.dto.AckQuestsRequest
 import com.pms.player.dto.ActivityDayResponse
 import com.pms.player.dto.ExpEventResponse
 import com.pms.player.dto.PlayerStatsResponse
 import com.pms.player.dto.UpdateEquipmentRequest
 import com.pms.player.dto.UpdatePlayerSettingsRequest
+import com.pms.player.dto.WeekRecordResponse
+import com.pms.player.dto.WeeklyQuestsResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
@@ -85,6 +88,29 @@ class PlayerController(
         @AuthenticationPrincipal principal: UserPrincipal,
     ): ApiResponse<PlayerStatsResponse> =
         ApiResponse.success(playerService.updateEquipment(principal.userId, request))
+
+    @GetMapping("/quests")
+    fun getQuests(@AuthenticationPrincipal principal: UserPrincipal): ApiResponse<WeeklyQuestsResponse> =
+        ApiResponse.success(playerService.getQuests(principal.userId))
+
+    @GetMapping("/weekly")
+    fun getWeeklyRecords(
+        @RequestParam(defaultValue = "4")
+        @Min(1, message = "weeks는 1 이상이어야 합니다")
+        @Max(12, message = "weeks는 12 이하여야 합니다")
+        weeks: Int,
+        @AuthenticationPrincipal principal: UserPrincipal,
+    ): ApiResponse<List<WeekRecordResponse>> =
+        ApiResponse.success(playerService.getWeeklyRecords(principal.userId, weeks))
+
+    @PostMapping("/quests/ack")
+    fun acknowledgeQuests(
+        @RequestBody request: AckQuestsRequest,
+        @AuthenticationPrincipal principal: UserPrincipal,
+    ): ResponseEntity<Void> {
+        playerService.acknowledgeQuests(principal.userId, request.ids)
+        return ResponseEntity.noContent().build()
+    }
 
     @PatchMapping("/settings")
     fun updateSettings(

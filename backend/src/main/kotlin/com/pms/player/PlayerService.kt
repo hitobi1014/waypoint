@@ -17,6 +17,14 @@ import com.pms.player.dto.UpdateEquipmentRequest
 import com.pms.player.dto.ActivityDayResponse
 import com.pms.player.dto.ExpEventResponse
 import com.pms.player.dto.PlayerStatsResponse
+import com.pms.player.dto.QuestResponse
+import com.pms.player.dto.UnseenQuest
+import com.pms.player.dto.WeekRecordResponse
+import com.pms.player.dto.WeeklyQuestsResponse
+import com.pms.player.quest.QuestService
+import com.pms.player.quest.QuestWeek
+import com.pms.player.quest.UserQuest
+import com.pms.player.quest.UserQuestRepository
 import com.pms.player.dto.UnseenLevelUp
 import com.pms.player.dto.UpdatePlayerSettingsRequest
 import org.springframework.data.domain.Limit
@@ -38,6 +46,8 @@ class PlayerService(
     private val playerProfileRepository: PlayerProfileRepository,
     private val userRepository: UserRepository,
     private val achievementService: AchievementService,
+    private val questService: QuestService,
+    private val userQuestRepository: UserQuestRepository,
     private val clock: Clock,
 ) {
 
@@ -45,7 +55,49 @@ class PlayerService(
     @Transactional
     fun getStats(userId: Long): PlayerStatsResponse {
         val profile = lockProfile(userId)
-        return toStats(profile, achievementService.judge(profile).state)
+        // 업적을 먼저 판정한다. 첫 판정의 알림 없는 보상이 끝난 뒤에 퀘스트 보상이 알림이 된다
+        val achievements = achievementService.judge(profile).state
+        val quests = questService.judge(userId, achievements.activeEvents)
+        // 이번에 받은 퀘스트 EXP는 누적 EXP만 바꾼다
+        val record = achievements.record.copy(
+            totalExp = achievements.record.totalExp + quests.grantedEvents.sumOf { it.amount },
+        )
+        return toStats(profile, achievements.copy(record = record), quests.quests)
+    }
+
+    /** 이번 주 퀘스트. 지난주까지 판정한 뒤 응답한다 */
+    @Transactional
+    fun getQuests(userId: Long): WeeklyQuestsResponse {
+        lockProfile(userId)
+        val judgement = questService.judge(userId, expEventRepository.findByUserIdAndRevokedAtIsNull(userId))
+        val week = judgement.week
+        val completed = judgement.quests.filter { it.weekStart == week.start }.associateBy { it.code }
+        return WeeklyQuestsResponse(
+            weekStart = week.start,
+            weekEnd = week.end,
+            quests = week.quests().map {
+                QuestResponse.of(it, completed[it]?.completedAt, judgement.currentValues[it] ?: 0)
+            },
+        )
+    }
+
+    /** 최근 [weeks]주의 기록 (최신 주 먼저). 판정은 하지 않는다 */
+    fun getWeeklyRecords(userId: Long, weeks: Int): List<WeekRecordResponse> {
+        val thisWeek = QuestWeek.of(clock.instant())
+        val range = generateSequence(thisWeek) { it.previous() }.take(weeks).toList()
+        return WeeklyRecords.of(
+            weeks = range,
+            activeEvents = expEventRepository.findByUserIdAndRevokedAtIsNull(userId),
+            quests = userQuestRepository.findByUserIdAndWeekStartGreaterThanEqual(userId, range.last().start),
+        )
+    }
+
+    /** 이미 확인했거나 내 것이 아닌 id는 무시한다 */
+    @Transactional
+    fun acknowledgeQuests(userId: Long, ids: List<Long>) {
+        lockProfile(userId)
+        val now = clock.instant()
+        userQuestRepository.findByUserIdAndIdIn(userId, ids).forEach { it.markSeen(now) }
     }
 
     /** 도감. 선언 순서대로 응답한다 */
@@ -83,7 +135,7 @@ class PlayerService(
             face = validated(request.face, ItemSlot.FACE),
             hand = validated(request.hand, ItemSlot.HAND),
         )
-        return toStats(profile, state)
+        return toStats(profile, state, questService.load(userId))
     }
 
     /** 이미 확인했거나 획득하지 않은 code는 무시한다 */
@@ -135,7 +187,7 @@ class PlayerService(
         val profile = lockProfile(userId)
         request.mascotName?.let { profile.rename(it) }
         request.effectsEnabled?.let { profile.changeEffects(it) }
-        return toStats(profile, achievementService.load(userId))
+        return toStats(profile, achievementService.load(userId), questService.load(userId))
     }
 
     /**
@@ -149,7 +201,11 @@ class PlayerService(
             ?: playerProfileRepository.save(PlayerProfile(userId))
     }
 
-    private fun toStats(profile: PlayerProfile, state: AchievementService.State): PlayerStatsResponse {
+    private fun toStats(
+        profile: PlayerProfile,
+        state: AchievementService.State,
+        quests: List<UserQuest>,
+    ): PlayerStatsResponse {
         val record = state.record
         val progress = LevelPolicy.progressOf(record.totalExp)
 
@@ -175,6 +231,9 @@ class PlayerService(
             unseenAchievements = state.earned
                 .filter { it.seenAt == null }
                 .map { UnseenAchievement(it.code.name, it.code.displayName) },
+            unseenQuests = quests
+                .filter { it.seenAt == null }
+                .map { UnseenQuest(requireNotNull(it.id), it.code.displayName, it.code.rewardExp) },
         )
     }
 

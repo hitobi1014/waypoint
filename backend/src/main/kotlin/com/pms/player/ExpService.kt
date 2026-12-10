@@ -71,6 +71,19 @@ class ExpService(
             )
         )
 
+    /** 퀘스트 보상 지급. 달성한 퀘스트는 회수하지 않으므로 이 이력도 회수되지 않는다 */
+    fun grantQuest(userId: Long, userQuestId: Long, title: String, amount: Int): ExpEvent =
+        expEventRepository.save(
+            ExpEvent(
+                userId = userId,
+                sourceType = ExpSourceType.QUEST,
+                sourceId = userQuestId,
+                title = title,
+                amount = amount,
+                awardedAt = clock.instant(),
+            )
+        )
+
     /**
      * 마일스톤의 현재 상태에 이력을 맞춘다. 상태가 바뀐 경우에 호출한다.
      * 빈 마일스톤을 완료 처리해 얻지 못하도록, DONE이 되는 시점에 완료 티켓이 있어야 지급하거나 되살린다.

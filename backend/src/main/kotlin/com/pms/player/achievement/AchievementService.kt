@@ -2,6 +2,7 @@ package com.pms.player.achievement
 
 import com.pms.common.constant.SERVICE_ZONE
 import com.pms.document.DocumentRepository
+import com.pms.player.ExpEvent
 import com.pms.player.ExpEventRepository
 import com.pms.player.ExpService
 import com.pms.player.LevelPolicy
@@ -33,8 +34,9 @@ class AchievementService(
 
     /**
      * @property earned 획득순
+     * @property activeEvents 계산에 쓴 회수되지 않은 이력 (다시 조회하지 않도록 넘긴다)
      */
-    data class State(val earned: List<UserAchievement>, val record: PlayerRecord)
+    data class State(val earned: List<UserAchievement>, val record: PlayerRecord, val activeEvents: List<ExpEvent>)
 
     /**
      * @property currentValues 판정 전에 미획득이던 업적의 기준별 현재값
@@ -42,10 +44,14 @@ class AchievementService(
     data class Judgement(val state: State, val currentValues: Map<AchievementMetric, Int>)
 
     /** 판정 없이 현재 상태만 읽는다 */
-    fun load(userId: Long): State = State(
-        earned = userAchievementRepository.findByUserIdOrderByEarnedAtAscIdAsc(userId),
-        record = PlayerRecord.from(expEventRepository.findByUserIdAndRevokedAtIsNull(userId), today()),
-    )
+    fun load(userId: Long): State {
+        val events = expEventRepository.findByUserIdAndRevokedAtIsNull(userId)
+        return State(
+            earned = userAchievementRepository.findByUserIdOrderByEarnedAtAscIdAsc(userId),
+            record = PlayerRecord.from(events, today()),
+            activeEvents = events,
+        )
+    }
 
     /**
      * 새로 달성한 업적을 저장하고 보상을 준다.
@@ -86,7 +92,7 @@ class AchievementService(
             }
             profile.markAchievementsJudged(now)
         }
-        return Judgement(State(earned, after), values)
+        return Judgement(State(earned, after, events), values)
     }
 
     private fun valueOf(metric: AchievementMetric, record: PlayerRecord): Int = when (metric) {
