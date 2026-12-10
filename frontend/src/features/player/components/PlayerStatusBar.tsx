@@ -29,8 +29,13 @@ export const PlayerStatusBar = () => {
       className={`bg-card pixel-border flex flex-col gap-2 px-4 py-3 ${BOX}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-primary">LV {stats.level}</span>
-        <span className="flex items-center gap-1">
+        <span className="min-w-0 truncate">
+          <span className="text-primary">LV {stats.level}</span>
+          {stats.title && (
+            <span className="text-tone-khaki-solid"> {stats.title.name}</span>
+          )}
+        </span>
+        <span className="flex shrink-0 items-center gap-1">
           <PixelIcon name="zap" className="text-tone-khaki-solid size-4" />
           {stats.currentStreak}일 연속
         </span>

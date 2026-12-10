@@ -5,6 +5,7 @@ import type {
   ProjectListItem,
 } from '@/features/project/types.ts';
 import type { CreateProjectSchema } from '@/features/project/schemas/projectSchema.ts';
+import { invalidatePlayer } from '@/features/player/api/playerQueries.ts';
 import { api } from '@/lib/api';
 import { toApiDate } from '@/utils/dateUtils.ts';
 
@@ -79,6 +80,7 @@ export function useCreateProject() {
   return useMutation({
     mutationFn: createProject,
     onSuccess: () => {
+      invalidatePlayer(queryClient);
       queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
   });
@@ -94,11 +96,13 @@ export function useUpdateProject() {
     mutationFn: ({ id, data }: { id: number; data: CreateProjectSchema }) =>
       updateProject(id, data),
     // Promise 를 반환하면 다시 받은 뒤에 mutateAsync 가 끝나, 이동한 상세가 옛 값으로 깜빡이지 않는다
-    onSuccess: (_, variables) =>
-      Promise.all([
+    onSuccess: (_, variables) => {
+      invalidatePlayer(queryClient);
+      return Promise.all([
         queryClient.invalidateQueries({ queryKey: ['projects', variables.id] }),
         queryClient.invalidateQueries({ queryKey: ['projects'] }),
-      ]),
+      ]);
+    },
   });
 }
 
@@ -111,6 +115,7 @@ export function useDeleteProject() {
   return useMutation({
     mutationFn: deleteProject,
     onSuccess: (_, id) => {
+      invalidatePlayer(queryClient);
       // 삭제된 프로젝트의 캐시는 다시 받지 않고 버린다 (다시 받으면 404 에러가 잠깐 보인다)
       queryClient.removeQueries({ queryKey: ['projects', id] });
       queryClient.removeQueries({ queryKey: ['milestones', id] });

@@ -23,6 +23,9 @@ export const CharacterPanel = () => {
         <div className="bg-px-inset pixel-border flex shrink-0 flex-col items-center gap-3 px-10 pt-10 pb-4 md:w-72">
           <PlayerMascot state="idle" scale={8} decorative />
           <p className="max-w-full truncate">{stats.mascotName}</p>
+          {stats.title && (
+            <p className="text-tone-khaki-solid">{stats.title.name}</p>
+          )}
           <p className="text-muted-foreground">
             {getMascotStage(stats.level)}단계 ·{' '}
             {nextLevel ? `다음 진화 LV ${nextLevel}` : '마지막 진화'}

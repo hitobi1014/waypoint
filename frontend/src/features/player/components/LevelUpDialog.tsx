@@ -1,3 +1,4 @@
+import type { Equipment } from '@/components/pixel/mascot/items.ts';
 import { Mascot } from '@/components/pixel/Mascot.tsx';
 import type { MascotStage } from '@/components/pixel/mascot/stages.ts';
 import { Button } from '@/components/ui/button.tsx';
@@ -21,6 +22,7 @@ interface LevelUpDialogProps {
   level: number;
   stage: MascotStage;
   effectsEnabled: boolean;
+  equipment: Equipment;
   onClose: () => void;
 }
 
@@ -29,6 +31,7 @@ export const LevelUpDialog = ({
   level,
   stage,
   effectsEnabled,
+  equipment,
   onClose,
 }: LevelUpDialogProps) => (
   <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -38,6 +41,7 @@ export const LevelUpDialog = ({
         <Mascot
           state="done"
           stage={stage}
+          equipment={equipment}
           scale={8}
           decorative
           // 연출을 끄면 움직임만 없앤다

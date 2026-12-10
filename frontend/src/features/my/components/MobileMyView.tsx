@@ -6,14 +6,17 @@ import { useLogout, useMe } from '@/features/auth/api/useAuth.ts';
 import { MyMenuGroup } from '@/features/my/components/MyMenuGroup.tsx';
 import { MyMenuLink } from '@/features/my/components/MyMenuLink.tsx';
 import { CharacterPanel } from '@/features/player/components/CharacterPanel.tsx';
+import { EquipmentPanel } from '@/features/player/components/EquipmentPanel.tsx';
 import { EffectsToggle } from '@/features/player/components/EffectsToggle.tsx';
 import { PlayerStatusBar } from '@/features/player/components/PlayerStatusBar.tsx';
+import { usePlayerStats } from '@/features/player/api/playerQueries.ts';
 
 /** 모바일: 캐릭터 + 메뉴 */
 export const MobileMyView = () => {
   const { data: user } = useMe();
   const logout = useLogout();
   const { canInstall } = useInstallPrompt();
+  const { data: stats } = usePlayerStats();
 
   return (
     <div className="flex flex-col gap-4 p-4">
@@ -21,8 +24,18 @@ export const MobileMyView = () => {
 
       <CharacterPanel />
       <PlayerStatusBar />
+      <EquipmentPanel />
 
       <MyMenuGroup title="기록">
+        <MyMenuLink
+          to="/achievements"
+          icon="book"
+          label={
+            stats
+              ? `업적 도감 ${stats.achievementEarned}/${stats.achievementTotal}`
+              : '업적 도감'
+          }
+        />
         <MyMenuLink to="/my/activity" icon="clock" label="활동 기록" />
       </MyMenuGroup>
 

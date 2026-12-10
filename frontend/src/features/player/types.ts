@@ -1,3 +1,5 @@
+import type { Equipment, ItemCode } from '@/components/pixel/mascot/items.ts';
+
 export interface PlayerStats {
   level: number;
   totalExp: number;
@@ -12,6 +14,21 @@ export interface PlayerStats {
   mascotName: string;
   effectsEnabled: boolean;
   unseenLevelUp: { fromLevel: number; toLevel: number } | null;
+  /** code 는 칭호를 준 업적, name 은 칭호 이름 */
+  title: { code: string; name: string } | null;
+  equipment: Equipment;
+  achievementEarned: number;
+  achievementTotal: number;
+  /** 획득순. name 은 업적 이름 */
+  unseenAchievements: { code: string; name: string }[];
+}
+
+/** 전체 교체: 바꾸지 않는 값도 함께 보낸다. null 은 해제 */
+export interface UpdateEquipmentRequest {
+  titleCode: string | null;
+  head: ItemCode | null;
+  face: ItemCode | null;
+  hand: ItemCode | null;
 }
 
 export interface ActivityDay {
@@ -22,7 +39,7 @@ export interface ActivityDay {
 
 export interface ExpEvent {
   id: number;
-  sourceType: 'TICKET' | 'SUBTASK' | 'MILESTONE';
+  sourceType: 'TICKET' | 'SUBTASK' | 'MILESTONE' | 'ACHIEVEMENT';
   sourceId: number;
   /** 지급 시점의 제목 */
   title: string;

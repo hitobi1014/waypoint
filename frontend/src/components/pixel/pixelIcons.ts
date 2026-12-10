@@ -40,6 +40,7 @@ import { CornerDownLeft } from 'pixelarticons/react/CornerDownLeft.js';
 import { Github } from 'pixelarticons/react/Github.js';
 import { Login } from 'pixelarticons/react/Login.js';
 import { Logout } from 'pixelarticons/react/Logout.js';
+import { BookOpen } from 'pixelarticons/react/BookOpen.js';
 
 /**
  * 픽셀 아이콘 (pixelarticons, MIT, 24px 격자 SVG).
@@ -48,6 +49,7 @@ import { Logout } from 'pixelarticons/react/Logout.js';
  */
 export const ICONS = {
   plus: Plus,
+  book: BookOpen,
   alert: WarningDiamond,
   'chevron-left': ChevronLeft,
   'chevron-right': ChevronRight,

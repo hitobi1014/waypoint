@@ -4,6 +4,10 @@
  */
 import type { CSSProperties } from 'react';
 import {
+  type Equipment,
+  getItemLayer,
+} from '@/components/pixel/mascot/items.ts';
+import {
   layer,
   type SpriteLayer,
   type SpriteRows,
@@ -103,10 +107,14 @@ export const getStageOverflowRight = (stage: MascotStage) =>
 
 export const hasAura = (stage: MascotStage) => !!STAGE_LOOKS[stage].aura;
 
-/** 상태 레이어(첫 번째는 항상 몸)에 단계의 색과 장식을 얹는다 */
+/**
+ * 상태 레이어(첫 번째는 항상 몸)에 단계의 색과 장식, 착용 아이템을 얹는다.
+ * 머리 아이템을 착용하면 진화의 머리 장식(새싹, 왕관)은 그리지 않는다.
+ */
 export const applyStage = (
   [body, ...face]: SpriteLayer[],
   stage: MascotStage,
+  equipment?: Equipment,
 ): SpriteLayer[] => {
   const look = STAGE_LOOKS[stage];
 
@@ -114,9 +122,15 @@ export const applyStage = (
     ...(look.aura ? AURA : []),
     { ...body, style: look.skin && skin(look.skin) },
     ...face,
-    ...(look.head ? [{ rows: look.head }] : []),
+    ...getItemLayer(equipment?.face),
+    ...(equipment?.head
+      ? getItemLayer(equipment.head)
+      : look.head
+        ? [{ rows: look.head }]
+        : []),
     ...(look.baby
       ? [{ rows: BABY_SLIME, x: 14, y: 9, style: skin(look.baby) }]
       : []),
+    ...getItemLayer(equipment?.hand),
   ];
 };

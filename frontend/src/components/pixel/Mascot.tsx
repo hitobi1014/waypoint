@@ -12,6 +12,10 @@ import {
   hasAura,
   type MascotStage,
 } from '@/components/pixel/mascot/stages.ts';
+import {
+  type Equipment,
+  getItemOverflowLeft,
+} from '@/components/pixel/mascot/items.ts';
 
 // 스프라이트 글자 -> 색 토큰 (코어 색은 상태별로 --mascot-core* 로 덮어쓴다)
 const FILL: Record<string, string> = {
@@ -27,6 +31,10 @@ const FILL: Record<string, string> = {
   y: 'var(--tone-khaki-solid)',
   Y: 'var(--px-gold-lo)',
   r: 'var(--tone-danger-solid)',
+  k: 'var(--px-item-dark)',
+  m: 'var(--px-item-metal)',
+  p: 'var(--tone-slate-solid)',
+  v: 'var(--px-slime-violet-core)',
 };
 
 const LABEL: Record<MascotState, string> = {
@@ -57,6 +65,8 @@ interface MascotProps {
   state?: MascotState;
   /** 진화 단계. 로그인·빈 화면·오류 화면은 기본(1)을 쓴다 */
   stage?: MascotStage;
+  /** 착용 아이템. 같은 부위의 진화 장식을 대신한다 */
+  equipment?: Equipment;
   /** 정수 배율. 4 = 64px, 8 = 128px (정수배여야 도트가 또렷하다) */
   scale?: number;
   className?: string;
@@ -67,11 +77,12 @@ interface MascotProps {
 export function Mascot({
   state = 'idle',
   stage = 1,
+  equipment,
   scale = 4,
   className,
   decorative = false,
 }: MascotProps) {
-  const layers = applyStage(SPRITES[state].layers, stage);
+  const layers = applyStage(SPRITES[state].layers, stage, equipment);
   const size = SPRITE_SIZE * scale;
   const style: CSSProperties =
     state === 'error'
@@ -97,6 +108,7 @@ export function Mascot({
       aria-hidden={decorative ? true : undefined}
       style={{
         ...style,
+        marginLeft: getItemOverflowLeft(equipment) * scale,
         marginRight: getStageOverflowRight(stage) * scale,
         filter: hasAura(stage)
           ? 'drop-shadow(0 0 4px var(--tone-khaki-solid))'

@@ -23,6 +23,7 @@ const menuGroups: MenuItem[][] = [
   ],
   [
     { path: '/my', icon: 'home', label: '내 캐릭터' },
+    { path: '/achievements', icon: 'book', label: '도감' },
     { path: '/labels', icon: 'tag', label: '라벨' },
   ],
 ];

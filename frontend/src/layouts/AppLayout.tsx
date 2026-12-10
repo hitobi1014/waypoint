@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router-dom';
+import { AchievementAnnouncer } from '@/features/achievement/components/AchievementAnnouncer.tsx';
 import { LevelUpAnnouncer } from '@/features/player/components/LevelUpAnnouncer.tsx';
 import { MobileTabBar } from '@/layouts/MobileTabBar.tsx';
 import Sidebar from '@/layouts/Sidebar.tsx';
@@ -22,6 +23,7 @@ export function AppLayout() {
       </main>
       <MobileTabBar />
       <LevelUpAnnouncer />
+      <AchievementAnnouncer />
     </div>
   );
 }

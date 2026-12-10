@@ -43,6 +43,7 @@ export const LevelUpAnnouncer = () => {
       level={toLevel}
       stage={getMascotStage(toLevel)}
       effectsEnabled={stats.effectsEnabled}
+      equipment={stats.equipment}
       onClose={() => {
         setClosedLevel(toLevel);
         ack(toLevel);

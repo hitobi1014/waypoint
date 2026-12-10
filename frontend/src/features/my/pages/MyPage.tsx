@@ -2,6 +2,7 @@ import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
 import { MobileMyView } from '@/features/my/components/MobileMyView.tsx';
 import { ActivityHeatmap } from '@/features/player/components/ActivityHeatmap.tsx';
 import { CharacterPanel } from '@/features/player/components/CharacterPanel.tsx';
+import { EquipmentPanel } from '@/features/player/components/EquipmentPanel.tsx';
 import { EffectsToggle } from '@/features/player/components/EffectsToggle.tsx';
 import { PlayerStatsPanel } from '@/features/player/components/PlayerStatsPanel.tsx';
 import { PlayerStatusBar } from '@/features/player/components/PlayerStatusBar.tsx';
@@ -24,6 +25,7 @@ const MyPage = () => {
         <PlayerStatusBar />
       </header>
       <CharacterPanel />
+      <EquipmentPanel />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <ActivityHeatmap />
