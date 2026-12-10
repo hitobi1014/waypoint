@@ -63,7 +63,7 @@ class PlayerApiTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
             .apply<DefaultMockMvcBuilder>(springSecurity())
             .build()
-        listOf("exp_events", "player_profiles", "users").forEach { jdbc.update("DELETE FROM $it") }
+        listOf("exp_events", "user_achievements", "player_profiles", "users").forEach { jdbc.update("DELETE FROM $it") }
         me = userRepository.save(User.github(1L, "me", null, null)).id!!
         other = userRepository.save(User.github(2L, "other", null, null)).id!!
     }
@@ -71,7 +71,7 @@ class PlayerApiTest {
     // ---------- stats ----------
 
     @Test
-    @DisplayName("기록이 없는 계정은 기본값이고, 조회만으로는 프로필을 만들지 않는다")
+    @DisplayName("기록이 없는 계정은 기본값이다 (첫 판정 기록을 위해 프로필이 생긴다)")
     fun `default stats`() {
         val body = get("/api/player/stats")
 
@@ -80,10 +80,12 @@ class PlayerApiTest {
                 "level" to 1, "totalExp" to 0, "expIntoLevel" to 0, "expToNextLevel" to 100,
                 "currentStreak" to 0, "longestStreak" to 0, "completedTicketCount" to 0,
                 "mascotName" to "몽이", "effectsEnabled" to true, "unseenLevelUp" to null,
+                "title" to null, "equipment" to mapOf("head" to null, "face" to null, "hand" to null),
+                "achievementEarned" to 0, "achievementTotal" to 16, "unseenAchievements" to emptyList<Any>(),
             ),
             JsonPath.read<Map<String, Any?>>(body, "$.data"),
         )
-        assertEquals(0, profileCount())
+        assertEquals(1, profileCount())
     }
 
     @Test
@@ -98,10 +100,11 @@ class PlayerApiTest {
 
         val body = get("/api/player/stats")
 
-        assertEquals(155, read(body, "$.data.totalExp"))
-        assertEquals(2, read(body, "$.data.level"))
-        assertEquals(55, read(body, "$.data.expIntoLevel"))
-        assertEquals(150, read(body, "$.data.expToNextLevel"))
+        // 이력 155 + 첫 클리어 업적 보상 100
+        assertEquals(255, read(body, "$.data.totalExp"))
+        assertEquals(3, read(body, "$.data.level"))
+        assertEquals(5, read(body, "$.data.expIntoLevel"))
+        assertEquals(200, read(body, "$.data.expToNextLevel"))
         assertEquals(3, read(body, "$.data.completedTicketCount")) // 50, 30, 소급 20
         assertEquals(1, read(body, "$.data.currentStreak"))        // 12/9(수)에 끊겼다
         assertEquals(2, read(body, "$.data.longestStreak"))

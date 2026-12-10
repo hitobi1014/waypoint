@@ -48,9 +48,28 @@ class ExpService(
                 title = ticket.title,
                 amount = ExpPolicy.ticketExp(isSubtask, ticket.priority, ticket.dueDate, now),
                 awardedAt = now,
+                priority = ticket.priority.takeUnless { isSubtask },
+                onTime = ExpPolicy.isOnTime(ticket.dueDate, now),
             )
         }
     }
+
+    /**
+     * 업적 보상 지급. 업적은 회수하지 않으므로 이 이력도 회수되지 않는다.
+     * @param silent 첫 판정의 보상이면 true. 누적 EXP에만 넣고 최근 이력에서 뺀다
+     */
+    fun grantAchievement(userId: Long, userAchievementId: Long, title: String, amount: Int, silent: Boolean): ExpEvent =
+        expEventRepository.save(
+            ExpEvent(
+                userId = userId,
+                sourceType = ExpSourceType.ACHIEVEMENT,
+                sourceId = userAchievementId,
+                title = title,
+                amount = amount,
+                awardedAt = clock.instant(),
+                backfilled = silent,
+            )
+        )
 
     /**
      * 마일스톤의 현재 상태에 이력을 맞춘다. 상태가 바뀐 경우에 호출한다.

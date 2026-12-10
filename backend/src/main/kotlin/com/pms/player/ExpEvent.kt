@@ -1,5 +1,6 @@
 package com.pms.player
 
+import com.pms.ticket.TicketPriority
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -9,6 +10,7 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
+import org.hibernate.annotations.ColumnDefault
 import java.time.Instant
 
 /**
@@ -40,9 +42,19 @@ class ExpEvent(
     @Column(name = "awarded_at", nullable = false, updatable = false)
     val awardedAt: Instant,
 
-    /** 기능 도입 전에 완료한 티켓의 소급분. 누적 EXP에는 넣고 연속 일수·잔디·최근 이력에서는 뺀다 */
+    /** 소급분(기능 도입 전 완료, 첫 업적 판정의 보상). 누적 EXP에는 넣고 연속 일수·잔디·최근 이력에서는 뺀다 */
     @Column(nullable = false, updatable = false)
     val backfilled: Boolean = false,
+
+    /** 지급 시점의 우선순위. TICKET 이력에만 있다 */
+    @Enumerated(EnumType.STRING)
+    @Column(updatable = false, length = 20)
+    val priority: TicketPriority? = null,
+
+    /** 지급할 때 기한 보너스를 받았는지 */
+    @Column(name = "on_time", nullable = false, updatable = false)
+    @ColumnDefault("false")
+    val onTime: Boolean = false,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

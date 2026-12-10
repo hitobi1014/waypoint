@@ -13,7 +13,8 @@ interface ExpEventRepository : JpaRepository<ExpEvent, Long> {
     @Query("SELECT COALESCE(SUM(e.amount), 0) FROM ExpEvent e WHERE e.userId = :userId AND e.revokedAt IS NULL")
     fun sumActiveExp(userId: Long): Long
 
-    fun countByUserIdAndSourceTypeAndRevokedAtIsNull(userId: Long, sourceType: ExpSourceType): Long
+    /** 유효한 이력 전체. stats와 업적 판정이 이 한 번의 조회로 계산한다 */
+    fun findByUserIdAndRevokedAtIsNull(userId: Long): List<ExpEvent>
 
     /** "완료한 날" 판단에 쓰는 시각들. 회수분, 소급분, 마일스톤은 뺀다 */
     @Query(

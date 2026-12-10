@@ -2,10 +2,13 @@ package com.pms.player
 
 import com.pms.auth.security.UserPrincipal
 import com.pms.common.dto.ApiResponse
+import com.pms.player.dto.AchievementResponse
+import com.pms.player.dto.AckAchievementsRequest
 import com.pms.player.dto.AckLevelUpRequest
 import com.pms.player.dto.ActivityDayResponse
 import com.pms.player.dto.ExpEventResponse
 import com.pms.player.dto.PlayerStatsResponse
+import com.pms.player.dto.UpdateEquipmentRequest
 import com.pms.player.dto.UpdatePlayerSettingsRequest
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Max
@@ -15,6 +18,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -59,6 +63,28 @@ class PlayerController(
         playerService.acknowledgeLevelUp(principal.userId, request.level)
         return ResponseEntity.noContent().build()
     }
+
+    @GetMapping("/achievements")
+    fun getAchievements(
+        @AuthenticationPrincipal principal: UserPrincipal,
+    ): ApiResponse<List<AchievementResponse>> =
+        ApiResponse.success(playerService.getAchievements(principal.userId))
+
+    @PostMapping("/achievements/ack")
+    fun acknowledgeAchievements(
+        @RequestBody request: AckAchievementsRequest,
+        @AuthenticationPrincipal principal: UserPrincipal,
+    ): ResponseEntity<Void> {
+        playerService.acknowledgeAchievements(principal.userId, request.codes)
+        return ResponseEntity.noContent().build()
+    }
+
+    @PutMapping("/equipment")
+    fun updateEquipment(
+        @RequestBody request: UpdateEquipmentRequest,
+        @AuthenticationPrincipal principal: UserPrincipal,
+    ): ApiResponse<PlayerStatsResponse> =
+        ApiResponse.success(playerService.updateEquipment(principal.userId, request))
 
     @PatchMapping("/settings")
     fun updateSettings(

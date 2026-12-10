@@ -21,10 +21,12 @@ object ExpPolicy {
      */
     fun ticketExp(isSubtask: Boolean, priority: TicketPriority, dueDate: LocalDate?, completedAt: Instant): Int {
         val base = if (isSubtask) SUBTASK_EXP else baseExp(priority)
-        val completedDate = LocalDate.ofInstant(completedAt, SERVICE_ZONE)
-        val onTime = dueDate != null && !completedDate.isAfter(dueDate)
-        return if (onTime) base + base * ON_TIME_BONUS_PERCENT / 100 else base
+        return if (isOnTime(dueDate, completedAt)) base + base * ON_TIME_BONUS_PERCENT / 100 else base
     }
+
+    /** 마감일이 있고 서울 기준 완료 날짜가 마감일 이내인지 */
+    fun isOnTime(dueDate: LocalDate?, completedAt: Instant): Boolean =
+        dueDate != null && !LocalDate.ofInstant(completedAt, SERVICE_ZONE).isAfter(dueDate)
 
     private fun baseExp(priority: TicketPriority): Int = when (priority) {
         TicketPriority.LOW -> 10

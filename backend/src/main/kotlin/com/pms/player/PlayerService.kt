@@ -4,6 +4,16 @@ import com.pms.auth.repository.UserRepository
 import com.pms.common.constant.SERVICE_ZONE
 import com.pms.common.exception.InvalidInputException
 import com.pms.common.exception.UnauthorizedException
+import com.pms.player.achievement.Achievement
+import com.pms.player.achievement.AchievementService
+import com.pms.player.achievement.ItemCode
+import com.pms.player.achievement.ItemSlot
+import com.pms.player.achievement.Reward
+import com.pms.player.dto.AchievementResponse
+import com.pms.player.dto.EquipmentResponse
+import com.pms.player.dto.TitleResponse
+import com.pms.player.dto.UnseenAchievement
+import com.pms.player.dto.UpdateEquipmentRequest
 import com.pms.player.dto.ActivityDayResponse
 import com.pms.player.dto.ExpEventResponse
 import com.pms.player.dto.PlayerStatsResponse
@@ -27,12 +37,65 @@ class PlayerService(
     private val expEventRepository: ExpEventRepository,
     private val playerProfileRepository: PlayerProfileRepository,
     private val userRepository: UserRepository,
+    private val achievementService: AchievementService,
     private val clock: Clock,
 ) {
 
-    /** 프로필 행이 없으면 기본값으로 응답한다. 조회에서는 저장하지 않는다 */
-    fun getStats(userId: Long): PlayerStatsResponse =
-        toStats(userId, playerProfileRepository.findByIdOrNull(userId) ?: PlayerProfile(userId))
+    /** 새로 달성한 업적을 판정한 뒤의 값으로 응답한다 (조회지만 저장이 일어난다) */
+    @Transactional
+    fun getStats(userId: Long): PlayerStatsResponse {
+        val profile = lockProfile(userId)
+        return toStats(profile, achievementService.judge(profile).state)
+    }
+
+    /** 도감. 선언 순서대로 응답한다 */
+    @Transactional
+    fun getAchievements(userId: Long): List<AchievementResponse> {
+        val judgement = achievementService.judge(lockProfile(userId))
+        val earnedAt = judgement.state.earned.associate { it.code to it.earnedAt }
+        return Achievement.entries.map {
+            AchievementResponse.of(it, earnedAt[it], judgement.currentValues[it.metric] ?: 0)
+        }
+    }
+
+    /** 착용 전체를 교체한다. null은 해제 */
+    @Transactional
+    fun updateEquipment(userId: Long, request: UpdateEquipmentRequest): PlayerStatsResponse {
+        val profile = lockProfile(userId)
+        val state = achievementService.load(userId)
+        val earned = state.earned.map { it.code }
+
+        val title = request.titleCode?.let { code ->
+            earned.firstOrNull { it.name == code && it.reward is Reward.Title }
+                ?: throw InvalidInputException("획득하지 않은 칭호입니다: $code")
+        }
+        val ownedItems = earned.mapNotNull { (it.reward as? Reward.Item)?.itemCode }.toSet()
+        fun validated(item: ItemCode?, slot: ItemSlot): ItemCode? {
+            if (item == null) return null
+            if (item.slot != slot) throw InvalidInputException("${item.displayName}은(는) 착용할 수 없는 부위입니다")
+            if (item !in ownedItems) throw InvalidInputException("획득하지 않은 아이템입니다: ${item.name}")
+            return item
+        }
+
+        profile.equip(
+            title = title,
+            head = validated(request.head, ItemSlot.HEAD),
+            face = validated(request.face, ItemSlot.FACE),
+            hand = validated(request.hand, ItemSlot.HAND),
+        )
+        return toStats(profile, state)
+    }
+
+    /** 이미 확인했거나 획득하지 않은 code는 무시한다 */
+    @Transactional
+    fun acknowledgeAchievements(userId: Long, codes: List<String>) {
+        lockProfile(userId)
+        val now = clock.instant()
+        val requested = codes.toSet()
+        achievementService.load(userId).earned
+            .filter { it.code.name in requested }
+            .forEach { it.markSeen(now) }
+    }
 
     /**
      * 날짜별 완료 수 (활동 잔디)
@@ -72,7 +135,7 @@ class PlayerService(
         val profile = lockProfile(userId)
         request.mascotName?.let { profile.rename(it) }
         request.effectsEnabled?.let { profile.changeEffects(it) }
-        return toStats(userId, profile)
+        return toStats(profile, achievementService.load(userId))
     }
 
     /**
@@ -86,24 +149,18 @@ class PlayerService(
             ?: playerProfileRepository.save(PlayerProfile(userId))
     }
 
-    private fun toStats(userId: Long, profile: PlayerProfile): PlayerStatsResponse {
-        val totalExp = totalExp(userId)
-        val progress = LevelPolicy.progressOf(totalExp)
-        val completedDates = expEventRepository.findCompletionTimes(userId, Instant.EPOCH)
-            .map { it.toServiceDate() }
-            .toSet()
-        val streak = StreakCalculator.calculate(completedDates, today())
+    private fun toStats(profile: PlayerProfile, state: AchievementService.State): PlayerStatsResponse {
+        val record = state.record
+        val progress = LevelPolicy.progressOf(record.totalExp)
 
         return PlayerStatsResponse(
             level = progress.level,
-            totalExp = totalExp,
+            totalExp = record.totalExp,
             expIntoLevel = progress.expIntoLevel,
             expToNextLevel = progress.expToNextLevel,
-            currentStreak = streak.current,
-            longestStreak = streak.longest,
-            completedTicketCount = expEventRepository
-                .countByUserIdAndSourceTypeAndRevokedAtIsNull(userId, ExpSourceType.TICKET)
-                .toInt(),
+            currentStreak = record.streak.current,
+            longestStreak = record.streak.longest,
+            completedTicketCount = record.ticketCount,
             mascotName = profile.mascotName,
             effectsEnabled = profile.effectsEnabled,
             unseenLevelUp = if (progress.level > profile.seenLevel) {
@@ -111,6 +168,13 @@ class PlayerService(
             } else {
                 null
             },
+            title = profile.titleCode?.let { TitleResponse.of(it) },
+            equipment = EquipmentResponse(profile.headItem, profile.faceItem, profile.handItem),
+            achievementEarned = state.earned.size,
+            achievementTotal = Achievement.entries.size,
+            unseenAchievements = state.earned
+                .filter { it.seenAt == null }
+                .map { UnseenAchievement(it.code.name, it.code.displayName) },
         )
     }
 

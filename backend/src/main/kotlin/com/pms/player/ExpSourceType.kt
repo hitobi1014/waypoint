@@ -8,4 +8,7 @@ enum class ExpSourceType {
     TICKET,
     SUBTASK,
     MILESTONE,
+
+    /** 업적 보상. sourceId는 user_achievements.id */
+    ACHIEVEMENT,
 }

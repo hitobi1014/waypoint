@@ -9,6 +9,7 @@ import com.pms.milestone.MilestoneStatus
 import com.pms.milestone.dto.UpdateMilestoneRequest
 import com.pms.project.Project
 import com.pms.project.ProjectRepository
+import com.pms.ticket.TicketPriority
 import com.pms.ticket.TicketService
 import com.pms.ticket.TicketStatus
 import com.pms.ticket.dto.UpdateTicketStatusRequest
@@ -128,6 +129,8 @@ class ExpGrantTest {
         val event = event(id)!!
         assertEquals("새 제목", event.title)
         assertEquals(60, event.amount)
+        assertEquals(TicketPriority.URGENT, event.priority)
+        assertEquals(true, event.onTime)
     }
 
     @Test

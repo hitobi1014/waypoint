@@ -11,6 +11,12 @@ data class PlayerStatsResponse(
     val mascotName: String,
     val effectsEnabled: Boolean,
     val unseenLevelUp: UnseenLevelUp?,
+    val title: TitleResponse?,
+    val equipment: EquipmentResponse,
+    val achievementEarned: Int,
+    val achievementTotal: Int,
+    /** 획득순 */
+    val unseenAchievements: List<UnseenAchievement>,
 )
 
 data class UnseenLevelUp(
