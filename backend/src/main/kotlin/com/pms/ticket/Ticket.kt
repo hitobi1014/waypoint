@@ -4,12 +4,15 @@ import com.pms.common.entity.BaseEntity
 import com.pms.common.exception.BusinessException
 import com.pms.common.exception.ErrorCode
 import jakarta.persistence.*
+import org.hibernate.annotations.DynamicUpdate
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 
 @Entity
 @Table(name = "tickets")
+// 바뀐 컬럼만 UPDATE한다. 전체 컬럼을 쓰면 마감일만 바꾼 요청이 그 사이 커밋된 상태를 옛 값으로 덮어쓴다
+@DynamicUpdate
 class Ticket(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

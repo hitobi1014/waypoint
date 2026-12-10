@@ -5,10 +5,21 @@ import com.pms.ticket.dto.ProjectProgress
 import com.pms.ticket.dto.ProjectTicketCount
 import com.pms.ticket.dto.SubtaskCount
 import com.pms.ticket.dto.TicketStatusCount
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 
 interface TicketRepository : JpaRepository<Ticket, Long>, TicketRepositoryCustom {
+
+    /**
+     * 티켓 행을 잠그고 조회한다 (SELECT ... FOR UPDATE). 상태를 바꾸는 트랜잭션은 이 메서드로 읽어야 한다.
+     * 같은 티켓의 다른 요청은 커밋까지 기다렸다가 바뀐 상태를 읽는다.
+     * 같은 트랜잭션에서 이 티켓을 먼저 조회했다면 영속성 컨텍스트의 옛 값이 남으므로 첫 조회여야 한다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Ticket t WHERE t.id = :id")
+    fun findByIdForUpdate(id: Long): Ticket?
 
     /**
      * 여러 프로젝트의 Ticket 개수를 일괄 조회
@@ -125,6 +136,9 @@ interface TicketRepository : JpaRepository<Ticket, Long>, TicketRepositoryCustom
         """
     )
     fun findMaxSubtaskPosition(parentTicketId: Long): Int
+
+    /** 마일스톤에 해당 상태의 티켓이 있는지 (서브태스크 제외, 마일스톤 티켓 개수와 같은 기준) */
+    fun existsByMilestoneIdAndStatusAndParentTicketIdIsNull(milestoneId: Long, status: TicketStatus): Boolean
 
     /**
      * 부모 티켓의 서브태스크 목록 (position > id 순)

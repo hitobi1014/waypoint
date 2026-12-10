@@ -6,6 +6,7 @@ import { MilestoneStatusBadge } from '@/features/milestone/components/MilestoneS
 import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
 import { MarkdownView } from '@/components/markdown/MarkdownView.tsx';
 import { MilestoneTickets } from '@/features/milestone/components/detail-page/MilestoneTickets.tsx';
+import { BossBanner } from '@/features/milestone/components/detail-page/BossBanner.tsx';
 import { MilestoneProgress } from '@/features/milestone/components/detail-page/MilestoneProgress.tsx';
 import { formatDisplayDateTime } from '@/utils/dateUtils.ts';
 import { MilestonePeriod } from '@/features/milestone/components/detail-page/MilestonePeriod.tsx';
@@ -49,31 +50,34 @@ const MilestoneDetailPage = () => {
     }
 
     return (
-      <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_350px]">
-        <div className="flex flex-col gap-6">
-          <PixelPanel title="설명">
-            {milestone.description ? (
-              <MarkdownView>{milestone.description}</MarkdownView>
-            ) : (
-              <p className="text-muted-foreground">설명이 없습니다.</p>
-            )}
-          </PixelPanel>
-          <MilestoneTickets milestone={milestone} />
-          <MilestoneDocuments
-            projectId={milestone.projectId}
-            milestoneId={milestone.id}
-          />
-        </div>
-        <div className="flex flex-col gap-6">
-          <MilestoneProgress milestone={milestone} />
-          <MilestonePeriod
-            startDate={milestone.startDate}
-            dueDate={milestone.dueDate}
-            isDone={milestone.status === 'DONE'}
-          />
-          <p className="text-muted-foreground">
-            마지막 수정 {formatDisplayDateTime(milestone.updatedAt, '-')}
-          </p>
+      <div className="flex flex-col gap-6">
+        <BossBanner milestone={milestone} />
+        <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_350px]">
+          <div className="flex flex-col gap-6">
+            <PixelPanel title="설명">
+              {milestone.description ? (
+                <MarkdownView>{milestone.description}</MarkdownView>
+              ) : (
+                <p className="text-muted-foreground">설명이 없습니다.</p>
+              )}
+            </PixelPanel>
+            <MilestoneTickets milestone={milestone} />
+            <MilestoneDocuments
+              projectId={milestone.projectId}
+              milestoneId={milestone.id}
+            />
+          </div>
+          <div className="flex flex-col gap-6">
+            <MilestoneProgress milestone={milestone} />
+            <MilestonePeriod
+              startDate={milestone.startDate}
+              dueDate={milestone.dueDate}
+              isDone={milestone.status === 'DONE'}
+            />
+            <p className="text-muted-foreground">
+              마지막 수정 {formatDisplayDateTime(milestone.updatedAt, '-')}
+            </p>
+          </div>
         </div>
       </div>
     );

@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
 import { cn } from '@/lib/utils.ts';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
-import { Mascot } from '@/components/pixel/Mascot.tsx';
+import { PlayerMascot } from '@/features/player/components/PlayerMascot.tsx';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMenu.tsx';
 import { formatDisplayDate } from '@/utils/dateUtils.ts';
@@ -23,6 +23,8 @@ interface TicketCardProps {
   projectName?: string;
   /** 드롭 직후 이펙트: drop = 깜빡임, done = DONE 컬럼 완료 반짝임 */
   dropEffect?: 'drop' | 'done';
+  /** 방금 얻은 EXP (잠깐 표시) */
+  expGain?: number;
   onClick: (ticket: TicketListResponse) => void;
   onDelete: (ticket: TicketListResponse) => void;
   onStatusChange?: (ticket: TicketListResponse, status: TicketStatus) => void;
@@ -32,6 +34,7 @@ export const TicketCard = ({
   ticket,
   projectName,
   dropEffect,
+  expGain,
   onClick,
   onDelete,
   onStatusChange,
@@ -63,12 +66,20 @@ export const TicketCard = ({
       )}
     >
       {dropEffect === 'done' && (
-        <Mascot
+        <PlayerMascot
           state="done"
           scale={2}
           decorative
           className="animate-px-pop pointer-events-none absolute -top-3 right-10"
         />
+      )}
+      {expGain != null && (
+        <span
+          role="status"
+          className="animate-px-pop bg-primary text-primary-foreground pointer-events-none absolute -top-3 left-3 px-2"
+        >
+          +{expGain} EXP
+        </span>
       )}
       <CardHeader className="p-3">
         <div className="flex items-start justify-between gap-2">

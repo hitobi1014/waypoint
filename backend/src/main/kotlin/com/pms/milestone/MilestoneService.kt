@@ -6,6 +6,7 @@ import com.pms.milestone.dto.CreateMilestoneRequest
 import com.pms.milestone.dto.MilestoneResponse
 import com.pms.milestone.dto.UpdateMilestoneRequest
 import com.pms.milestone.dto.toResponse
+import com.pms.player.ExpService
 import com.pms.project.ProjectRepository
 import com.pms.ticket.TicketRepository
 import org.springframework.data.repository.findByIdOrNull
@@ -19,6 +20,7 @@ class MilestoneService(
     private val projectRepository: ProjectRepository,
     private val ticketRepository: TicketRepository,
     private val documentRepository: DocumentRepository,
+    private val expService: ExpService,
 ) {
 
     /**
@@ -58,8 +60,9 @@ class MilestoneService(
     }
 
     @Transactional
-    fun updateMilestone(id: Long, request: UpdateMilestoneRequest): MilestoneResponse {
-        val milestone = milestoneRepository.findByIdOrNull(id)
+    fun updateMilestone(id: Long, request: UpdateMilestoneRequest, userId: Long): MilestoneResponse {
+        // 상태가 바뀔 수 있으므로 잠금
+        val milestone = milestoneRepository.findByIdForUpdate(id)
             ?: throw EntityNotFoundException.milestone(id)
         val project = projectRepository.findByIdOrNull(milestone.projectId)
             ?: throw EntityNotFoundException.project(milestone.projectId)
@@ -68,7 +71,11 @@ class MilestoneService(
         // 도메인 메서드로 상태 변경 (Dirty Checking으로 저장)
         milestone.updateInfo(request.title, request.description)
         milestone.updateDates(request.startDate, request.dueDate)
-        milestone.changeStatus(request.status)
+        if (request.status != milestone.status) {
+            milestone.changeStatus(request.status)
+            // 이력의 제목은 위에서 바꾼 새 제목이어야 하므로 updateInfo 뒤에 호출한다
+            expService.syncMilestone(milestone, userId)
+        }
 
         // 티켓 개수는 수정 대상이 아니지만 응답에는 현재 값이 필요하므로 집계한다
         val count = ticketRepository.countTicketsByMilestones(milestone.projectId)

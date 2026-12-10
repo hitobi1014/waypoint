@@ -11,6 +11,7 @@ import com.pms.label.TicketLabel
 import com.pms.label.TicketLabelRepository
 import com.pms.milestone.MilestoneRepository
 import com.pms.milestone.fixture.MilestoneFixture
+import com.pms.player.ExpService
 import com.pms.project.ProjectRepository
 import com.pms.project.fixture.ProjectFixture
 import com.pms.ticket.dto.CreateTicketRequest
@@ -38,6 +39,10 @@ import java.util.Optional
 @DisplayName("TicketService 단위 테스트")
 class TicketServiceTest {
 
+    private companion object {
+        const val USER_ID = 1L
+    }
+
     @InjectMockKs
     private lateinit var ticketService: TicketService
 
@@ -56,12 +61,17 @@ class TicketServiceTest {
     @MockK
     private lateinit var labelRepository: LabelRepository
 
+    @MockK(relaxUnitFun = true)
+    private lateinit var expService: ExpService
+
     private val savedTicket = slot<Ticket>()
     private val savedTicketLabels = slot<Iterable<TicketLabel>>()
     private val deletedTicketLabels = slot<Iterable<TicketLabel>>()
 
     @BeforeEach
     fun setUp() {
+        // 잠금 조회는 각 테스트가 정한 findById 결과를 그대로 돌려준다
+        every { ticketRepository.findByIdForUpdate(any()) } answers { ticketRepository.findById(firstArg()).orElse(null) }
         every { projectRepository.findById(any()) } returns Optional.of(ProjectFixture.create())
         every { ticketRepository.findMaxPosition(any(), any()) } returns -1
         every { ticketRepository.save(capture(savedTicket)) } answers {
@@ -119,7 +129,7 @@ class TicketServiceTest {
         val request = request(dueDate = LocalDate.of(2024, 5, 1))
 
         // when
-        val response = ticketService.createTicket(request)
+        val response = ticketService.createTicket(request, USER_ID)
 
         // then - 저장된 Entity (dueDate 포함)
         assertEquals(1L, savedTicket.captured.projectId)
@@ -144,7 +154,7 @@ class TicketServiceTest {
         every { ticketRepository.findMaxPosition(1L, TicketStatus.BACKLOG) } returns -1
 
         // when
-        val response = ticketService.createTicket(request(status = TicketStatus.BACKLOG))
+        val response = ticketService.createTicket(request(status = TicketStatus.BACKLOG), USER_ID)
 
         // then
         assertEquals(0, savedTicket.captured.position)
@@ -158,7 +168,7 @@ class TicketServiceTest {
         every { ticketRepository.findMaxPosition(1L, TicketStatus.IN_PROGRESS) } returns 4
 
         // when
-        val response = ticketService.createTicket(request(status = TicketStatus.IN_PROGRESS))
+        val response = ticketService.createTicket(request(status = TicketStatus.IN_PROGRESS), USER_ID)
 
         // then
         assertEquals(5, savedTicket.captured.position)
@@ -176,7 +186,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.createTicket(request(projectId = 999L))
+            ticketService.createTicket(request(projectId = 999L), USER_ID)
         }
         assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
         verify(exactly = 0) { ticketRepository.save(any()) }
@@ -190,7 +200,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.createTicket(request(milestoneId = 999L, dueDate = null))
+            ticketService.createTicket(request(milestoneId = 999L, dueDate = null), USER_ID)
         }
         assertEquals(ErrorCode.MILESTONE_NOT_FOUND, e.errorCode)
         verify(exactly = 0) { ticketRepository.save(any()) }
@@ -205,7 +215,7 @@ class TicketServiceTest {
 
         // when & then
         assertThrows(InvalidInputException::class.java) {
-            ticketService.createTicket(request(projectId = 1L, milestoneId = 5L))
+            ticketService.createTicket(request(projectId = 1L, milestoneId = 5L), USER_ID)
         }
         verify(exactly = 0) { ticketRepository.save(any()) }
     }
@@ -223,7 +233,7 @@ class TicketServiceTest {
 
         // when & then
         assertThrows(InvalidInputException::class.java) {
-            ticketService.createTicket(request(milestoneId = 5L, dueDate = LocalDate.of(2024, 4, 1)))
+            ticketService.createTicket(request(milestoneId = 5L, dueDate = LocalDate.of(2024, 4, 1)), USER_ID)
         }
         verify(exactly = 0) { ticketRepository.save(any()) }
     }
@@ -240,7 +250,7 @@ class TicketServiceTest {
         )
 
         // when
-        val response = ticketService.createTicket(request(milestoneId = 5L, dueDate = LocalDate.of(2024, 3, 31)))
+        val response = ticketService.createTicket(request(milestoneId = 5L, dueDate = LocalDate.of(2024, 3, 31)), USER_ID)
 
         // then
         assertEquals(5L, savedTicket.captured.milestoneId)
@@ -255,7 +265,7 @@ class TicketServiceTest {
                 Optional.of(MilestoneFixture.create(id = 5L, projectId = 1L))
 
         // when
-        val response = ticketService.createTicket(request(milestoneId = 5L, dueDate = null))
+        val response = ticketService.createTicket(request(milestoneId = 5L, dueDate = null), USER_ID)
 
         // then
         assertEquals(5L, response.milestoneId)
@@ -274,7 +284,7 @@ class TicketServiceTest {
         )
 
         // when
-        val response = ticketService.createTicket(request(labelIds = listOf(1L, 2L)))
+        val response = ticketService.createTicket(request(labelIds = listOf(1L, 2L)), USER_ID)
 
         // then
         val saved = savedTicketLabels.captured.toList()
@@ -295,7 +305,7 @@ class TicketServiceTest {
         )
 
         // when
-        val response = ticketService.createTicket(request(labelIds = listOf(1L, 1L, 1L)))
+        val response = ticketService.createTicket(request(labelIds = listOf(1L, 1L, 1L)), USER_ID)
 
         // then
         assertEquals(listOf(1L), queriedIds.captured.toList())
@@ -314,7 +324,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.createTicket(request(labelIds = listOf(1L, 2L)))
+            ticketService.createTicket(request(labelIds = listOf(1L, 2L)), USER_ID)
         }
         assertEquals(ErrorCode.LABEL_NOT_FOUND, e.errorCode)
         verify(exactly = 0) { ticketRepository.save(any()) }
@@ -325,7 +335,7 @@ class TicketServiceTest {
     @DisplayName("createTicket - labelIds가 null이면 라벨 없이 생성")
     fun `createTicket with null labelIds`() {
         // when
-        val response = ticketService.createTicket(request(labelIds = null))
+        val response = ticketService.createTicket(request(labelIds = null), USER_ID)
 
         // then
         assertTrue(response.labels.isEmpty())
@@ -649,7 +659,7 @@ class TicketServiceTest {
         val existing = stubExisting()
 
         // when
-        val response = ticketService.updateTicket(7L, updateRequest(status = TicketStatus.IN_PROGRESS, dueDate = LocalDate.of(2024, 6, 1)))
+        val response = ticketService.updateTicket(7L, updateRequest(status = TicketStatus.IN_PROGRESS, dueDate = LocalDate.of(2024, 6, 1)), USER_ID)
 
         // then - Entity (Dirty Checking 대상)
         assertEquals("수정된 제목", existing.title)
@@ -677,7 +687,7 @@ class TicketServiceTest {
         every { ticketRepository.findMaxPosition(1L, TicketStatus.DONE) } returns 9
 
         // when
-        val response = ticketService.updateTicket(7L, updateRequest(status = TicketStatus.DONE))
+        val response = ticketService.updateTicket(7L, updateRequest(status = TicketStatus.DONE), USER_ID)
 
         // then
         assertEquals(TicketStatus.DONE, existing.status)
@@ -694,7 +704,7 @@ class TicketServiceTest {
         every { ticketRepository.findMaxPosition(1L, TicketStatus.REVIEW) } returns -1
 
         // when
-        ticketService.updateTicket(7L, updateRequest(status = TicketStatus.REVIEW))
+        ticketService.updateTicket(7L, updateRequest(status = TicketStatus.REVIEW), USER_ID)
 
         // then
         assertEquals(0, existing.position)
@@ -712,7 +722,7 @@ class TicketServiceTest {
         )
 
         // when
-        val response = ticketService.updateTicket(7L, updateRequest(labelIds = listOf(2L, 3L, 4L)))
+        val response = ticketService.updateTicket(7L, updateRequest(labelIds = listOf(2L, 3L, 4L)), USER_ID)
 
         // then
         assertEquals(listOf(4L), savedTicketLabels.captured.map { it.labelId })
@@ -729,7 +739,7 @@ class TicketServiceTest {
         stubExisting(savedLabelIds = listOf(1L, 2L))
 
         // when
-        val response = ticketService.updateTicket(7L, updateRequest(labelIds = null))
+        val response = ticketService.updateTicket(7L, updateRequest(labelIds = null), USER_ID)
 
         // then
         assertEquals(listOf(1L, 2L), deletedTicketLabels.captured.map { it.labelId })
@@ -744,7 +754,7 @@ class TicketServiceTest {
         stubExisting(savedLabelIds = listOf(1L))
 
         // when
-        ticketService.updateTicket(7L, updateRequest(labelIds = emptyList()))
+        ticketService.updateTicket(7L, updateRequest(labelIds = emptyList()), USER_ID)
 
         // then
         assertEquals(listOf(1L), deletedTicketLabels.captured.map { it.labelId })
@@ -759,7 +769,7 @@ class TicketServiceTest {
         every { labelRepository.findAllById(any<Iterable<Long>>()) } returns listOf(label(1L, "a"), label(2L, "b"))
 
         // when
-        val response = ticketService.updateTicket(7L, updateRequest(labelIds = listOf(2L, 1L)))
+        val response = ticketService.updateTicket(7L, updateRequest(labelIds = listOf(2L, 1L)), USER_ID)
 
         // then
         assertEquals(0, deletedTicketLabels.captured.count())
@@ -775,7 +785,7 @@ class TicketServiceTest {
         every { labelRepository.findAllById(any<Iterable<Long>>()) } returns listOf(label(4L, "a"))
 
         // when
-        ticketService.updateTicket(7L, updateRequest(labelIds = listOf(4L, 4L)))
+        ticketService.updateTicket(7L, updateRequest(labelIds = listOf(4L, 4L)), USER_ID)
 
         // then
         assertEquals(listOf(4L), savedTicketLabels.captured.map { it.labelId })
@@ -790,7 +800,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.updateTicket(7L, updateRequest(labelIds = listOf(1L, 2L)))
+            ticketService.updateTicket(7L, updateRequest(labelIds = listOf(1L, 2L)), USER_ID)
         }
         assertEquals(ErrorCode.LABEL_NOT_FOUND, e.errorCode)
         assertEquals("상세 티켓", existing.title)
@@ -808,7 +818,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.updateTicket(999L, updateRequest())
+            ticketService.updateTicket(999L, updateRequest(), USER_ID)
         }
         assertEquals(ErrorCode.TICKET_NOT_FOUND, e.errorCode)
         verify(exactly = 0) { ticketLabelRepository.findByTicketId(any()) }
@@ -823,7 +833,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.updateTicket(7L, updateRequest())
+            ticketService.updateTicket(7L, updateRequest(), USER_ID)
         }
         assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
     }
@@ -837,7 +847,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.updateTicket(7L, updateRequest(milestoneId = 999L))
+            ticketService.updateTicket(7L, updateRequest(milestoneId = 999L), USER_ID)
         }
         assertEquals(ErrorCode.MILESTONE_NOT_FOUND, e.errorCode)
     }
@@ -852,7 +862,7 @@ class TicketServiceTest {
 
         // when & then
         assertThrows(InvalidInputException::class.java) {
-            ticketService.updateTicket(7L, updateRequest(milestoneId = 5L))
+            ticketService.updateTicket(7L, updateRequest(milestoneId = 5L), USER_ID)
         }
     }
 
@@ -870,7 +880,7 @@ class TicketServiceTest {
 
         // when & then
         assertThrows(InvalidInputException::class.java) {
-            ticketService.updateTicket(7L, updateRequest(milestoneId = 5L, dueDate = LocalDate.of(2024, 4, 1)))
+            ticketService.updateTicket(7L, updateRequest(milestoneId = 5L, dueDate = LocalDate.of(2024, 4, 1)), USER_ID)
         }
         assertEquals("상세 티켓", existing.title)
     }
@@ -884,14 +894,14 @@ class TicketServiceTest {
             Optional.of(MilestoneFixture.create(id = 5L, projectId = 1L))
 
         // when - 지정
-        val assigned = ticketService.updateTicket(7L, updateRequest(milestoneId = 5L))
+        val assigned = ticketService.updateTicket(7L, updateRequest(milestoneId = 5L), USER_ID)
 
         // then
         assertEquals(5L, existing.milestoneId)
         assertEquals(5L, assigned.milestoneId)
 
         // when - 해제
-        val cleared = ticketService.updateTicket(7L, updateRequest(milestoneId = null))
+        val cleared = ticketService.updateTicket(7L, updateRequest(milestoneId = null), USER_ID)
 
         // then
         assertNull(existing.milestoneId)
@@ -954,7 +964,7 @@ class TicketServiceTest {
         val priorityBefore = existing.priority
 
         // when
-        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.REVIEW))
+        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.REVIEW), USER_ID)
 
         // then
         assertEquals(TicketStatus.REVIEW, existing.status)
@@ -970,7 +980,7 @@ class TicketServiceTest {
             val existing = stubExisting(ticket(status = TicketStatus.BACKLOG))
 
             // when
-            ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(target))
+            ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(target), USER_ID)
 
             // then
             assertEquals(target, existing.status)
@@ -985,7 +995,7 @@ class TicketServiceTest {
         every { ticketRepository.findMaxPosition(1L, TicketStatus.DONE) } returns 5
 
         // when
-        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.DONE))
+        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.DONE), USER_ID)
 
         // then
         assertEquals(TicketStatus.DONE, existing.status)
@@ -1000,7 +1010,7 @@ class TicketServiceTest {
         every { ticketRepository.findMaxPosition(any(), TicketStatus.DONE) } returns -1
 
         // when
-        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.DONE))
+        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.DONE), USER_ID)
 
         // then
         assertEquals(0, existing.position)
@@ -1014,7 +1024,7 @@ class TicketServiceTest {
         val positionBefore = existing.position
 
         // when
-        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.TODO))
+        ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.TODO), USER_ID)
 
         // then
         assertEquals(positionBefore, existing.position)
@@ -1029,7 +1039,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.updateTicketStatus(999L, UpdateTicketStatusRequest(TicketStatus.DONE))
+            ticketService.updateTicketStatus(999L, UpdateTicketStatusRequest(TicketStatus.DONE), USER_ID)
         }
         assertEquals(ErrorCode.TICKET_NOT_FOUND, e.errorCode)
     }
@@ -1043,7 +1053,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.DONE))
+            ticketService.updateTicketStatus(7L, UpdateTicketStatusRequest(TicketStatus.DONE), USER_ID)
         }
         assertEquals(ErrorCode.PROJECT_NOT_FOUND, e.errorCode)
         assertEquals(TicketStatus.TODO, existing.status)
@@ -1059,7 +1069,7 @@ class TicketServiceTest {
         every { ticketRepository.findMaxSubtaskPosition(7L) } returns 2
 
         // when
-        val response = ticketService.createTicket(request(milestoneId = null, parentTicketId = 7L))
+        val response = ticketService.createTicket(request(milestoneId = null, parentTicketId = 7L), USER_ID)
 
         // then
         assertEquals(7L, savedTicket.captured.parentTicketId)
@@ -1081,7 +1091,7 @@ class TicketServiceTest {
         every { milestoneRepository.findById(6L) } returns Optional.of(MilestoneFixture.create(id = 6L, projectId = 1L))
 
         // when
-        ticketService.createTicket(request(milestoneId = 6L, parentTicketId = 7L))
+        ticketService.createTicket(request(milestoneId = 6L, parentTicketId = 7L), USER_ID)
 
         // then
         assertEquals(6L, savedTicket.captured.milestoneId)
@@ -1096,7 +1106,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(EntityNotFoundException::class.java) {
-            ticketService.createTicket(request(parentTicketId = 999L))
+            ticketService.createTicket(request(parentTicketId = 999L), USER_ID)
         }
         assertEquals(ErrorCode.TICKET_NOT_FOUND, e.errorCode)
         verify(exactly = 0) { ticketRepository.save(any()) }
@@ -1110,7 +1120,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(BusinessException::class.java) {
-            ticketService.createTicket(request(parentTicketId = 8L))
+            ticketService.createTicket(request(parentTicketId = 8L), USER_ID)
         }
         assertEquals(ErrorCode.SUBTASK_DEPTH_EXCEEDED, e.errorCode)
         verify(exactly = 0) { ticketRepository.save(any()) }
@@ -1124,7 +1134,7 @@ class TicketServiceTest {
 
         // when & then
         val e = assertThrows(InvalidInputException::class.java) {
-            ticketService.createTicket(request(projectId = 1L, parentTicketId = 7L))
+            ticketService.createTicket(request(projectId = 1L, parentTicketId = 7L), USER_ID)
         }
         assertEquals(ErrorCode.INVALID_INPUT_VALUE, e.errorCode)
         verify(exactly = 0) { ticketRepository.save(any()) }
@@ -1202,7 +1212,7 @@ class TicketServiceTest {
         every { ticketRepository.findById(7L) } returns Optional.of(ticket(id = 7L))
 
         // when
-        ticketService.updateTicket(11L, updateRequest(status = TicketStatus.DONE))
+        ticketService.updateTicket(11L, updateRequest(status = TicketStatus.DONE), USER_ID)
 
         // then
         assertEquals(TicketStatus.DONE, existing.status)
@@ -1217,7 +1227,7 @@ class TicketServiceTest {
         val existing = stubExisting(ticket(id = 11L, status = TicketStatus.TODO, parentTicketId = 7L))
 
         // when
-        ticketService.updateTicketStatus(11L, UpdateTicketStatusRequest(TicketStatus.DONE))
+        ticketService.updateTicketStatus(11L, UpdateTicketStatusRequest(TicketStatus.DONE), USER_ID)
 
         // then
         assertEquals(TicketStatus.DONE, existing.status)
@@ -1234,7 +1244,7 @@ class TicketServiceTest {
         every { labelRepository.findAllById(listOf(2L)) } returns listOf(label(2L, "feature"))
 
         // when
-        ticketService.updateTicket(7L, updateRequest(status = TicketStatus.IN_PROGRESS, labelIds = listOf(2L)))
+        ticketService.updateTicket(7L, updateRequest(status = TicketStatus.IN_PROGRESS, labelIds = listOf(2L)), USER_ID)
 
         // then
         assertTrue(changed.updatedAt.isAfter(before))
@@ -1249,7 +1259,7 @@ class TicketServiceTest {
         every { labelRepository.findAllById(listOf(1L)) } returns listOf(label(1L, "bug"))
 
         // when
-        ticketService.updateTicket(7L, updateRequest(status = TicketStatus.IN_PROGRESS, labelIds = listOf(1L)))
+        ticketService.updateTicket(7L, updateRequest(status = TicketStatus.IN_PROGRESS, labelIds = listOf(1L)), USER_ID)
 
         // then
         assertEquals(before, existing.updatedAt)
@@ -1384,7 +1394,7 @@ class TicketServiceTest {
         every { ticketRepository.findById(7L) } returns Optional.of(ticket())
 
         assertDueDateAfterParent {
-            ticketService.createTicket(request(parentTicketId = 7L, dueDate = parentDue.plusDays(1)))
+            ticketService.createTicket(request(parentTicketId = 7L, dueDate = parentDue.plusDays(1)), USER_ID)
         }
         verify(exactly = 0) { ticketRepository.save(any()) }
     }
@@ -1395,7 +1405,7 @@ class TicketServiceTest {
         val existing = stubSubtask()
 
         assertDueDateAfterParent {
-            ticketService.updateTicket(11L, updateRequest(dueDate = parentDue.plusDays(1)))
+            ticketService.updateTicket(11L, updateRequest(dueDate = parentDue.plusDays(1)), USER_ID)
         }
         assertEquals("상세 티켓", existing.title)
         assertEquals(parentDue, existing.dueDate)
@@ -1474,7 +1484,7 @@ class TicketServiceTest {
         val later = subtask(11L, parentDue)
         every { ticketRepository.findByParentTicketIdOrderByPositionAscIdAsc(7L) } returns listOf(later)
 
-        val response = ticketService.updateTicket(7L, updateRequest(dueDate = newDue))
+        val response = ticketService.updateTicket(7L, updateRequest(dueDate = newDue), USER_ID)
 
         assertEquals(newDue, later.dueDate)
         assertEquals(listOf(newDue), response.subtasks.map { it.dueDate })

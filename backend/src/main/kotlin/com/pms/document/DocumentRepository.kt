@@ -27,6 +27,19 @@ interface DocumentRepository : JpaRepository<Document, Long> {
 
     fun countByProjectId(projectId: Long): Long
 
+    /** 화면에서 볼 수 있는 문서 수. 삭제된 문서와 삭제된 프로젝트의 문서는 제외한다 */
+    @Query("SELECT COUNT(d) FROM Document d WHERE EXISTS (SELECT 1 FROM Project p WHERE p.id = d.projectId)")
+    fun countInActiveProjects(): Long
+
+    /** [from] 이후에 작성한, 화면에서 볼 수 있는 문서의 작성 시각 */
+    @Query(
+        """
+            SELECT d.createdAt FROM Document d
+            WHERE d.createdAt >= :from AND EXISTS (SELECT 1 FROM Project p WHERE p.id = d.projectId)
+        """
+    )
+    fun findCreatedTimesInActiveProjects(from: Instant): List<Instant>
+
     // ---------- 벌크 쿼리: JPA Auditing과 @Version을 거치지 않으므로 updated_at, version이 유지된다 ----------
 
     /** 이미 고정된 문서는 건드리지 않아 처음 고정한 시각이 남는다 */

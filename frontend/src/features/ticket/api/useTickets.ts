@@ -7,6 +7,7 @@ import type {
   UpdateTicketStatusRequest,
 } from '@/features/ticket/types.ts';
 import { api } from '@/lib/api.ts';
+import { invalidatePlayer } from '@/features/player/api/playerQueries.ts';
 import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 
 export const useTickets = (projectId?: number) => {
@@ -36,7 +37,11 @@ export const useCreateTicket = () => {
   return useMutation({
     mutationFn: (data: CreateTicketRequest) =>
       api.post<Ticket>('/tickets', data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tickets'] }),
+    onSuccess: () => {
+      // DONE 상태로 만들면 EXP 가 지급된다
+      invalidatePlayer(queryClient);
+      return queryClient.invalidateQueries({ queryKey: ['tickets'] });
+    },
   });
 };
 
@@ -52,6 +57,7 @@ export const useUpdateTicket = () => {
       data: UpdateTicketRequest;
     }) => api.patch<Ticket>(`/tickets/${ticketId}`, data),
     onSuccess: async () => {
+      invalidatePlayer(queryClient);
       // 열려 있는 패널의 상세는 즉시 refetch하지 않고(폼이 스켈레톤으로 바뀌는 깜빡임 방지)
       // stale 처리만 해서 다음에 열 때 새로 받는다
       queryClient.invalidateQueries({
@@ -122,6 +128,9 @@ export const useStatusUpdateTicket = (projectId?: number) => {
         queryClient.setQueryData(listKey, context.previous);
       }
     },
+
+    // EXP 는 낙관적으로 올리지 않고 서버가 성공한 뒤에만 다시 조회한다
+    onSuccess: () => invalidatePlayer(queryClient),
 
     // 성공/실패와 상관없이 서버 기준으로 다시 동기화
     onSettled: () => {

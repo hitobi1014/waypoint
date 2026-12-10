@@ -1,5 +1,6 @@
 package com.pms.milestone
 
+import com.pms.auth.security.UserPrincipal
 import com.pms.common.dto.ApiResponse
 import com.pms.milestone.dto.CreateMilestoneRequest
 import com.pms.milestone.dto.MilestoneResponse
@@ -7,6 +8,7 @@ import com.pms.milestone.dto.UpdateMilestoneRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
@@ -41,8 +43,9 @@ class MilestoneController(
     fun updateMilestone(
         @PathVariable id: Long,
         @Valid @RequestBody request: UpdateMilestoneRequest,
+        @AuthenticationPrincipal principal: UserPrincipal,
     ): ResponseEntity<ApiResponse<MilestoneResponse>> {
-        val response = milestoneService.updateMilestone(id, request)
+        val response = milestoneService.updateMilestone(id, request, principal.userId)
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 

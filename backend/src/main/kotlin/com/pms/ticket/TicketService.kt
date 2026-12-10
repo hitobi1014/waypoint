@@ -12,6 +12,7 @@ import com.pms.label.dto.LabelResponse
 import com.pms.label.dto.toLabelResponse
 import com.pms.milestone.Milestone
 import com.pms.milestone.MilestoneRepository
+import com.pms.player.ExpService
 import com.pms.project.ProjectRepository
 import com.pms.ticket.dto.*
 import com.pms.ticket.dto.request.UpdateDueDateRequest
@@ -28,10 +29,11 @@ class TicketService(
     private val milestoneRepository: MilestoneRepository,
     private val ticketLabelRepository: TicketLabelRepository,
     private val labelRepository: LabelRepository,
+    private val expService: ExpService,
 ) {
 
     @Transactional
-    fun createTicket(request: CreateTicketRequest): TicketResponse {
+    fun createTicket(request: CreateTicketRequest, userId: Long): TicketResponse {
         // 1. 프로젝트 존재하는지 검증
         validateProjectExists(request.projectId)
 
@@ -62,6 +64,9 @@ class TicketService(
 
         // 6. 티켓-라벨 연결 저장 (라벨 검증을 통과한 ID만 저장됨)
         ticketLabelRepository.saveAll(labelIds.map { TicketLabel(ticketId = savedTicket.id!!, labelId = it) })
+
+        // 7. DONE으로 만들면 바로 지급
+        if (savedTicket.status == TicketStatus.DONE) expService.syncTicket(savedTicket, userId)
 
         // 새로 만든 티켓은 서브태스크를 가질 수 없으므로 subtasks는 조회 없이 빈 목록
         return TicketResponse.from(
@@ -165,9 +170,9 @@ class TicketService(
     }
 
     @Transactional
-    fun updateTicket(ticketId: Long, request: UpdateTicketRequest): TicketResponse {
-        // 1. 티켓 조회
-        val ticket = ticketRepository.findByIdOrNull(ticketId) ?: throw EntityNotFoundException.ticket(ticketId)
+    fun updateTicket(ticketId: Long, request: UpdateTicketRequest, userId: Long): TicketResponse {
+        // 1. 티켓 조회 (상태가 바뀔 수 있으므로 잠금)
+        val ticket = ticketRepository.findByIdForUpdate(ticketId) ?: throw EntityNotFoundException.ticket(ticketId)
         // 티켓의 프로젝트 이동은 지원하지 않으므로, 검증 기준은 요청이 아니라 티켓이 속한 projectId를 사용한다
         validateProjectExists(ticket.projectId)
 
@@ -203,7 +208,8 @@ class TicketService(
 
         // 5. 티켓 수정 (Dirty Checking으로 저장)
         ticket.updateInfo(title = request.title, description = request.description)
-        if (request.status != ticket.status) {
+        val statusChanged = request.status != ticket.status
+        if (statusChanged) {
             // 상태가 바뀌면 다른 칸반 컬럼으로 이동하므로 새 컬럼의 맨 끝에 배치
             // (서브태스크는 칸반 컬럼이 없으므로 position 유지)
             ticket.changeStatus(request.status)
@@ -218,6 +224,8 @@ class TicketService(
         ticket.updateDueDate(request.dueDate)
         clampSubtaskDueDates(ticket)
         ticket.updateExternalRef(request.externalRef) // TODO 추후 연결 -> 프론트에는 아직 입력 화면 없음
+        // 지급액과 제목은 이번 요청의 값으로 정해야 하므로 모든 필드를 바꾼 뒤에 호출한다
+        if (statusChanged) expService.syncTicket(ticket, userId)
 
         // 6. 반환 (라벨은 getTicket과 동일하게 이름순)
         // - flush: @LastModifiedDate는 flush 시점에 갱신되므로, 응답의 updatedAt이 수정 전 값이 되지 않게 먼저 반영한다
@@ -239,9 +247,9 @@ class TicketService(
      * 화면에서 낙관적 업데이트 하기에 따로 변환해서 반환 안함
      */
     @Transactional
-    fun updateTicketStatus(ticketId: Long, request: UpdateTicketStatusRequest) {
-        // 1. 티켓 검증 & 프로젝트 검증
-        val ticket = ticketRepository.findByIdOrNull(ticketId) ?: throw EntityNotFoundException.ticket(ticketId)
+    fun updateTicketStatus(ticketId: Long, request: UpdateTicketStatusRequest, userId: Long) {
+        // 1. 티켓 검증 & 프로젝트 검증 (상태를 바꾸므로 잠금)
+        val ticket = ticketRepository.findByIdForUpdate(ticketId) ?: throw EntityNotFoundException.ticket(ticketId)
         validateProjectExists(ticket.projectId)
 
         // 2. 상태가 바뀌면 다른 칸반 컬럼으로 이동하므로 새 컬럼의 맨 끝에 배치 (Dirty Checking으로 저장)
@@ -254,6 +262,7 @@ class TicketService(
             } else {
                 ticket.changeStatus(request.status)
             }
+            expService.syncTicket(ticket, userId)
         }
     }
 

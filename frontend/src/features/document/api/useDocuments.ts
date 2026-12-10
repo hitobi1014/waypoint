@@ -5,6 +5,7 @@ import type {
   DocumentListItem,
   UpdateDocumentRequest,
 } from '@/features/document/types.ts';
+import { invalidatePlayer } from '@/features/player/api/playerQueries.ts';
 import { api } from '@/lib/api.ts';
 
 export const documentKeys = {
@@ -46,6 +47,7 @@ export const useCreateDocument = () => {
       api.post<DocumentDetail>('/documents', data),
     onSuccess: (document) => {
       queryClient.setQueryData(documentKeys.detail(document.id), document);
+      invalidatePlayer(queryClient);
       // 프로젝트 상세의 문서 수
       queryClient.invalidateQueries({
         queryKey: ['projects', document.projectId],
@@ -91,6 +93,7 @@ export const useDeleteDocument = () => {
     mutationFn: ({ id }: { id: number; projectId: number }) =>
       api.delete<void>(`/documents/${id}`),
     onSuccess: (_, { id, projectId }) => {
+      invalidatePlayer(queryClient);
       // 지운 문서는 다시 받지 않고 버린다
       queryClient.removeQueries({ queryKey: documentKeys.detail(id) });
       queryClient.invalidateQueries({ queryKey: ['projects', projectId] });
@@ -107,6 +110,7 @@ export const useRestoreDocument = () => {
     mutationFn: (id: number) =>
       api.patch<DocumentDetail>(`/documents/${id}/restore`),
     onSuccess: (document) => {
+      invalidatePlayer(queryClient);
       queryClient.setQueryData(documentKeys.detail(document.id), document);
       queryClient.invalidateQueries({
         queryKey: ['projects', document.projectId],

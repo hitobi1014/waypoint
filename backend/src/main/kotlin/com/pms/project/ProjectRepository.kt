@@ -8,4 +8,7 @@ interface ProjectRepository : JpaRepository<Project, Long> {
      * @SQLRestriction으로 soft delete된 항목은 자동 제외됨
      */
     fun findAllByOrderByCreatedAtDesc(): List<Project>
+
+    /** 삭제된 프로젝트는 @SQLRestriction으로 제외된다 */
+    fun countByStatus(status: ProjectStatus): Long
 }

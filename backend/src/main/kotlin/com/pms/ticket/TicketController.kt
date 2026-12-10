@@ -1,5 +1,6 @@
 package com.pms.ticket
 
+import com.pms.auth.security.UserPrincipal
 import com.pms.common.dto.ApiResponse
 import com.pms.common.constant.ValidationMessages.PROJECT_ID_POSITIVE
 import com.pms.common.constant.ValidationMessages.TICKET_ID_POSITIVE
@@ -14,6 +15,7 @@ import jakarta.validation.constraints.Positive
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.*
 import java.time.LocalDate
 
@@ -23,8 +25,11 @@ class TicketController(
     private val ticketService: TicketService,
 ) {
     @PostMapping
-    fun createTicket(@Valid @RequestBody createTicketRequest: CreateTicketRequest): ResponseEntity<ApiResponse<TicketResponse>> {
-        val response = ticketService.createTicket(createTicketRequest)
+    fun createTicket(
+        @Valid @RequestBody createTicketRequest: CreateTicketRequest,
+        @AuthenticationPrincipal principal: UserPrincipal,
+    ): ResponseEntity<ApiResponse<TicketResponse>> {
+        val response = ticketService.createTicket(createTicketRequest, principal.userId)
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(response))
     }
 
@@ -48,18 +53,20 @@ class TicketController(
     @PatchMapping("/{ticketId}")
     fun updateTicket(
         @PathVariable @Positive(message = TICKET_ID_POSITIVE) ticketId: Long,
-        @Valid @RequestBody updateTicketRequest: UpdateTicketRequest
+        @Valid @RequestBody updateTicketRequest: UpdateTicketRequest,
+        @AuthenticationPrincipal principal: UserPrincipal,
     ): ResponseEntity<ApiResponse<TicketResponse>> {
-        val response = ticketService.updateTicket(ticketId, updateTicketRequest)
+        val response = ticketService.updateTicket(ticketId, updateTicketRequest, principal.userId)
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 
     @PatchMapping("/{ticketId}/status")
     fun updateTicketStatus(
         @PathVariable @Positive(message = TICKET_ID_POSITIVE) ticketId: Long,
-        @Valid @RequestBody request: UpdateTicketStatusRequest
+        @Valid @RequestBody request: UpdateTicketStatusRequest,
+        @AuthenticationPrincipal principal: UserPrincipal,
     ): ResponseEntity<Void> {
-        ticketService.updateTicketStatus(ticketId, request)
+        ticketService.updateTicketStatus(ticketId, request, principal.userId)
         return ResponseEntity.noContent().build()
     }
 

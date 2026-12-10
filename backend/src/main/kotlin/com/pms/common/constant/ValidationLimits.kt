@@ -15,4 +15,6 @@ object ValidationLimits {
     const val TECH_STACK_NAME_MAX_LENGTH = 100
     const val TECH_STACK_VERSION_MAX_LENGTH = 50
     const val TECH_STACK_DESCRIPTION_MAX_LENGTH = 200
+
+    const val MASCOT_NAME_MAX_LENGTH = 20
 }

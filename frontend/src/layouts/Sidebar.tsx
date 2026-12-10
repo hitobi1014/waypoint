@@ -2,8 +2,8 @@ import { Fragment } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import type { PixelIconName } from '@/components/pixel/pixelIcons.ts';
-import { Mascot } from '@/components/pixel/Mascot.tsx';
 import { UserMenu } from '@/features/auth/components/UserMenu.tsx';
+import { SidebarPlayerStatus } from '@/features/player/components/SidebarPlayerStatus.tsx';
 import { isPathActive } from '@/layouts/navigation.ts';
 import { cn } from '@/lib/utils.ts';
 
@@ -21,7 +21,12 @@ const menuGroups: MenuItem[][] = [
     { path: '/tickets', icon: 'list', label: '티켓' },
     { path: '/calendar', icon: 'calendar', label: '캘린더' },
   ],
-  [{ path: '/labels', icon: 'tag', label: '라벨' }],
+  [
+    { path: '/my', icon: 'home', label: '내 캐릭터' },
+    { path: '/quests', icon: 'flag', label: '퀘스트' },
+    { path: '/achievements', icon: 'book', label: '도감' },
+    { path: '/labels', icon: 'tag', label: '라벨' },
+  ],
 ];
 
 export default function Sidebar() {
@@ -30,11 +35,12 @@ export default function Sidebar() {
 
   return (
     <aside className="bg-sidebar border-sidebar-border hidden w-60 shrink-0 flex-col border-r-2 md:flex">
-      {/* 로고 영역: 마스코트 + 서비스 이름 */}
-      <div className="border-sidebar-border flex h-16 items-center gap-3 border-b-2 px-4">
-        <Mascot state="idle" scale={2} decorative />
+      {/* 로고 영역: 서비스 이름. 마스코트는 아래 상태 줄에 있다 */}
+      <div className="border-sidebar-border flex h-16 items-center border-b-2 px-4">
         <h1 className="text-sidebar-primary text-base">Waypoint</h1>
       </div>
+
+      <SidebarPlayerStatus />
 
       {/* RPG 메뉴 목록: 선택된 항목 왼쪽에 깜빡이는 ▶ 커서 */}
       <nav aria-label="주 메뉴" className="flex flex-col gap-1 p-4">

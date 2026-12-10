@@ -1,5 +1,6 @@
 package com.pms.project
 
+import com.pms.common.constant.SERVICE_ZONE
 import com.pms.common.exception.EntityNotFoundException
 import com.pms.document.DocumentRepository
 import com.pms.milestone.MilestoneRepository
@@ -11,7 +12,6 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 @Service
@@ -22,11 +22,6 @@ class ProjectService(
     private val ticketRepository: TicketRepository,
     private val documentRepository: DocumentRepository,
 ) {
-
-    companion object {
-        // 남은 일수/지연 판단의 기준 시간대 (서버 JVM 시간대와 무관하게 고정)
-        val ZONE: ZoneId = ZoneId.of("Asia/Seoul")
-    }
 
     @Transactional
     fun createProject(request: CreateProjectRequest): ProjectResponse {
@@ -117,7 +112,7 @@ class ProjectService(
             .toInt()
 
         // 7. 남은 일수 계산 (기준일: 서울 시간대의 오늘. 마감 당일 0, 지나면 음수)
-        val today = LocalDate.now(ZONE)
+        val today = LocalDate.now(SERVICE_ZONE)
         val daysUntilDue = project.dueDate?.let { ChronoUnit.DAYS.between(today, it).toInt() }
 
         // 8. DTO 변환
