@@ -8,12 +8,15 @@ import { TicketCard } from '@/features/ticket/components/TicketCard.tsx';
 import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
 import { Mascot } from '@/components/pixel/Mascot.tsx';
 import { useDroppable } from '@dnd-kit/react';
+import type { ExpGain } from '@/features/player/hooks/useExpGain.ts';
 
 interface KanbanColumnProps {
   column: KanbanCol;
   projectNames: Map<number, string>;
   /** 방금 드롭된 티켓 (드롭 이펙트용) */
   droppedTicketId: number | null;
+  /** 방금 완료로 얻은 EXP */
+  expGain: ExpGain | null;
   onTicketClick: (ticket: TicketListResponse) => void;
   onDelete: (ticket: TicketListResponse) => void;
   onStatusChange: (ticket: TicketListResponse, status: TicketStatus) => void;
@@ -24,6 +27,7 @@ export const KanbanColumn = ({
   column,
   projectNames,
   droppedTicketId,
+  expGain,
   onTicketClick,
   onDelete,
   onStatusChange,
@@ -70,6 +74,9 @@ export const KanbanColumn = ({
                     ? 'done'
                     : 'drop'
                   : undefined
+              }
+              expGain={
+                ticket.id === expGain?.ticketId ? expGain.amount : undefined
               }
               onClick={onTicketClick}
               onDelete={onDelete}

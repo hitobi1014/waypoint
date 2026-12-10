@@ -1,5 +1,6 @@
 import {
   type QueryClient,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -20,10 +21,23 @@ export const playerKeys = {
   expEvents: (limit: number) => ['player', 'exp-events', limit] as const,
 };
 
-export const usePlayerStats = () => {
-  return useQuery<PlayerStats>({
-    queryKey: playerKeys.stats,
-    queryFn: () => api.get<PlayerStats>('/player/stats'),
+export const playerStatsOptions = queryOptions({
+  queryKey: playerKeys.stats,
+  queryFn: () => api.get<PlayerStats>('/player/stats'),
+});
+
+export const usePlayerStats = () => useQuery(playerStatsOptions);
+
+/** 화면에 보여준 레벨까지 확인 처리 */
+export const useAckLevelUp = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (level: number) =>
+      api.post<void>('/player/level-up/ack', { level }),
+    // 그 사이 완료 취소로 레벨이 내려가면 400 이 온다. 알리지 않고 다시 조회만 한다
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: playerKeys.stats }),
   });
 };
 

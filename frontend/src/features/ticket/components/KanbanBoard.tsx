@@ -14,6 +14,8 @@ import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { useStatusUpdateTicket } from '@/features/ticket/api/useTickets.ts';
 import { toast } from '@/components/ui/toast.tsx';
+import { usePlayerStats } from '@/features/player/api/playerQueries.ts';
+import { useExpGain } from '@/features/player/hooks/useExpGain.ts';
 import { TICKET_STATUS_UPDATE_FAILURE_MESSAGE } from '@/features/ticket/constants/apiMessage.ts';
 
 interface KanbanBoardProps {
@@ -30,6 +32,9 @@ export const KanbanBoard = ({
   const projectId = useProjectIdParam();
   const { data: projects = [] } = useProjects();
   const updateStatus = useStatusUpdateTicket(projectId);
+  const { data: stats } = usePlayerStats();
+  const effectsEnabled = stats?.effectsEnabled ?? true;
+  const { gain, track } = useExpGain();
   // 방금 드롭한 티켓: 짧은 이펙트를 보여주기 위한 UI 전용 상태 (데이터 로직과 무관)
   const [droppedTicketId, setDroppedTicketId] = useState<number | null>(null);
 
@@ -79,12 +84,15 @@ export const KanbanBoard = ({
     if (ticket.status === newStatus) return;
 
     const ticketId = ticket.id;
-    setDroppedTicketId(ticketId);
+    if (effectsEnabled) setDroppedTicketId(ticketId);
+    const showGain =
+      effectsEnabled && newStatus === 'DONE' ? track(ticketId) : undefined;
 
     // 낙관적 업데이트로 이미 화면이 바뀌므로 실패했을 때만 알린다
     updateStatus.mutate(
       { ticketId, status: newStatus },
       {
+        onSuccess: () => void showGain?.(),
         onError: (error) =>
           toast.add({
             type: 'error',
@@ -105,6 +113,7 @@ export const KanbanBoard = ({
             column={column}
             projectNames={projectNames}
             droppedTicketId={droppedTicketId}
+            expGain={gain}
             onTicketClick={onTicketClick}
             onDelete={onDelete}
             onStatusChange={changeStatus}
