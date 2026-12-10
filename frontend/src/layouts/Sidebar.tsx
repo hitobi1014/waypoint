@@ -4,6 +4,7 @@ import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import type { PixelIconName } from '@/components/pixel/pixelIcons.ts';
 import { Mascot } from '@/components/pixel/Mascot.tsx';
 import { UserMenu } from '@/features/auth/components/UserMenu.tsx';
+import { SidebarPlayerStatus } from '@/features/player/components/SidebarPlayerStatus.tsx';
 import { isPathActive } from '@/layouts/navigation.ts';
 import { cn } from '@/lib/utils.ts';
 
@@ -35,6 +36,8 @@ export default function Sidebar() {
         <Mascot state="idle" scale={2} decorative />
         <h1 className="text-sidebar-primary text-base">Waypoint</h1>
       </div>
+
+      <SidebarPlayerStatus />
 
       {/* RPG 메뉴 목록: 선택된 항목 왼쪽에 깜빡이는 ▶ 커서 */}
       <nav aria-label="주 메뉴" className="flex flex-col gap-1 p-4">

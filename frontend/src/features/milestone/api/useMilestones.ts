@@ -10,6 +10,7 @@ import type {
   UpdateMilestoneRequest,
 } from '@/features/milestone/types.ts';
 import { api } from '@/lib/api.ts';
+import { invalidatePlayer } from '@/features/player/api/playerQueries.ts';
 
 // 여러 프로젝트를 한 번에 조회하는 곳(useQueries)에서도 같은 키와 캐시를 쓰도록 분리
 export const milestonesQueryOptions = (projectId: number | undefined) =>
@@ -66,6 +67,7 @@ export const useUpdateMilestone = () => {
     },
     // Promise 를 반환하면 목록을 다시 받은 뒤에 mutateAsync 가 끝난다
     onSuccess: (_, variables) => {
+      invalidatePlayer(queryClient);
       queryClient.invalidateQueries({ queryKey: ['documents'] });
       return queryClient.invalidateQueries({
         queryKey: ['milestones', variables.data.projectId],
