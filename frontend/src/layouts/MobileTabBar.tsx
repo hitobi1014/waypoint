@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Mascot } from '@/components/pixel/Mascot.tsx';
+import { PlayerMascot } from '@/features/player/components/PlayerMascot.tsx';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import type { PixelIconName } from '@/components/pixel/pixelIcons.ts';
 import { isPathActive } from '@/layouts/navigation.ts';
@@ -49,7 +49,12 @@ export const MobileTabBar = () => {
             )}
           >
             {tab.icon === 'mascot' ? (
-              <Mascot state="idle" scale={2} decorative className="size-6" />
+              <PlayerMascot
+                state="idle"
+                scale={2}
+                decorative
+                className="size-6"
+              />
             ) : (
               <PixelIcon name={tab.icon} />
             )}

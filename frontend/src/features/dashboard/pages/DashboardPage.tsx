@@ -1,4 +1,4 @@
-import { Mascot } from '@/components/pixel/Mascot.tsx';
+import { PlayerMascot } from '@/features/player/components/PlayerMascot.tsx';
 import { PlayerStatusBar } from '@/features/player/components/PlayerStatusBar.tsx';
 import { DashboardLayout } from '@/features/dashboard/components/DashboardLayout.tsx';
 import { SummaryCards } from '@/features/dashboard/components/SummaryCards.tsx';
@@ -12,7 +12,7 @@ const DashboardPage = () => {
     <div className="p-4 md:p-8">
       <header className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
         <div className="flex items-center gap-4">
-          <Mascot state="idle" scale={4} decorative />
+          <PlayerMascot state="idle" scale={4} decorative />
           <div>
             <h1 className="text-foreground text-xl">대시보드</h1>
             <p className="text-muted-foreground">

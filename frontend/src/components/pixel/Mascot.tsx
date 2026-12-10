@@ -6,6 +6,12 @@ import {
   type MascotState,
   type SpriteRows,
 } from '@/components/pixel/mascot/sprites.ts';
+import {
+  applyStage,
+  getStageOverflowRight,
+  hasAura,
+  type MascotStage,
+} from '@/components/pixel/mascot/stages.ts';
 
 // 스프라이트 글자 -> 색 토큰 (코어 색은 상태별로 --mascot-core* 로 덮어쓴다)
 const FILL: Record<string, string> = {
@@ -16,6 +22,11 @@ const FILL: Record<string, string> = {
   w: 'var(--mascot-core-hi, var(--px-mascot-core))',
   e: 'var(--px-mascot-eye)',
   s: 'var(--px-mascot-spark)',
+  g: 'var(--px-leaf)',
+  G: 'var(--px-leaf-lo)',
+  y: 'var(--tone-khaki-solid)',
+  Y: 'var(--px-gold-lo)',
+  r: 'var(--tone-danger-solid)',
 };
 
 const LABEL: Record<MascotState, string> = {
@@ -44,6 +55,8 @@ function rowsToRects(rows: SpriteRows) {
 
 interface MascotProps {
   state?: MascotState;
+  /** 진화 단계. 로그인·빈 화면·오류 화면은 기본(1)을 쓴다 */
+  stage?: MascotStage;
   /** 정수 배율. 4 = 64px, 8 = 128px (정수배여야 도트가 또렷하다) */
   scale?: number;
   className?: string;
@@ -53,11 +66,12 @@ interface MascotProps {
 
 export function Mascot({
   state = 'idle',
+  stage = 1,
   scale = 4,
   className,
   decorative = false,
 }: MascotProps) {
-  const sprite = SPRITES[state];
+  const layers = applyStage(SPRITES[state].layers, stage);
   const size = SPRITE_SIZE * scale;
   const style: CSSProperties =
     state === 'error'
@@ -81,27 +95,35 @@ export function Mascot({
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : LABEL[state]}
       aria-hidden={decorative ? true : undefined}
-      style={style}
+      style={{
+        ...style,
+        marginRight: getStageOverflowRight(stage) * scale,
+        filter: hasAura(stage)
+          ? 'drop-shadow(0 0 4px var(--tone-khaki-solid))'
+          : undefined,
+      }}
       className={cn(
-        'shrink-0',
+        'shrink-0 overflow-visible',
         state === 'idle' && 'animate-px-bob',
         state === 'working' && 'animate-px-pulse',
         className,
       )}
     >
-      {sprite.layers.map((layer, i) => (
+      {layers.map((layer, i) => (
         <g
           key={i}
+          style={layer.style}
           className={cn(
             'origin-center [transform-box:fill-box]',
             layer.animation,
           )}
         >
+          {/* 위치는 rect 좌표에 더한다: <g> 의 transform 은 애니메이션이 덮어쓴다 */}
           {rowsToRects(layer.rows).map((r, j) => (
             <rect
               key={j}
-              x={r.x}
-              y={r.y}
+              x={r.x + (layer.x ?? 0)}
+              y={r.y + (layer.y ?? 0)}
               width={r.w}
               height={1}
               fill={r.fill}

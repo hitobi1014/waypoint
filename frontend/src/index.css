@@ -56,6 +56,23 @@
     --px-mascot-eye: #0a0f1d;
     --px-mascot-spark: #ffc857;
 
+    /* 마스코트 진화: 장식 색과 단계별 몸 색 (mascot/stages.ts) */
+    --px-leaf: #9be564;
+    --px-leaf-lo: #4f9a3a;
+    --px-gold-lo: #c98f1d;
+    --px-slime-blue-outline: #2a4f9e;
+    --px-slime-blue-body: #6aa9ff;
+    --px-slime-blue-body-hi: #bcd9ff;
+    --px-slime-blue-core: #4f8ef0;
+    --px-slime-violet-outline: #4a338f;
+    --px-slime-violet-body: #a78bfa;
+    --px-slime-violet-body-hi: #dccfff;
+    --px-slime-violet-core: #8b6cf0;
+    --px-slime-gold-outline: #94671a;
+    --px-slime-gold-body: #ffd36b;
+    --px-slime-gold-body-hi: #fff0bd;
+    --px-slime-gold-core: #ffb938;
+
     /* ── shadcn 시맨틱 이름 -> 새 팔레트 ── */
     --background: var(--px-deep);
     --foreground: var(--px-text);

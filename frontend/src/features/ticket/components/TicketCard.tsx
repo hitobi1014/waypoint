@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card.tsx';
 import { cn } from '@/lib/utils.ts';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
-import { Mascot } from '@/components/pixel/Mascot.tsx';
+import { PlayerMascot } from '@/features/player/components/PlayerMascot.tsx';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMenu.tsx';
 import { formatDisplayDate } from '@/utils/dateUtils.ts';
@@ -63,7 +63,7 @@ export const TicketCard = ({
       )}
     >
       {dropEffect === 'done' && (
-        <Mascot
+        <PlayerMascot
           state="done"
           scale={2}
           decorative

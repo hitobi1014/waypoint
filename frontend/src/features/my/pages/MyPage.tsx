@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { Mascot } from '@/components/pixel/Mascot.tsx';
+import { PlayerMascot } from '@/features/player/components/PlayerMascot.tsx';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
 import { useInstallPrompt } from '@/components/pwa/installPrompt.ts';
@@ -25,7 +25,7 @@ const MyPage = () => {
 
       <PixelPanel>
         <div className="flex items-center gap-4">
-          <Mascot state="idle" scale={3} decorative />
+          <PlayerMascot state="idle" scale={3} decorative />
           <div className="min-w-0">
             <p className="truncate">
               {user?.name ?? user?.username ?? '내 계정'}
