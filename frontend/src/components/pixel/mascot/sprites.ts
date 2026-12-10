@@ -78,6 +78,22 @@ const ZZZ = layer({
   2: '............sss.',
 });
 
+/** 한 줄에서 같은 글자가 이어지면 rect 하나로 합친다. fill 에 없는 글자는 투명 */
+export function rowsToRects(rows: SpriteRows, fill: Record<string, string>) {
+  const rects: { x: number; y: number; w: number; fill: string }[] = [];
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      const ch = row[x];
+      let end = x;
+      while (end + 1 < row.length && row[end + 1] === ch) end += 1;
+      if (fill[ch]) rects.push({ x, y, w: end - x + 1, fill: fill[ch] });
+      x = end + 1;
+    }
+  });
+  return rects;
+}
+
 export interface SpriteLayer {
   rows: SpriteRows;
   /** index.css 의 animate-px-* 이름 */

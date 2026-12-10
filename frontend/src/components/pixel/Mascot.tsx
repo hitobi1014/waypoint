@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/utils.ts';
 import {
+  rowsToRects,
   SPRITES,
   SPRITE_SIZE,
   type MascotState,
-  type SpriteRows,
 } from '@/components/pixel/mascot/sprites.ts';
 import {
   applyStage,
@@ -44,22 +44,6 @@ const LABEL: Record<MascotState, string> = {
   empty: '마스코트: 비어 있음',
   error: '마스코트: 오류',
 };
-
-// 한 줄에서 같은 글자가 이어지면 rect 하나로 합친다
-function rowsToRects(rows: SpriteRows) {
-  const rects: { x: number; y: number; w: number; fill: string }[] = [];
-  rows.forEach((row, y) => {
-    let x = 0;
-    while (x < row.length) {
-      const ch = row[x];
-      let end = x;
-      while (end + 1 < row.length && row[end + 1] === ch) end += 1;
-      if (FILL[ch]) rects.push({ x, y, w: end - x + 1, fill: FILL[ch] });
-      x = end + 1;
-    }
-  });
-  return rects;
-}
 
 interface MascotProps {
   state?: MascotState;
@@ -131,7 +115,7 @@ export function Mascot({
           )}
         >
           {/* 위치는 rect 좌표에 더한다: <g> 의 transform 은 애니메이션이 덮어쓴다 */}
-          {rowsToRects(layer.rows).map((r, j) => (
+          {rowsToRects(layer.rows, FILL).map((r, j) => (
             <rect
               key={j}
               x={r.x + (layer.x ?? 0)}

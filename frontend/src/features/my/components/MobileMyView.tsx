@@ -27,6 +27,7 @@ export const MobileMyView = () => {
       <EquipmentPanel />
 
       <MyMenuGroup title="기록">
+        <MyMenuLink to="/quests" icon="flag" label="주간 퀘스트" />
         <MyMenuLink
           to="/achievements"
           icon="book"

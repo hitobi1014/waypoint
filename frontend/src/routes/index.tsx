@@ -10,6 +10,7 @@ import ProjectEditPage from '@/features/project/pages/ProjectEditPage';
 import MyPage from '@/features/my/pages/MyPage';
 import ActivityPage from '@/features/my/pages/ActivityPage';
 import AchievementsPage from '@/features/achievement/pages/AchievementsPage';
+import QuestsPage from '@/features/quest/pages/QuestsPage';
 import TicketList from '@/features/ticket/pages/TicketList';
 import TicketCreatePage from '@/features/ticket/pages/TicketCreatePage';
 import TicketDetailPage from '@/features/ticket/pages/TicketDetailPage';
@@ -97,6 +98,10 @@ export const router = createBrowserRouter([
           {
             path: 'my/activity',
             element: <ActivityPage />,
+          },
+          {
+            path: 'quests',
+            element: <QuestsPage />,
           },
           {
             path: 'achievements',

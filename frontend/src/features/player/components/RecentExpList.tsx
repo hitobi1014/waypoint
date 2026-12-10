@@ -9,6 +9,7 @@ const getEventTitle = ({ revokedAt, sourceType, title }: ExpEvent) => {
   if (revokedAt) return `완료 취소: ${title}`;
   if (sourceType === 'MILESTONE') return `마일스톤 클리어: ${title}`;
   if (sourceType === 'ACHIEVEMENT') return `업적 달성: ${title}`;
+  if (sourceType === 'QUEST') return `퀘스트 달성: ${title}`;
   if (sourceType === 'SUBTASK') return `서브태스크: ${title}`;
   return title;
 };

@@ -19,6 +19,9 @@ export const playerKeys = {
   all: ['player'] as const,
   stats: ['player', 'stats'] as const,
   achievements: ['player', 'achievements'] as const,
+  quests: ['player', 'quests'] as const,
+  weekly: (weeks: number, judgedAt: number) =>
+    ['player', 'weekly', weeks, judgedAt] as const,
   activity: (weeks: number) => ['player', 'activity', weeks] as const,
   expEvents: (limit: number) => ['player', 'exp-events', limit] as const,
 };

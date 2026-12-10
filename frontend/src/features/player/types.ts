@@ -21,6 +21,8 @@ export interface PlayerStats {
   achievementTotal: number;
   /** 획득순. name 은 업적 이름 */
   unseenAchievements: { code: string; name: string }[];
+  /** 달성순. id 는 달성 기록. 지난주 퀘스트도 올 수 있다 */
+  unseenQuests: { id: number; name: string; rewardExp: number }[];
 }
 
 /** 전체 교체: 바꾸지 않는 값도 함께 보낸다. null 은 해제 */
@@ -39,7 +41,7 @@ export interface ActivityDay {
 
 export interface ExpEvent {
   id: number;
-  sourceType: 'TICKET' | 'SUBTASK' | 'MILESTONE' | 'ACHIEVEMENT';
+  sourceType: 'TICKET' | 'SUBTASK' | 'MILESTONE' | 'ACHIEVEMENT' | 'QUEST';
   sourceId: number;
   /** 지급 시점의 제목 */
   title: string;

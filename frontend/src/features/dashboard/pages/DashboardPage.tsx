@@ -1,3 +1,4 @@
+import { DashboardQuests } from '@/features/quest/components/DashboardQuests.tsx';
 import { PlayerMascot } from '@/features/player/components/PlayerMascot.tsx';
 import { PlayerStatusBar } from '@/features/player/components/PlayerStatusBar.tsx';
 import { DashboardLayout } from '@/features/dashboard/components/DashboardLayout.tsx';
@@ -22,6 +23,7 @@ const DashboardPage = () => {
         </div>
         <PlayerStatusBar />
       </header>
+      <DashboardQuests />
       <DashboardLayout summary={<SummaryCards />}>
         <DueTicketsWidget />
         <InProgressWidget />
