@@ -66,6 +66,7 @@ export const useUpdateMilestone = () => {
     },
     // Promise 를 반환하면 목록을 다시 받은 뒤에 mutateAsync 가 끝난다
     onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
       return queryClient.invalidateQueries({
         queryKey: ['milestones', variables.data.projectId],
       });
@@ -81,6 +82,7 @@ export const useDeleteMilestone = () => {
       return api.delete(`/milestones/${id}`);
     },
     onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
       queryClient.invalidateQueries({
         queryKey: ['milestones', variables.projectId],
       });

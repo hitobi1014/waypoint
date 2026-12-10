@@ -67,6 +67,8 @@ export interface ProjectStatistics {
   doneTickets: number;
   /** 전체 마일스톤 수 */
   totalMilestones: number;
+  /** 삭제되지 않은 문서 수 */
+  totalDocuments: number;
   /** 마감일까지 남은 일수 (0: 당일, 음수: 지난 일수, null: 마감일 없음) */
   daysUntilDue: number | null;
 }

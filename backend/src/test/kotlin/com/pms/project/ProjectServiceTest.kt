@@ -1,5 +1,6 @@
 package com.pms.project
 
+import com.pms.document.DocumentRepository
 import com.pms.common.exception.EntityNotFoundException
 import com.pms.common.exception.InvalidInputException
 import com.pms.milestone.MilestoneRepository
@@ -17,6 +18,7 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.just
 import io.mockk.slot
 import io.mockk.verify
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -55,6 +57,14 @@ class ProjectServiceTest {
 
     @MockK
     private lateinit var ticketRepository: TicketRepository
+
+    @MockK
+    private lateinit var documentRepository: DocumentRepository
+
+    @BeforeEach
+    fun stubNoDocuments() {
+        every { documentRepository.countByProjectId(any()) } returns 0L
+    }
 
     @Test
     @DisplayName("프로젝트 목록 조회 - 빈 목록")

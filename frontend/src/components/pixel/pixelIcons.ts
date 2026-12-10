@@ -1,4 +1,5 @@
 import type { ComponentType, SVGProps } from 'react';
+import { Bookmark } from 'pixelarticons/react/Bookmark.js';
 import { Download } from 'pixelarticons/react/Download.js';
 import { Filter } from 'pixelarticons/react/Filter.js';
 import { Plus } from 'pixelarticons/react/Plus.js';
@@ -67,6 +68,7 @@ export const ICONS = {
   'external-link': ExternalLink,
   layout: Layout,
   tag: Label,
+  bookmark: Bookmark,
   close: Close,
   checkbox: Checkbox,
   'checkbox-on': CheckboxOn,

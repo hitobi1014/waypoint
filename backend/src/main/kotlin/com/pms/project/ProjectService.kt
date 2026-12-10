@@ -1,6 +1,7 @@
 package com.pms.project
 
 import com.pms.common.exception.EntityNotFoundException
+import com.pms.document.DocumentRepository
 import com.pms.milestone.MilestoneRepository
 import com.pms.milestone.MilestoneStatus
 import com.pms.project.dto.*
@@ -19,6 +20,7 @@ class ProjectService(
     private val repository: ProjectRepository,
     private val milestoneRepository: MilestoneRepository,
     private val ticketRepository: TicketRepository,
+    private val documentRepository: DocumentRepository,
 ) {
 
     companion object {
@@ -80,7 +82,7 @@ class ProjectService(
      * @throws EntityNotFoundException 프로젝트를 찾을 수 없는 경우
      *
      * 성능:
-     * - 쿼리 수: 6개 (고정)
+     * - 쿼리 수: 7개 (고정)
      * - N+1 문제 없음
      * - 마일스톤별 티켓 개수는 일괄 조회
      */
@@ -136,6 +138,7 @@ class ProjectService(
                 totalTickets = totalTickets,
                 doneTickets = doneTickets,
                 totalMilestones = milestones.size,
+                totalDocuments = documentRepository.countByProjectId(id).toInt(),
                 daysUntilDue = daysUntilDue
             ),
             milestones = milestones.map { milestone ->

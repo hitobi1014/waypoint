@@ -37,7 +37,9 @@ export const MilestoneIdField = ({
             isLoading
               ? '마일스톤 로딩 중...'
               : milestones.length === 0
-                ? '프로젝트를 먼저 선택하세요'
+                ? projectId == null
+                  ? '프로젝트를 먼저 선택하세요'
+                  : '마일스톤이 없습니다'
                 : '선택 안 함'
           }
         >

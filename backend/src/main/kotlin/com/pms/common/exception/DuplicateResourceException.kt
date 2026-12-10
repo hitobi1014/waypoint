@@ -8,6 +8,13 @@ class DuplicateResourceException(
     customMessage: String? = null
 ) : BusinessException(errorCode, customMessage) {
     companion object {
+        fun techStackName(name: String): DuplicateResourceException {
+            return DuplicateResourceException(
+                ErrorCode.TECH_STACK_DUPLICATE,
+                "이미 등록된 기술입니다: $name"
+            )
+        }
+
         fun labelName(name: String): DuplicateResourceException {
             return DuplicateResourceException(
                 ErrorCode.LABEL_NAME_DUPLICATE,

@@ -23,6 +23,7 @@ interface DeleteProjectDialogProps {
   projectName: string;
   ticketCount: number;
   milestoneCount: number;
+  documentCount: number;
   trigger: React.ReactElement;
 }
 
@@ -31,6 +32,7 @@ export function DeleteProjectDialog({
   projectName,
   ticketCount,
   milestoneCount,
+  documentCount,
   trigger,
 }: DeleteProjectDialogProps) {
   const [open, setOpen] = useState(false);
@@ -82,8 +84,9 @@ export function DeleteProjectDialog({
           <AlertDialogTitle>프로젝트를 삭제하시겠습니까?</AlertDialogTitle>
           <AlertDialogDescription>
             <strong>"{projectName}"</strong> 프로젝트가 영구적으로 삭제됩니다.
-            <br />이 프로젝트에는 <strong>{ticketCount}개의 티켓</strong>과{' '}
-            <strong>{milestoneCount}개의 마일스톤</strong>이 있습니다.
+            <br />이 프로젝트에는 <strong>{ticketCount}개의 티켓</strong>,{' '}
+            <strong>{milestoneCount}개의 마일스톤</strong>,{' '}
+            <strong>{documentCount}개의 문서</strong>가 있습니다.
             <br />
             <span className="text-destructive">
               이 작업은 되돌릴 수 없습니다.

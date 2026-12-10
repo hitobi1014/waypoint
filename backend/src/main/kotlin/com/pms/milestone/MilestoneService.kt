@@ -1,6 +1,7 @@
 package com.pms.milestone
 
 import com.pms.common.exception.EntityNotFoundException
+import com.pms.document.DocumentRepository
 import com.pms.milestone.dto.CreateMilestoneRequest
 import com.pms.milestone.dto.MilestoneResponse
 import com.pms.milestone.dto.UpdateMilestoneRequest
@@ -17,6 +18,7 @@ class MilestoneService(
     private val milestoneRepository: MilestoneRepository,
     private val projectRepository: ProjectRepository,
     private val ticketRepository: TicketRepository,
+    private val documentRepository: DocumentRepository,
 ) {
 
     /**
@@ -81,6 +83,8 @@ class MilestoneService(
     fun deleteMilestone(id: Long) {
         val milestone = milestoneRepository.findByIdOrNull(id) ?: throw EntityNotFoundException.milestone(id)
         milestoneRepository.delete(milestone)
+        // soft delete라 FK의 ON DELETE SET NULL이 동작하지 않으므로 문서 연결은 직접 끊는다
+        documentRepository.detachMilestone(id)
     }
     
 }
