@@ -1,6 +1,7 @@
 import { Injectable, type PipeTransform, type ArgumentMetadata } from '@nestjs/common';
 import { BusinessException } from '../exception/business.exception.js';
 import { ErrorCode } from '../exception/error-code.js';
+import { isValidIsoDate } from './strict-date.js';
 
 const INTEGER_PATTERN = /^-?\d+$/;
 
@@ -37,5 +38,48 @@ export class IntParamPipe implements PipeTransform<string | undefined, number> {
       });
     }
     return parsed;
+  }
+}
+
+/** 선택 쿼리 파라미터 `yyyy-MM-dd`. 없으면 undefined, 형식이 틀리면 400 INVALID_TYPE */
+@Injectable()
+export class OptionalDateParamPipe implements PipeTransform<string | undefined, string | undefined> {
+  transform(value: string | undefined, metadata: ArgumentMetadata): string | undefined {
+    if (value === undefined || value === '') return undefined;
+    if (!isValidIsoDate(value)) {
+      throw new BusinessException(ErrorCode.INVALID_TYPE_VALUE, {
+        customMessage: `파라미터 '${metadata.data ?? 'parameter'}'의 타입이 올바르지 않습니다. LocalDate 타입이 필요합니다.`,
+      });
+    }
+    return value;
+  }
+}
+
+/** 선택 쿼리 파라미터 `true|false`. 없으면 기본값, 그 외 값은 400 INVALID_TYPE */
+@Injectable()
+export class BooleanParamPipe implements PipeTransform<string | undefined, boolean> {
+  constructor(private readonly defaultValue: boolean) {}
+
+  transform(value: string | undefined, metadata: ArgumentMetadata): boolean {
+    if (value === undefined || value === '') return this.defaultValue;
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    throw new BusinessException(ErrorCode.INVALID_TYPE_VALUE, {
+      customMessage: `파라미터 '${metadata.data ?? 'parameter'}'의 타입이 올바르지 않습니다. boolean 타입이 필요합니다.`,
+    });
+  }
+}
+
+/** 선택 정수 쿼리 파라미터. 없으면 undefined, 있으면 `IntParamPipe` 와 같은 규칙으로 검증한다 */
+@Injectable()
+export class OptionalPositiveIntPipe implements PipeTransform<string | undefined, number | undefined> {
+  private readonly required: IntParamPipe;
+
+  constructor(positiveMessage?: string) {
+    this.required = new IntParamPipe(positiveMessage);
+  }
+
+  transform(value: string | undefined, metadata: ArgumentMetadata): number | undefined {
+    return value === undefined || value === '' ? undefined : this.required.transform(value, metadata);
   }
 }

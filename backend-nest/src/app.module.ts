@@ -8,6 +8,12 @@ import { buildLoggerParams } from './common/logging/logger.config.js';
 import { loadConfig } from './config/app-config.js';
 import { DatabaseModule } from './db/database.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { DocumentModule } from './document/document.module.js';
+import { LabelModule } from './label/label.module.js';
+import { MilestoneModule } from './milestone/milestone.module.js';
+import { ProjectModule } from './project/project.module.js';
+import { TechStackModule } from './techstack/techstack.module.js';
+import { TicketModule } from './ticket/ticket.module.js';
 import { HealthModule } from './health/health.module.js';
 
 const config = loadConfig();
@@ -19,6 +25,12 @@ const config = loadConfig();
     HealthModule,
     DatabaseModule,
     AuthModule.forRoot(config),
+    ProjectModule,
+    MilestoneModule,
+    LabelModule,
+    TicketModule,
+    DocumentModule,
+    TechStackModule,
     // 도메인 모듈은 각 이슈(#36~)에서 여기에 추가한다
   ],
   providers: [
