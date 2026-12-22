@@ -42,6 +42,9 @@ export class Browser {
   post(path: string, options?: RequestOptions): Promise<request.Response> {
     return this.request('post', path, options);
   }
+  put(path: string, options?: RequestOptions): Promise<request.Response> {
+    return this.request('put', path, options);
+  }
   patch(path: string, options?: RequestOptions): Promise<request.Response> {
     return this.request('patch', path, options);
   }

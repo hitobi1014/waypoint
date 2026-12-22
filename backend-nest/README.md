@@ -101,6 +101,9 @@ DB 가 필요한 API 테스트도 `*.db-spec.ts` 로 만든다.
 - 라벨 이름을 동시에 만들거나 바꿔 DB 유니크 제약에 걸려도 500 이 아니라 409 `LABEL_NAME_DUPLICATE`.
 - 티켓 수정은 바뀐 컬럼만 UPDATE 한다 (기존 `@DynamicUpdate` 와 같다). 바뀐 것이 없으면 UPDATE 도 `updated_at` 갱신도 없고, 라벨만 바뀌면 `updated_at` 만 갱신한다.
 - 새 티켓의 `position` 은 `MAX + 1` 이라 같은 칸반 컬럼에 동시에 만들면 같은 값이 나올 수 있다 (기존과 같다. 1인 서비스라 잠그지 않는다).
+- 문서 수정의 낙관적 락: 기존은 Hibernate `@Version` 이었고, 여기서는 `UPDATE … WHERE version = ?` 한 번으로 같은 409 `DOCUMENT_VERSION_CONFLICT` 를 낸다 (사전 비교와 동시 충돌 모두). 바뀐 게 없으면 쓰지 않고, 라벨만 바뀌어도 `version`, `updated_at` 은 오른다. 고정/해제와 삭제/복구는 둘 다 건드리지 않는다.
+- 기술스택 정렬(분류 선언 순서 > 등록 순 > id)과 자동완성(대소문자 묶기, 최근 등록 표기, 이름순 10개)은 메모리가 아니라 SQL 로 처리한다 (DB 의 마이크로초 정밀도 유지). 이름순은 `COLLATE "C"`(코드 순서)이다.
+- 기술스택 이름이 동시에 중복 등록, 변경되어 유니크 인덱스에 걸려도 500 이 아니라 409 `TECH_STACK_DUPLICATE`. 생성, 수정은 이 때문에 트랜잭션 바깥에서 예외를 변환한다.
 - `activity_logs` 는 기존에도 쓰는 코드가 없어 API 와 코드를 옮기지 않았다 (테이블 매핑만 있다).
 - 세션 저장소: 서버 메모리 → Postgres. 전환하는 순간 기존 로그인은 모두 풀린다 (재로그인 1회).
 - 테스트 계정 비밀번호 해시: bcrypt → scrypt(Node 내장). 시작할 때 `TEST_LOGIN_PASSWORD`로 해시를 갱신한다.
