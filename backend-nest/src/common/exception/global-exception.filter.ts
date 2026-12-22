@@ -39,7 +39,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     }
 
     // body-parser 가 던지는 에러 (JSON 형식 오류, 너무 큰 본문 등). Nest 가 HttpException 으로 감싸고 원본은 cause 에 둔다
-    const parserType = ((exception as { cause?: { type?: unknown } } | null)?.cause ?? (exception as { type?: unknown } | null))?.type;
+    const parserType = (
+      (exception as { cause?: { type?: unknown } } | null)?.cause ?? (exception as { type?: unknown } | null)
+    )?.type;
     if (parserType === 'entity.parse.failed') {
       this.logger.warn('Request body not readable: JSON 형식 오류');
       return this.simple(ErrorCode.INVALID_INPUT_VALUE, BODY_UNREADABLE_MESSAGE);

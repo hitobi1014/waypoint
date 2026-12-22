@@ -12,14 +12,18 @@ pnpm start:dev                # 개발 (watch)
 pnpm build && pnpm start:prod # 운영 방식 실행
 ```
 
-Node 24 이상, pnpm 필요. `.env` 는 자동으로 읽지 않으므로 필요하면 `node --env-file=.env dist/main.js` 처럼 넘긴다.
+Node 24(LTS, `.nvmrc`) 와 pnpm 이 필요하다. 로컬도 배포 환경(Cloud Run 이미지)과 같은 24 로 맞춘다: `nvm use`. `.env` 는 자동으로 읽지 않으므로 필요하면 `node --env-file=.env dist/main.js` 처럼 넘긴다.
 
 | 환경변수 | 기본값 | 설명 |
 |---|---|---|
 | `APP_PROFILE` | `prod` | `local`/`dev`/`test`/`prod`. swagger 는 `local`/`dev` 에서만 켜진다 |
 | `PORT` | `8080` | 수신 포트 |
 | `TRUST_PROXY` | `false` | 신뢰하는 프록시 뒤에서만 `true` 또는 홉 수 |
-| `LOG_LEVEL` | `info` | pino 로그 레벨 |
+| `DATABASE_URL` | (필수) | PostgreSQL 연결 문자열. `sslmode` 는 넣지 않고 `DB_SSL` 로 지정 |
+| `DB_POOL_SIZE` | `5` | 인스턴스당 최대 연결 수. (인스턴스 수 × 이 값)이 Supabase pooler 한도 이내여야 한다 |
+| `DB_SSL` | `require` | `off`(로컬) / `require`(암호화, 인증서 미검증) / `verify`(인증서 검증) |
+| `DB_STATEMENT_TIMEOUT_MS` | `30000` | 쿼리 하나의 제한 시간. 넘으면 DB 가 중단시킨다 |
+| `LOG_LEVEL` | `info` | pino 로그 레벨. `debug` 이면 실행한 SQL(파라미터 제외)도 남긴다 |
 
 잘못된 값이면 서버가 뜨기 전에 어떤 값이 문제인지 알려주며 종료한다. 새 설정은 `src/config/app-config.ts` 스키마에 추가한다.
 
@@ -27,11 +31,17 @@ Node 24 이상, pnpm 필요. `.env` 는 자동으로 읽지 않으므로 필요�
 
 ```bash
 pnpm test        # 단위 (src/**/*.spec.ts)
-pnpm test:e2e    # HTTP 수준 (test/**/*.e2e-spec.ts)
-pnpm lint
+pnpm test:e2e    # HTTP 수준, DB 없이 (test/**/*.e2e-spec.ts)
+pnpm test:db     # 실제 PostgreSQL 이 필요한 테스트 (test/**/*.db-spec.ts, Docker 필요)
+pnpm check       # 타입체크 + 린트 + 위 테스트 전부
 ```
 
 Vitest 를 쓴다 (Nest 12 기본). 테스트용 시계는 `test/support/test-app.ts` 의 `MutableClock`.
+
+**DB 테스트**는 Testcontainers 로 PostgreSQL 17 컨테이너를 한 번 띄우고, 모든 마이그레이션을 적용한 템플릿 DB 를 만든다.
+테스트 파일마다 `createTestDb()` 가 이 템플릿을 복제한 전용 DB 를 주므로 서로 완전히 격리된다 (`test/support/`).
+Docker 소켓이 기본 위치(`/var/run/docker.sock`)에 없으면(OrbStack, Colima 등) `docker context` 의 주소를 자동으로 쓴다.
+DB 가 필요한 API 테스트도 `*.db-spec.ts` 로 만든다.
 
 ## 공통 규약 (기존 서버와 같다)
 
@@ -49,6 +59,28 @@ Vitest 를 쓴다 (Nest 12 기본). 테스트용 시계는 `test/support/test-ap
 - **로그**: pino JSON 한 줄 (`severity`, 요청별 `req.id`). 헤더/본문은 기록하지 않고, `/api/auth/` 쿼리스트링은 가린다.
 - **CORS 는 열지 않는다.** 프론트는 프록시로 같은 origin 호출.
 - **swagger**: `local`/`dev` 에서만 `/swagger-ui`, `/api-docs`.
+
+## DB 규칙 (`src/db/`)
+
+- **스키마 원본은 Flyway SQL** 이다. `src/db/schema/` 의 Drizzle 정의는 그 거울이고, 둘이 어긋나면 `test/schema-drift.db-spec.ts` 가 실패한다
+  (컬럼, 타입, NOT NULL, 기본값 유무, 기본키, 유니크, 인덱스 이름, 외래키와 ON DELETE, 체크 제약 이름을 비교한다).
+  마이그레이션을 추가하면 Drizzle 정의도 함께 고친다. `drizzle-kit` 으로 마이그레이션을 만들지 않는다.
+- **마이그레이션 파일**: 기존 V1~V15 는 `../backend/src/main/resources/db/migration`, 새 파일(V16~)은 `db/migration` 에 `V{n}__{snake_case}.sql` 로 둔다.
+  기존 파일은 수정하지 않는다. 컷오버(#46) 때 한 폴더로 합친다. 앱은 시작할 때 마이그레이션을 실행하지 않는다 (배포 단계에서 Flyway 로 실행, #45).
+- **타입 매핑**: `BIGINT`/`COUNT`/`SUM` 은 `number`, `NUMERIC` 은 `number`, `TIMESTAMPTZ` 는 `Date`, `DATE` 는 `yyyy-MM-dd` 문자열.
+  안전한 정수 범위를 넘는 `BIGINT` 는 조용히 틀린 값을 내지 않고 에러를 낸다.
+- **트랜잭션**: `TransactionManager.run(async () => { ... })` 안에서는 레포지토리가 같은 트랜잭션을 쓴다 (REQUIRED, 중첩하면 참여).
+  호출자의 트랜잭션이 반드시 있어야 하는 코드는 `requireActive()` (MANDATORY). 읽기 전용은 `run(fn, { readOnly: true })`.
+  레포지토리는 `BaseRepository` 를 상속해 항상 `this.db` 로 쿼리한다. `await` 하지 않고 던져 둔 작업은 트랜잭션 밖에서 실행될 수 있다.
+- **행 잠금**: `.for('update')`. 상태를 바꾸는 트랜잭션은 잠금으로 읽는다 (동시 요청이 순서대로 처리된다).
+- **부분 UPDATE**: `update().set({ ... })` 는 지정한 컬럼만 바꾼다. 상태 변경에서 행 전체를 `set` 하지 않는다.
+- **`updated_at`**: UPDATE 때 자동 갱신된다. 건드리지 않아야 하는 UPDATE(문서 고정 등)는 `updatedAt: table.updatedAt` 을 함께 지정한다.
+- **예외 변환**: 유니크 위반 등은 `isUniqueViolation(error, '제약이름')` (`db/pg-errors.ts`) 로 판별해 `DuplicateResourceException` 등으로 바꾼다.
+- **soft delete** (`projects`, `milestones`, `documents`; 티켓은 hard delete): 기존에는 Hibernate 가 모든 조회, 서브쿼리, 조인에 자동으로 걸러 줬지만 여기서는 직접 건다.
+  1. 이 세 테이블은 해당 도메인의 `*.repository.ts` 에서만 import 한다 (`src/db/architecture.spec.ts` 가 검사).
+  2. 읽는 쿼리에는 `active(table)` 를, 프로젝트/마일스톤에 딸린 행에는 `inActiveProject(col)` / `inActiveMilestone(col)` 를 건다 (`src/db/active.ts`).
+  3. 새 soft delete 테이블은 `SOFT_DELETE_TABLES` 에 추가한다 (`deleted_at` 이 있는 테이블과 목록이 다르면 테스트가 실패한다).
+- 쓰지 않는 컬럼: `tickets.deleted_at`(V1 의 죽은 컬럼)은 매핑하지 않는다.
 
 ## 기존(Kotlin) 서버와 알려진 차이
 

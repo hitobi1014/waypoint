@@ -19,11 +19,20 @@ import { APP_CONFIG, loadConfig } from '../../src/config/app-config.js';
 import { HealthModule } from '../../src/health/health.module.js';
 import { HealthService } from '../../src/health/health.service.js';
 
+/** 이 테스트 앱은 DB 에 연결하지 않으므로 형식만 맞는 값을 쓴다 */
+const DUMMY_DATABASE_URL = 'postgres://localhost:5432/unused';
+
 const updateSchema = z.object({
-  title: z.string().trim().check(utf16Length({ min: 1, max: 10 })),
+  title: z
+    .string()
+    .trim()
+    .check(utf16Length({ min: 1, max: 10 })),
   dueDate: clearable(strictDate),
   password: z.string().optional(),
-  content: z.string().check(utf16Length({ max: 5 })).optional(),
+  content: z
+    .string()
+    .check(utf16Length({ max: 5 }))
+    .optional(),
 });
 
 /** 공통 규약(응답 래퍼, 예외 처리, 검증)을 확인하기 위한 테스트 전용 컨트롤러 */
@@ -71,7 +80,11 @@ class TestController {
 }
 
 @Module({
-  imports: [CommonModule, LoggerModule.forRoot(buildLoggerParams(loadConfig({ LOG_LEVEL: 'silent' }))), HealthModule],
+  imports: [
+    CommonModule,
+    LoggerModule.forRoot(buildLoggerParams(loadConfig({ DATABASE_URL: DUMMY_DATABASE_URL, LOG_LEVEL: 'silent' }))),
+    HealthModule,
+  ],
   controllers: [TestController],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
@@ -100,7 +113,7 @@ export interface TestApp {
 }
 
 export async function createTestApp(env: Record<string, string> = {}): Promise<TestApp> {
-  const config = loadConfig({ APP_PROFILE: 'test', ...env });
+  const config = loadConfig({ DATABASE_URL: DUMMY_DATABASE_URL, APP_PROFILE: 'test', ...env });
   const clock = new MutableClock();
   const module = await Test.createTestingModule({ imports: [TestAppModule] })
     .overrideProvider(APP_CONFIG)

@@ -18,6 +18,16 @@ const envSchema = z.object({
     .default('false')
     .transform((value) => (value === 'true' ? true : value === 'false' ? false : Number(value)))
     .pipe(z.union([z.boolean(), z.number().int().min(0)])),
+  /** PostgreSQL 연결 문자열. `sslmode` 는 넣지 말고 DB_SSL 로 지정한다 (Supabase 는 pooler 주소 사용) */
+  DATABASE_URL: z
+    .string()
+    .regex(/^postgres(ql)?:\/\//, 'postgres:// 또는 postgresql:// 로 시작하는 연결 문자열이어야 합니다'),
+  /** 인스턴스 하나당 최대 연결 수. 인스턴스 수 × 이 값이 Supabase pooler 한도를 넘지 않게 한다 */
+  DB_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(5),
+  /** off: 암호화 없음(로컬), require: 암호화하되 인증서는 검증하지 않음, verify: 인증서까지 검증 */
+  DB_SSL: z.enum(['off', 'require', 'verify']).default('require'),
+  /** 쿼리 하나가 이 시간을 넘으면 DB 가 중단시킨다 */
+  DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(100).default(30_000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -33,7 +43,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   return result.data;
 }
 
-export const isLocalOrDev = (config: AppConfig): boolean => config.APP_PROFILE === 'local' || config.APP_PROFILE === 'dev';
+export const isLocalOrDev = (config: AppConfig): boolean =>
+  config.APP_PROFILE === 'local' || config.APP_PROFILE === 'dev';
 
 /** DI 토큰 */
 export const APP_CONFIG = Symbol('APP_CONFIG');

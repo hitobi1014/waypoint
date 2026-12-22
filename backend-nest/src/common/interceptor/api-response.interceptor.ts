@@ -1,10 +1,4 @@
-import {
-  Injectable,
-  SetMetadata,
-  type CallHandler,
-  type ExecutionContext,
-  type NestInterceptor,
-} from '@nestjs/common';
+import { Injectable, SetMetadata, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Response } from 'express';
 import { map, type Observable } from 'rxjs';
@@ -31,8 +25,8 @@ export class ApiResponseInterceptor implements NestInterceptor {
     if (raw) return next.handle();
 
     const response = context.switchToHttp().getResponse<Response>();
-    return next.handle().pipe(
-      map((data: unknown) => (response.statusCode === 204 ? undefined : successResponse(data, Date.now()))),
-    );
+    return next
+      .handle()
+      .pipe(map((data: unknown) => (response.statusCode === 204 ? undefined : successResponse(data, Date.now()))));
   }
 }

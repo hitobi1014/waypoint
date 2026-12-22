@@ -74,7 +74,9 @@ describe('공통 규약', () => {
 
     it('필수 필드가 없으면 rejectedValue 는 null', async () => {
       const res = await http().post('/t/created').send({}).expect(400);
-      expect(res.body.error.fieldErrors).toEqual([{ field: 'title', rejectedValue: null, message: expect.any(String) }]);
+      expect(res.body.error.fieldErrors).toEqual([
+        { field: 'title', rejectedValue: null, message: expect.any(String) },
+      ]);
     });
 
     it('password, content 는 거부된 값을 되돌려 보내지 않는다', async () => {
@@ -127,7 +129,10 @@ describe('공통 규약', () => {
     });
 
     it('너무 큰 본문은 413', async () => {
-      const res = await http().post('/t/created').send({ title: 'a', password: 'x'.repeat(2_000_000) }).expect(413);
+      const res = await http()
+        .post('/t/created')
+        .send({ title: 'a', password: 'x'.repeat(2_000_000) })
+        .expect(413);
       expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
     });
   });

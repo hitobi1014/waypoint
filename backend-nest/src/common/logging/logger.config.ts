@@ -14,7 +14,14 @@ export function sanitizeUrl(url: string): string {
   return path.startsWith(AUTH_PATH_PREFIX) ? path : url;
 }
 
-const severity = { trace: 'DEBUG', debug: 'DEBUG', info: 'INFO', warn: 'WARNING', error: 'ERROR', fatal: 'CRITICAL' } as const;
+const severity = {
+  trace: 'DEBUG',
+  debug: 'DEBUG',
+  info: 'INFO',
+  warn: 'WARNING',
+  error: 'ERROR',
+  fatal: 'CRITICAL',
+} as const;
 
 /**
  * 접근 로그와 애플리케이션 로그 설정 (pino, JSON 한 줄 로그).
