@@ -49,6 +49,15 @@ export class MilestoneRepository extends BaseRepository {
     return row;
   }
 
+  /** ID 목록으로 한 번에 조회한다 (삭제된 마일스톤은 결과에 없다) */
+  findActiveByIds(ids: readonly number[]): Promise<MilestoneRow[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.db
+      .select()
+      .from(milestones)
+      .where(and(inArray(milestones.id, [...ids]), active(milestones)));
+  }
+
   /** 프로젝트별 마일스톤 수 (삭제된 마일스톤 제외). 마일스톤이 없는 프로젝트는 결과에 없다 */
   async countByProjectIds(projectIds: number[]): Promise<Map<number, number>> {
     if (projectIds.length === 0) return new Map();

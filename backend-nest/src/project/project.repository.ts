@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { active } from '../db/active.js';
 import { BaseRepository } from '../db/base.repository.js';
 import { projects, type NewProjectRow, type ProjectRow } from '../db/schema/index.js';
@@ -34,6 +34,15 @@ export class ProjectRepository extends BaseRepository {
       .from(projects)
       .where(and(eq(projects.id, id), active(projects)));
     return row;
+  }
+
+  /** ID 목록으로 한 번에 조회한다 (삭제된 프로젝트는 결과에 없다) */
+  findActiveByIds(ids: readonly number[]): Promise<ProjectRow[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.db
+      .select()
+      .from(projects)
+      .where(and(inArray(projects.id, [...ids]), active(projects)));
   }
 
   /** @returns 수정된 행. 없거나 삭제된 프로젝트면 undefined */

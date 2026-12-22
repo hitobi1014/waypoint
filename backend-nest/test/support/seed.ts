@@ -1,6 +1,7 @@
 import type { TestDb } from './test-db.js';
 import {
   documents,
+  labels,
   milestones,
   projects,
   tickets,
@@ -47,4 +48,12 @@ export function seeder(t: TestDb) {
 /** 프로젝트와 딸린 데이터를 모두 비운다 (사용자와 세션은 남겨 로그인을 유지한다) */
 export async function clearProjects(t: TestDb): Promise<void> {
   await t.pool.query('TRUNCATE projects RESTART IDENTITY CASCADE');
+}
+
+export async function seedLabel(t: TestDb, values: Partial<typeof labels.$inferInsert> = {}) {
+  const [row] = await t.db
+    .insert(labels)
+    .values({ name: `label-${Math.random().toString(36).slice(2)}`, color: '#112233', ...values })
+    .returning();
+  return row;
 }
