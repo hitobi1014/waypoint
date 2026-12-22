@@ -1,0 +1,104 @@
+# backend-nest
+
+개인용 PMS 백엔드 (NestJS + TypeScript). 기존 Kotlin 백엔드(`../backend`)를 대체하는 작업 중이며,
+진행 상황과 결정은 GitHub 이슈 `[BE전환 01~13]`(#34~#46)에 있다. 컷오버 전까지 기존 API 계약을 그대로 유지한다.
+
+## 실행
+
+```bash
+pnpm install
+cp .env.example .env          # 값 채우기 (코드에 하드코딩하지 않는다)
+pnpm start:dev                # 개발 (watch)
+pnpm build && pnpm start:prod # 운영 방식 실행
+```
+
+Node 24(LTS, `.nvmrc`) 와 pnpm 이 필요하다. 로컬도 배포 환경(Cloud Run 이미지)과 같은 24 로 맞춘다: `nvm use`. `.env` 는 자동으로 읽지 않으므로 필요하면 `node --env-file=.env dist/main.js` 처럼 넘긴다.
+
+| 환경변수 | 기본값 | 설명 |
+|---|---|---|
+| `APP_PROFILE` | `prod` | `local`/`dev`/`test`/`prod`. swagger 는 `local`/`dev` 에서만 켜진다 |
+| `PORT` | `8080` | 수신 포트 |
+| `TRUST_PROXY` | `false` | 신뢰하는 프록시 뒤에서만 `true` 또는 홉 수 |
+| `DATABASE_URL` | (필수) | PostgreSQL 연결 문자열. `sslmode` 는 넣지 않고 `DB_SSL` 로 지정 |
+| `DB_POOL_SIZE` | `5` | 인스턴스당 최대 연결 수. (인스턴스 수 × 이 값)이 Supabase pooler 한도 이내여야 한다 |
+| `DB_SSL` | `require` | `off`(로컬) / `require`(암호화, 인증서 미검증) / `verify`(인증서 검증) |
+| `DB_STATEMENT_TIMEOUT_MS` | `30000` | 쿼리 하나의 제한 시간. 넘으면 DB 가 중단시킨다 |
+| `LOG_LEVEL` | `info` | pino 로그 레벨. `debug` 이면 실행한 SQL(파라미터 제외)도 남긴다 |
+
+잘못된 값이면 서버가 뜨기 전에 어떤 값이 문제인지 알려주며 종료한다. 새 설정은 `src/config/app-config.ts` 스키마에 추가한다.
+
+## 테스트 / 점검
+
+```bash
+pnpm test        # 단위 (src/**/*.spec.ts)
+pnpm test:e2e    # HTTP 수준, DB 없이 (test/**/*.e2e-spec.ts)
+pnpm test:db     # 실제 PostgreSQL 이 필요한 테스트 (test/**/*.db-spec.ts, Docker 필요)
+pnpm check       # 타입체크 + 린트 + 위 테스트 전부
+```
+
+Vitest 를 쓴다 (Nest 12 기본). 테스트용 시계는 `test/support/test-app.ts` 의 `MutableClock`.
+
+**DB 테스트**는 Testcontainers 로 PostgreSQL 17 컨테이너를 한 번 띄우고, 모든 마이그레이션을 적용한 템플릿 DB 를 만든다.
+테스트 파일마다 `createTestDb()` 가 이 템플릿을 복제한 전용 DB 를 주므로 서로 완전히 격리된다 (`test/support/`).
+Docker 소켓이 기본 위치(`/var/run/docker.sock`)에 없으면(OrbStack, Colima 등) `docker context` 의 주소를 자동으로 쓴다.
+DB 가 필요한 API 테스트도 `*.db-spec.ts` 로 만든다.
+
+## 인증 (`src/auth/`)
+
+- 세션: Postgres `sessions` 테이블 (V16). 서버 재시작, 콜드스타트, 인스턴스 증감에도 로그인이 유지된다. 쿠키 `PMS_SESSION`(HttpOnly, SameSite=Lax, 7일)에는 난수 세션 ID만 있고 DB에는 SHA-256 해시만 저장한다. 세션에는 `userId`만 담는다.
+- 로그인할 때마다 새 세션과 새 CSRF 토큰을 발급한다 (세션 고정 방지). 사용 중에는 1시간에 한 번만 만료를 연장한다.
+- CSRF: `XSRF-TOKEN` 쿠키(JS가 읽는다)를 `X-XSRF-TOKEN` 헤더로 되돌려 보낸다. 변경 요청에 없거나 다르면 403 `CSRF_TOKEN_INVALID`. 인증보다 먼저 검사한다.
+- 전역 `AuthGuard`: 모든 경로는 기본이 인증 필요(401 `ApiResponse`). 공개 경로는 `@Public()`으로만 연다. 컨트롤러에서는 `@CurrentUser()`로 `{ userId }`를 받는다.
+- GitHub OAuth: `GET /api/auth/github` → GitHub → `GET /api/auth/github/callback`. `state`는 HttpOnly 쿠키(`PMS_OAUTH_STATE`, 10분, 1회용)에 둔다. `ALLOWED_GITHUB_IDS`(숫자 ID)에 없으면 `not_allowed`. 결과는 `${FRONTEND_URL}/` 또는 `${FRONTEND_URL}/login?error=<access_denied|not_allowed|invalid_state|github_error|server_error>`.
+- 테스트 로그인(`POST /api/auth/test-login`): `APP_PROFILE`이 local/dev **이고** `TEST_LOGIN_ENABLED=true`일 때만 컨트롤러가 등록된다 (아니면 404). 시작할 때 `TEST_LOGIN_*`로 계정을 만든다. 실패 5회/10분이면 429 (인스턴스별 메모리 집계. 운영에서는 꺼져 있으므로 충분하다).
+- 새 공개 경로를 추가하면 `@Public()`을 붙이고, 이유를 테스트에 남긴다.
+
+## 공통 규약 (기존 서버와 같다)
+
+- **응답**: 성공 `{ success: true, data?, timestamp }`, 실패 `{ success: false, error: { code, message, details?, fieldErrors? }, timestamp }`.
+  `null` 은 JSON 에서 빠진다. 204 는 본문 없음. 래퍼를 쓰지 않는 응답은 `@RawResponse()`.
+- **예외**: `BusinessException` 계열을 던진다 (`src/common/exception/`). 에러 코드는 `ErrorCode` 에 모아 둔다.
+- **검증**: Zod 스키마를 `@Body({ schema })` 로 붙인다. 실패는 400 `INVALID_INPUT` + `fieldErrors`.
+  - 날짜는 `strictDate` (`yyyy-MM-dd` 만, 시각/시간대가 붙으면 400)
+  - PATCH 는 폼 전체 교체: 선택 필드는 `clearable(...)` 로 감싸 생략/`null` 을 모두 `null` 로 정규화
+  - 길이 제한은 `utf16Length(...)` (Zod 기본 `.max()` 는 코드포인트 기준이라 이모지를 1글자로 센다)
+  - 경로/쿼리의 정수는 `IntParamPipe`
+- **시간**: `Clock` 을 주입받아 쓰고 `new Date()` 를 직접 부르지 않는다. 기준 시간대는 `Asia/Seoul` (`SERVICE_ZONE`, `toServiceDate`, `todayInServiceZone`).
+- **헬스체크**: `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness` → `{ "status": "UP" }`.
+  readiness 에 DB 등을 연결하려면 `HealthService.register(name, check)`.
+- **로그**: pino JSON 한 줄 (`severity`, 요청별 `req.id`). 헤더/본문은 기록하지 않고, `/api/auth/` 쿼리스트링은 가린다.
+- **CORS 는 열지 않는다.** 프론트는 프록시로 같은 origin 호출.
+- **swagger**: `local`/`dev` 에서만 `/swagger-ui`, `/api-docs`.
+
+## DB 규칙 (`src/db/`)
+
+- **스키마 원본은 Flyway SQL** 이다. `src/db/schema/` 의 Drizzle 정의는 그 거울이고, 둘이 어긋나면 `test/schema-drift.db-spec.ts` 가 실패한다
+  (컬럼, 타입, NOT NULL, 기본값 유무, 기본키, 유니크, 인덱스 이름, 외래키와 ON DELETE, 체크 제약 이름을 비교한다).
+  마이그레이션을 추가하면 Drizzle 정의도 함께 고친다. `drizzle-kit` 으로 마이그레이션을 만들지 않는다.
+- **마이그레이션 파일**: 기존 V1~V15 는 `../backend/src/main/resources/db/migration`, 새 파일(V16~)은 `db/migration` 에 `V{n}__{snake_case}.sql` 로 둔다.
+  기존 파일은 수정하지 않는다. 컷오버(#46) 때 한 폴더로 합친다. 앱은 시작할 때 마이그레이션을 실행하지 않는다 (배포 단계에서 Flyway 로 실행, #45).
+- **타입 매핑**: `BIGINT`/`COUNT`/`SUM` 은 `number`, `NUMERIC` 은 `number`, `TIMESTAMPTZ` 는 `Date`, `DATE` 는 `yyyy-MM-dd` 문자열.
+  안전한 정수 범위를 넘는 `BIGINT` 는 조용히 틀린 값을 내지 않고 에러를 낸다.
+- **트랜잭션**: `TransactionManager.run(async () => { ... })` 안에서는 레포지토리가 같은 트랜잭션을 쓴다 (REQUIRED, 중첩하면 참여).
+  호출자의 트랜잭션이 반드시 있어야 하는 코드는 `requireActive()` (MANDATORY). 읽기 전용은 `run(fn, { readOnly: true })`.
+  레포지토리는 `BaseRepository` 를 상속해 항상 `this.db` 로 쿼리한다. `await` 하지 않고 던져 둔 작업은 트랜잭션 밖에서 실행될 수 있다.
+- **행 잠금**: `.for('update')`. 상태를 바꾸는 트랜잭션은 잠금으로 읽는다 (동시 요청이 순서대로 처리된다).
+- **부분 UPDATE**: `update().set({ ... })` 는 지정한 컬럼만 바꾼다. 상태 변경에서 행 전체를 `set` 하지 않는다.
+- **`updated_at`**: UPDATE 때 자동 갱신된다. 건드리지 않아야 하는 UPDATE(문서 고정 등)는 `updatedAt: table.updatedAt` 을 함께 지정한다.
+- **예외 변환**: 유니크 위반 등은 `isUniqueViolation(error, '제약이름')` (`db/pg-errors.ts`) 로 판별해 `DuplicateResourceException` 등으로 바꾼다.
+- **soft delete** (`projects`, `milestones`, `documents`; 티켓은 hard delete): 기존에는 Hibernate 가 모든 조회, 서브쿼리, 조인에 자동으로 걸러 줬지만 여기서는 직접 건다.
+  1. 이 세 테이블은 해당 도메인의 `*.repository.ts` 에서만 import 한다 (`src/db/architecture.spec.ts` 가 검사).
+  2. 읽는 쿼리에는 `active(table)` 를, 프로젝트/마일스톤에 딸린 행에는 `inActiveProject(col)` / `inActiveMilestone(col)` 를 건다 (`src/db/active.ts`).
+  3. 새 soft delete 테이블은 `SOFT_DELETE_TABLES` 에 추가한다 (`deleted_at` 이 있는 테이블과 목록이 다르면 테스트가 실패한다).
+- 쓰지 않는 컬럼: `tickets.deleted_at`(V1 의 죽은 컬럼)은 매핑하지 않는다.
+
+## 기존(Kotlin) 서버와 알려진 차이
+
+- 세션 저장소: 서버 메모리 → Postgres. 전환하는 순간 기존 로그인은 모두 풀린다 (재로그인 1회).
+- 테스트 계정 비밀번호 해시: bcrypt → scrypt(Node 내장). 시작할 때 `TEST_LOGIN_PASSWORD`로 해시를 갱신한다.
+- OAuth `state`: 세션 대신 HttpOnly 쿠키(1회용)에 둔다. 흐름과 최종 리다이렉트 코드는 같다.
+- 로그인 실패 제한: 인스턴스 메모리 (Kotlin과 같은 방식, 테스트 로그인에만 쓴다).
+
+- 400 응답의 `fieldErrors`: Kotlin 은 필수 필드 누락/enum/날짜 오류를 `fieldErrors` 없는 단일 메시지로, `@Size` 등은 `fieldErrors` 로 내려줬다. 여기서는 모두 `fieldErrors` 로 내려준다. `status`/`error.code` 는 같다.
+- 지원하지 않는 HTTP 메서드는 405 가 아니라 404 `NOT_FOUND` 로 내려간다 (Nest 의 라우팅 방식).
+- 요청 JSON 본문 한도는 1MB (문서 본문 최대 10만 자 + 여유). 초과하면 413 `PAYLOAD_TOO_LARGE`.

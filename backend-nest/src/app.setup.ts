@@ -1,0 +1,49 @@
+import { UnsupportedMediaTypeException } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { NextFunction, Request, Response } from 'express';
+import { Logger } from 'nestjs-pino';
+import { AppSchemaValidationPipe } from './common/validation/schema-validation.pipe.js';
+import { isLocalOrDev, type AppConfig } from './config/app-config.js';
+
+/** 문서 본문 최대 10만 자(UTF-8 로 최대 약 300KB) + 여유. express 기본값(100KB)으로는 모자란다 */
+const JSON_BODY_LIMIT = '1mb';
+
+const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
+
+/** 본문이 있는 요청은 JSON 만 받는다. 아니면 415 */
+function requireJsonBody(req: Request, _res: Response, next: NextFunction) {
+  const hasBody = Number(req.headers['content-length'] ?? 0) > 0 || req.headers['transfer-encoding'] !== undefined;
+  if (BODY_METHODS.has(req.method) && hasBody && !req.is('json')) {
+    return next(new UnsupportedMediaTypeException());
+  }
+  next();
+}
+
+/**
+ * `main.ts` 와 테스트가 같은 설정을 쓰도록 앱 설정을 한곳에 모은다.
+ * CORS 는 열지 않는다 (프론트는 프록시를 통해 같은 origin 으로 호출한다).
+ */
+export function configureApp(app: NestExpressApplication, config: AppConfig): void {
+  app.useLogger(app.get(Logger));
+  app.enableShutdownHooks(); // Cloud Run 이 보내는 SIGTERM 에 정상 종료
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.TRUST_PROXY);
+
+  app.use(requireJsonBody);
+  app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
+  app.useGlobalPipes(new AppSchemaValidationPipe());
+
+  if (isLocalOrDev(config)) {
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder()
+        .setTitle('PMS API Documentation')
+        .setDescription('개인용 Project Management System API')
+        .setVersion('v1.0.0')
+        .build(),
+    );
+    SwaggerModule.setup('swagger-ui', app, document, { jsonDocumentUrl: 'api-docs' });
+  }
+}
