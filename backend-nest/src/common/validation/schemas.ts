@@ -23,3 +23,7 @@ export function utf16Length({ min = 0, max = Number.POSITIVE_INFINITY }: { min?:
     max === Number.POSITIVE_INFINITY ? `${min}자 이상이어야 합니다` : `${min}자 이상 ${max}자 이하여야 합니다`;
   return z.refine<string>((value) => value.length >= min && value.length <= max, { message });
 }
+
+/** UTF-16 기준 최대 길이를 넘으면 지정한 메시지로 거부하는 문자열 (기존 서버의 `@Size(max, message)` 대응) */
+export const maxLength = (max: number, message: string) =>
+  z.string().refine((value) => value.length <= max, { message });

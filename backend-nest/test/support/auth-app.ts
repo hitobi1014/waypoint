@@ -1,4 +1,4 @@
-import { Controller, Get, Module, Post } from '@nestjs/common';
+import { Controller, Get, Module, Post, type ModuleMetadata } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -84,6 +84,8 @@ export async function createAuthApp(
   db: TestDb,
   env: Record<string, string> = {},
   clock = new MutableClock(),
+  /** 확인할 도메인 모듈 */
+  modules: NonNullable<ModuleMetadata['imports']> = [],
 ): Promise<AuthApp> {
   const config = loadConfig(testEnv({ ...DEFAULT_AUTH_ENV, DATABASE_URL: db.url, ...env }));
   const github = new FakeGithub();
@@ -95,6 +97,7 @@ export async function createAuthApp(
       HealthModule,
       DatabaseModule,
       AuthModule.forRoot(config),
+      ...modules,
     ],
     controllers: [ProbeController],
     providers: [
@@ -125,4 +128,15 @@ export async function createAuthApp(
     browser: () => new Browser(app.getHttpServer()),
     close: () => app.close(),
   };
+}
+
+/** 테스트 계정으로 로그인한 브라우저 (CSRF 토큰과 세션 쿠키를 가진다) */
+export async function loginAsTester(app: AuthApp): Promise<Browser> {
+  const browser = app.browser();
+  await browser.get('/t/open'); // XSRF-TOKEN 쿠키를 받는다
+  const res = await browser.post('/api/auth/test-login', {
+    body: { username: DEFAULT_AUTH_ENV.TEST_LOGIN_USERNAME, password: DEFAULT_AUTH_ENV.TEST_LOGIN_PASSWORD },
+  });
+  if (res.status !== 200) throw new Error(`테스트 로그인 실패: ${res.status}`);
+  return browser;
 }

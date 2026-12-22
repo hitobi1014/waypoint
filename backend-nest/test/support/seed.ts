@@ -1,0 +1,50 @@
+import type { TestDb } from './test-db.js';
+import {
+  documents,
+  milestones,
+  projects,
+  tickets,
+  type MilestoneRow,
+  type ProjectRow,
+} from '../../src/db/schema/index.js';
+
+type Values<T extends { $inferInsert: unknown }> = T['$inferInsert'];
+
+/** 테스트 데이터를 DB 에 바로 넣는다 (서비스를 거치지 않으므로 검증 규칙을 우회할 수도 있다) */
+export function seeder(t: TestDb) {
+  return {
+    async project(values: Partial<Values<typeof projects>> = {}): Promise<ProjectRow> {
+      const [row] = await t.db
+        .insert(projects)
+        .values({ name: '프로젝트', ...values })
+        .returning();
+      return row;
+    },
+    async milestone(projectId: number, values: Partial<Values<typeof milestones>> = {}): Promise<MilestoneRow> {
+      const [row] = await t.db
+        .insert(milestones)
+        .values({ projectId, title: '마일스톤', ...values })
+        .returning();
+      return row;
+    },
+    async ticket(projectId: number, values: Partial<Values<typeof tickets>> = {}) {
+      const [row] = await t.db
+        .insert(tickets)
+        .values({ projectId, title: '티켓', ...values })
+        .returning();
+      return row;
+    },
+    async document(projectId: number, values: Partial<Values<typeof documents>> = {}) {
+      const [row] = await t.db
+        .insert(documents)
+        .values({ projectId, title: '문서', content: '본문', ...values })
+        .returning();
+      return row;
+    },
+  };
+}
+
+/** 프로젝트와 딸린 데이터를 모두 비운다 (사용자와 세션은 남겨 로그인을 유지한다) */
+export async function clearProjects(t: TestDb): Promise<void> {
+  await t.pool.query('TRUNCATE projects RESTART IDENTITY CASCADE');
+}
