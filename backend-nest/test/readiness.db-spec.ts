@@ -13,15 +13,11 @@ import { buildLoggerParams } from '../src/common/logging/logger.config.js';
 import { APP_CONFIG, loadConfig } from '../src/config/app-config.js';
 import { DatabaseModule } from '../src/db/database.module.js';
 import { HealthModule } from '../src/health/health.module.js';
+import { testEnv } from './support/test-env.js';
 import { createTestDb, type TestDb } from './support/test-db.js';
 
 @Module({
-  imports: [
-    CommonModule,
-    LoggerModule.forRoot(buildLoggerParams(loadConfig({ DATABASE_URL: 'postgres://x/y', LOG_LEVEL: 'silent' }))),
-    HealthModule,
-    DatabaseModule,
-  ],
+  imports: [CommonModule, LoggerModule.forRoot(buildLoggerParams(loadConfig(testEnv()))), HealthModule, DatabaseModule],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: ApiResponseInterceptor },
@@ -30,7 +26,7 @@ import { createTestDb, type TestDb } from './support/test-db.js';
 class AppWithDatabase {}
 
 async function createApp(databaseUrl: string): Promise<NestExpressApplication> {
-  const config = loadConfig({ DATABASE_URL: databaseUrl, DB_SSL: 'off', APP_PROFILE: 'test', LOG_LEVEL: 'silent' });
+  const config = loadConfig(testEnv({ DATABASE_URL: databaseUrl, DB_SSL: 'off' }));
   const module = await Test.createTestingModule({ imports: [AppWithDatabase] })
     .overrideProvider(APP_CONFIG)
     .useValue(config)

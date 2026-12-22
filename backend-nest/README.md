@@ -43,6 +43,16 @@ Vitest 를 쓴다 (Nest 12 기본). 테스트용 시계는 `test/support/test-ap
 Docker 소켓이 기본 위치(`/var/run/docker.sock`)에 없으면(OrbStack, Colima 등) `docker context` 의 주소를 자동으로 쓴다.
 DB 가 필요한 API 테스트도 `*.db-spec.ts` 로 만든다.
 
+## 인증 (`src/auth/`)
+
+- 세션: Postgres `sessions` 테이블 (V16). 서버 재시작, 콜드스타트, 인스턴스 증감에도 로그인이 유지된다. 쿠키 `PMS_SESSION`(HttpOnly, SameSite=Lax, 7일)에는 난수 세션 ID만 있고 DB에는 SHA-256 해시만 저장한다. 세션에는 `userId`만 담는다.
+- 로그인할 때마다 새 세션과 새 CSRF 토큰을 발급한다 (세션 고정 방지). 사용 중에는 1시간에 한 번만 만료를 연장한다.
+- CSRF: `XSRF-TOKEN` 쿠키(JS가 읽는다)를 `X-XSRF-TOKEN` 헤더로 되돌려 보낸다. 변경 요청에 없거나 다르면 403 `CSRF_TOKEN_INVALID`. 인증보다 먼저 검사한다.
+- 전역 `AuthGuard`: 모든 경로는 기본이 인증 필요(401 `ApiResponse`). 공개 경로는 `@Public()`으로만 연다. 컨트롤러에서는 `@CurrentUser()`로 `{ userId }`를 받는다.
+- GitHub OAuth: `GET /api/auth/github` → GitHub → `GET /api/auth/github/callback`. `state`는 HttpOnly 쿠키(`PMS_OAUTH_STATE`, 10분, 1회용)에 둔다. `ALLOWED_GITHUB_IDS`(숫자 ID)에 없으면 `not_allowed`. 결과는 `${FRONTEND_URL}/` 또는 `${FRONTEND_URL}/login?error=<access_denied|not_allowed|invalid_state|github_error|server_error>`.
+- 테스트 로그인(`POST /api/auth/test-login`): `APP_PROFILE`이 local/dev **이고** `TEST_LOGIN_ENABLED=true`일 때만 컨트롤러가 등록된다 (아니면 404). 시작할 때 `TEST_LOGIN_*`로 계정을 만든다. 실패 5회/10분이면 429 (인스턴스별 메모리 집계. 운영에서는 꺼져 있으므로 충분하다).
+- 새 공개 경로를 추가하면 `@Public()`을 붙이고, 이유를 테스트에 남긴다.
+
 ## 공통 규약 (기존 서버와 같다)
 
 - **응답**: 성공 `{ success: true, data?, timestamp }`, 실패 `{ success: false, error: { code, message, details?, fieldErrors? }, timestamp }`.
@@ -83,6 +93,11 @@ DB 가 필요한 API 테스트도 `*.db-spec.ts` 로 만든다.
 - 쓰지 않는 컬럼: `tickets.deleted_at`(V1 의 죽은 컬럼)은 매핑하지 않는다.
 
 ## 기존(Kotlin) 서버와 알려진 차이
+
+- 세션 저장소: 서버 메모리 → Postgres. 전환하는 순간 기존 로그인은 모두 풀린다 (재로그인 1회).
+- 테스트 계정 비밀번호 해시: bcrypt → scrypt(Node 내장). 시작할 때 `TEST_LOGIN_PASSWORD`로 해시를 갱신한다.
+- OAuth `state`: 세션 대신 HttpOnly 쿠키(1회용)에 둔다. 흐름과 최종 리다이렉트 코드는 같다.
+- 로그인 실패 제한: 인스턴스 메모리 (Kotlin과 같은 방식, 테스트 로그인에만 쓴다).
 
 - 400 응답의 `fieldErrors`: Kotlin 은 필수 필드 누락/enum/날짜 오류를 `fieldErrors` 없는 단일 메시지로, `@Size` 등은 `fieldErrors` 로 내려줬다. 여기서는 모두 `fieldErrors` 로 내려준다. `status`/`error.code` 는 같다.
 - 지원하지 않는 HTTP 메서드는 405 가 아니라 404 `NOT_FOUND` 로 내려간다 (Nest 의 라우팅 방식).

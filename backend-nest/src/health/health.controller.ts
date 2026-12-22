@@ -1,6 +1,7 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { Public } from '../auth/decorators.js';
 import { RawResponse } from '../common/interceptor/api-response.interceptor.js';
 import { HealthService } from './health.service.js';
 
@@ -10,6 +11,7 @@ import { HealthService } from './health.service.js';
  *  - readiness: 등록된 의존성(DB 등)까지 확인한다
  */
 @ApiExcludeController()
+@Public()
 @RawResponse()
 @Controller('actuator/health')
 export class HealthController {

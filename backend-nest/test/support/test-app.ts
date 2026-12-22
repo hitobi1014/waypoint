@@ -18,9 +18,7 @@ import { strictDate } from '../../src/common/validation/strict-date.js';
 import { APP_CONFIG, loadConfig } from '../../src/config/app-config.js';
 import { HealthModule } from '../../src/health/health.module.js';
 import { HealthService } from '../../src/health/health.service.js';
-
-/** 이 테스트 앱은 DB 에 연결하지 않으므로 형식만 맞는 값을 쓴다 */
-const DUMMY_DATABASE_URL = 'postgres://localhost:5432/unused';
+import { testEnv } from './test-env.js';
 
 const updateSchema = z.object({
   title: z
@@ -80,11 +78,7 @@ class TestController {
 }
 
 @Module({
-  imports: [
-    CommonModule,
-    LoggerModule.forRoot(buildLoggerParams(loadConfig({ DATABASE_URL: DUMMY_DATABASE_URL, LOG_LEVEL: 'silent' }))),
-    HealthModule,
-  ],
+  imports: [CommonModule, LoggerModule.forRoot(buildLoggerParams(loadConfig(testEnv()))), HealthModule],
   controllers: [TestController],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
@@ -113,7 +107,7 @@ export interface TestApp {
 }
 
 export async function createTestApp(env: Record<string, string> = {}): Promise<TestApp> {
-  const config = loadConfig({ DATABASE_URL: DUMMY_DATABASE_URL, APP_PROFILE: 'test', ...env });
+  const config = loadConfig(testEnv(env));
   const clock = new MutableClock();
   const module = await Test.createTestingModule({ imports: [TestAppModule] })
     .overrideProvider(APP_CONFIG)

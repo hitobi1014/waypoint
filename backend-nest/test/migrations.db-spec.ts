@@ -32,6 +32,7 @@ describe('마이그레이션', () => {
       'project_meta',
       'project_tech_stacks',
       'projects',
+      'sessions',
       'ticket_labels',
       'tickets',
       'user_achievements',
