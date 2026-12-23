@@ -83,3 +83,38 @@ export class OptionalPositiveIntPipe implements PipeTransform<string | undefined
     return value === undefined || value === '' ? undefined : this.required.transform(value, metadata);
   }
 }
+
+/**
+ * 범위가 있는 선택 정수 쿼리 파라미터. 없으면 기본값, 정수가 아니면 400 INVALID_TYPE,
+ * 범위를 벗어나면 400 INVALID_INPUT (fieldErrors 포함).
+ *
+ * 사용: `@Query('weeks', new RangedIntPipe(26, { min: 1, max: 53 })) weeks: number`
+ */
+@Injectable()
+export class RangedIntPipe implements PipeTransform<string | undefined, number> {
+  private readonly parser = new IntParamPipe();
+
+  constructor(
+    private readonly defaultValue: number,
+    private readonly range: { min: number; max: number },
+  ) {}
+
+  transform(value: string | undefined, metadata: ArgumentMetadata): number {
+    if (value === undefined || value === '') return this.defaultValue;
+    const parsed = this.parser.transform(value, metadata);
+    const name = metadata.data ?? 'parameter';
+    const message =
+      parsed < this.range.min
+        ? `${name}는 ${this.range.min} 이상이어야 합니다`
+        : parsed > this.range.max
+          ? `${name}는 ${this.range.max} 이하여야 합니다`
+          : undefined;
+    if (message !== undefined) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, {
+        customMessage: '입력값 검증에 실패했습니다',
+        fieldErrors: [{ field: name, rejectedValue: parsed, message }],
+      });
+    }
+    return parsed;
+  }
+}

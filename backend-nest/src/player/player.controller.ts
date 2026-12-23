@@ -1,0 +1,58 @@
+import { Body, Controller, Get, HttpCode, Patch, Post, Query } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../auth/decorators.js';
+import type { UserPrincipal } from '../auth/user-principal.js';
+import { RangedIntPipe } from '../common/validation/param.pipes.js';
+import type { ActivityDayResponse, ExpEventResponse, PlayerStatsResponse } from './dto/player.response.js';
+import {
+  ackLevelUpSchema,
+  updatePlayerSettingsSchema,
+  type AckLevelUpRequest,
+  type UpdatePlayerSettingsRequest,
+} from './dto/player.schema.js';
+import { PlayerService } from './player.service.js';
+
+/** 계정 ID 는 항상 세션에서 얻는다. 요청 값으로 받지 않는다 */
+@ApiTags('player')
+@Controller('api/player')
+export class PlayerController {
+  constructor(private readonly player: PlayerService) {}
+
+  @Get('stats')
+  stats(@CurrentUser() principal: UserPrincipal): Promise<PlayerStatsResponse> {
+    return this.player.getStats(principal.userId);
+  }
+
+  @Get('activity')
+  activity(
+    @Query('weeks', new RangedIntPipe(26, { min: 1, max: 53 })) weeks: number,
+    @CurrentUser() principal: UserPrincipal,
+  ): Promise<ActivityDayResponse[]> {
+    return this.player.getActivity(principal.userId, weeks);
+  }
+
+  @Get('exp-events')
+  expEvents(
+    @Query('limit', new RangedIntPipe(20, { min: 1, max: 50 })) limit: number,
+    @CurrentUser() principal: UserPrincipal,
+  ): Promise<ExpEventResponse[]> {
+    return this.player.getExpEvents(principal.userId, limit);
+  }
+
+  @Post('level-up/ack')
+  @HttpCode(204)
+  acknowledgeLevelUp(
+    @Body({ schema: ackLevelUpSchema }) request: AckLevelUpRequest,
+    @CurrentUser() principal: UserPrincipal,
+  ): Promise<void> {
+    return this.player.acknowledgeLevelUp(principal.userId, request.level);
+  }
+
+  @Patch('settings')
+  settings(
+    @Body({ schema: updatePlayerSettingsSchema }) request: UpdatePlayerSettingsRequest,
+    @CurrentUser() principal: UserPrincipal,
+  ): Promise<PlayerStatsResponse> {
+    return this.player.updateSettings(principal.userId, request);
+  }
+}
