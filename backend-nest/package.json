@@ -22,7 +22,9 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "test:db": "vitest run --config ./vitest.config.db.ts",
     "typecheck": "tsc --noEmit",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e && pnpm test:db"
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e && pnpm test:db",
+    "compare": "nest build && node compare/run.ts",
+    "typecheck:compare": "tsc -p compare/tsconfig.json"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
