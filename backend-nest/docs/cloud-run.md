@@ -11,7 +11,7 @@
 ## 결정 사항
 
 - 스테이징 DB는 **별도 Supabase 프로젝트**다. 운영 DB에 V16(`sessions`)을 먼저 적용하면 Render의 Kotlin이 다음 기동에서 Flyway 검증 오류로 뜨지 못한다. 컷오버(#46) 전에는 운영 DB에 V16을 넣지 않는다.
-- Supabase는 **Session pooler(5432)**로 접속한다 (시작 파라미터 `statement_timeout`, 세션 설정이 그대로 동작). 연결 수는 인스턴스 최대 2 × 풀 5 = 10.
+- Supabase는 **Session pooler(5432)**로 접속한다 (세션 설정이 그대로 동작. `statement_timeout`은 pooler가 시작 파라미터를 무시해서 접속 직후 `SET`으로 건다). 연결 수는 인스턴스 최대 2 × 풀 5 = 10.
 - 마이그레이션은 배포 직전 **GitHub Actions의 Flyway**가 적용한다 (앱은 적용하지 않는다). 실패하면 배포하지 않는다.
 - 배포는 **수동**(Actions → backend-nest → Run workflow, target 선택)이다. main push는 Render(Kotlin) 배포(`backend.yml`)를 그대로 쓴다. 자동 배포 전환은 컷오버 안정화 뒤 정리 PR(#46).
 - 스테이징은 `APP_PROFILE=dev` + 테스트 계정 로그인이다 (GitHub OAuth 없이 로그인 후 API를 확인). 운영 프로필에서는 테스트 로그인이 꺼진다.
@@ -26,7 +26,7 @@
    read -s DATABASE_URL; export DATABASE_URL   # 붙여 넣고 Enter (화면에 보이지 않는다)
    node scripts/check-db.mjs
    ```
-   `statement_timeout 적용`이 FAIL이면 pooler가 시작 파라미터를 받지 않는 것이다. 이때는 알려 달라 (Session pooler 주소가 맞는지 먼저 확인).
+   `시작 파라미터 …` 두 줄은 Supabase pooler에서 FAIL이 정상이다 (서버가 쓰지 않는 방식). 반드시 OK여야 하는 것은 `접속 후 SET …` 줄이다.
 
 ## 2. GCP 프로젝트와 API
 
