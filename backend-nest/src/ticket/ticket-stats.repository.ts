@@ -93,4 +93,14 @@ export class TicketStatsRepository extends BaseRepository {
       .where(and(eq(tickets.projectId, projectId), ne(tickets.status, 'DONE'), isNull(tickets.parentTicketId)));
     return row.total;
   }
+
+  /** 마일스톤에 완료한 티켓(서브태스크 제외)이 있는가 */
+  async existsDoneTicket(milestoneId: number): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: tickets.id })
+      .from(tickets)
+      .where(and(eq(tickets.milestoneId, milestoneId), eq(tickets.status, 'DONE'), isNull(tickets.parentTicketId)))
+      .limit(1);
+    return rows.length > 0;
+  }
 }

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { active } from '../db/active.js';
 import { BaseRepository } from '../db/base.repository.js';
-import { projects, type NewProjectRow, type ProjectRow } from '../db/schema/index.js';
+import { projects, type NewProjectRow, type ProjectRow, type ProjectStatus } from '../db/schema/index.js';
 import { TransactionManager } from '../db/transaction-manager.js';
 
 /** 프로젝트에서 수정할 수 있는 값 (폼 전체 교체) */
@@ -63,5 +63,14 @@ export class ProjectRepository extends BaseRepository {
       .where(and(eq(projects.id, id), active(projects)))
       .returning({ id: projects.id });
     return deleted.length > 0;
+  }
+
+  /** 삭제되지 않은 프로젝트 중 해당 상태인 것의 수 */
+  async countActiveByStatus(status: ProjectStatus): Promise<number> {
+    const [row] = await this.db
+      .select({ total: count() })
+      .from(projects)
+      .where(and(eq(projects.status, status), active(projects)));
+    return row.total;
   }
 }

@@ -7,6 +7,7 @@ import { LabelRepository } from '../label/label.repository.js';
 import { TicketLabelRepository } from '../label/ticket-label.repository.js';
 import { assertWithinMilestonePeriod } from '../milestone/milestone-rules.js';
 import { MilestoneRepository } from '../milestone/milestone.repository.js';
+import { ExpService } from '../player/exp.service.js';
 import { ProjectRepository } from '../project/project.repository.js';
 import {
   toSubtaskSummary,
@@ -44,11 +45,12 @@ export class TicketService {
     private readonly milestones: MilestoneRepository,
     private readonly labels: LabelRepository,
     private readonly ticketLabels: TicketLabelRepository,
+    private readonly exp: ExpService,
     private readonly transactions: TransactionManager,
   ) {}
 
-  /** @param _userId 로그인한 사용자. DONE 으로 만들 때 EXP 이력의 주인이다 (게임화 연결 이슈에서 사용한다) */
-  createTicket(request: CreateTicketRequest, _userId: number): Promise<TicketResponse> {
+  /** @param userId 로그인한 사용자. DONE 으로 만들 때 EXP 이력의 주인이다 */
+  createTicket(request: CreateTicketRequest, userId: number): Promise<TicketResponse> {
     return this.transactions.run(async () => {
       await this.requireProject(request.projectId);
 
@@ -88,6 +90,9 @@ export class TicketService {
         position,
       });
       await this.ticketLabels.insertAll(saved.id, labelIds);
+
+      // DONE 으로 만들면 바로 지급한다
+      if (saved.status === 'DONE') await this.exp.syncTicket(saved, userId);
 
       // 새로 만든 티켓은 서브태스크를 가질 수 없으므로 subtasks 는 조회 없이 빈 목록
       return toTicketResponse(saved, this.toLabelResponses(labels), parent?.title ?? null);
@@ -193,9 +198,9 @@ export class TicketService {
 
   /**
    * 폼 전체 교체. 바뀐 컬럼만 UPDATE 한다.
-   * @param _userId 로그인한 사용자. 상태 변경에 따른 EXP 이력의 주인이다 (게임화 연결 이슈에서 사용한다)
+   * @param userId 로그인한 사용자. 상태 변경에 따른 EXP 이력의 주인이다
    */
-  updateTicket(ticketId: number, request: UpdateTicketRequest, _userId: number): Promise<TicketResponse> {
+  updateTicket(ticketId: number, request: UpdateTicketRequest, userId: number): Promise<TicketResponse> {
     return this.transactions.run(async () => {
       // 상태가 바뀔 수 있으므로 잠그고 읽는다
       const ticket = await this.tickets.findByIdForUpdate(ticketId);
@@ -238,12 +243,14 @@ export class TicketService {
       await this.clampSubtaskDueDates(ticketId, ticket.parentTicketId, request.dueDate);
 
       const updated = (await this.tickets.findById(ticketId))!;
+      // 지급액과 제목은 이번 요청의 값으로 정해야 하므로 모든 필드를 바꾼 뒤에 호출한다
+      if (request.status !== ticket.status) await this.exp.syncTicket(updated, userId);
       return this.toDetailResponse(updated, this.toLabelResponses(labels));
     });
   }
 
   /** 응답 본문이 없다 (화면이 낙관적 업데이트를 하므로 변환해서 돌려주지 않는다) */
-  updateTicketStatus(ticketId: number, request: UpdateTicketStatusRequest, _userId: number): Promise<void> {
+  updateTicketStatus(ticketId: number, request: UpdateTicketStatusRequest, userId: number): Promise<void> {
     return this.transactions.run(async () => {
       const ticket = await this.tickets.findByIdForUpdate(ticketId);
       if (!ticket) throw EntityNotFoundException.ticket(ticketId);
@@ -257,6 +264,7 @@ export class TicketService {
       } else {
         await this.tickets.update(ticketId, { status: request.status });
       }
+      await this.exp.syncTicket({ ...ticket, status: request.status }, userId);
     });
   }
 

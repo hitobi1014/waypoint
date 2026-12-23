@@ -45,9 +45,9 @@ export function seeder(t: TestDb) {
   };
 }
 
-/** 프로젝트와 딸린 데이터를 모두 비운다 (사용자와 세션은 남겨 로그인을 유지한다) */
+/** 프로젝트와 딸린 데이터, EXP 이력을 모두 비운다 (사용자와 세션은 남겨 로그인을 유지한다) */
 export async function clearProjects(t: TestDb): Promise<void> {
-  await t.pool.query('TRUNCATE projects RESTART IDENTITY CASCADE');
+  await t.pool.query('TRUNCATE projects, exp_events RESTART IDENTITY CASCADE');
 }
 
 export async function seedLabel(t: TestDb, values: Partial<typeof labels.$inferInsert> = {}) {

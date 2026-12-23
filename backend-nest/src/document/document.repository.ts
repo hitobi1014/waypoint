@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
-import { active } from '../db/active.js';
+import { and, asc, count, desc, eq, gte, sql } from 'drizzle-orm';
+import { active, inActiveProject } from '../db/active.js';
 import { BaseRepository } from '../db/base.repository.js';
 import { documents, type DocumentRow, type NewDocumentRow } from '../db/schema/index.js';
 import { TransactionManager } from '../db/transaction-manager.js';
@@ -67,6 +67,24 @@ export class DocumentRepository extends BaseRepository {
       .from(documents)
       .where(and(eq(documents.projectId, projectId), active(documents)));
     return row.total;
+  }
+
+  /** 화면에서 볼 수 있는 문서 수. 삭제된 문서와 삭제된 프로젝트의 문서는 제외한다 */
+  async countInActiveProjects(): Promise<number> {
+    const [row] = await this.db
+      .select({ total: count() })
+      .from(documents)
+      .where(and(active(documents), inActiveProject(documents.projectId)));
+    return row.total;
+  }
+
+  /** `from` 이후에 작성한, 화면에서 볼 수 있는 문서의 작성 시각 */
+  async findCreatedTimesInActiveProjects(from: Date): Promise<Date[]> {
+    const rows = await this.db
+      .select({ createdAt: documents.createdAt })
+      .from(documents)
+      .where(and(gte(documents.createdAt, from), active(documents), inActiveProject(documents.projectId)));
+    return rows.map((row) => row.createdAt);
   }
 
   /**

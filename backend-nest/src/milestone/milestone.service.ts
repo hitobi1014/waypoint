@@ -4,6 +4,7 @@ import type { MilestoneRow, ProjectRow } from '../db/schema/index.js';
 import { TransactionManager } from '../db/transaction-manager.js';
 import { DocumentRepository } from '../document/document.repository.js';
 import { assertWithinProjectPeriod } from '../project/project-rules.js';
+import { ExpService } from '../player/exp.service.js';
 import { ProjectRepository } from '../project/project.repository.js';
 import { TicketStatsRepository } from '../ticket/ticket-stats.repository.js';
 import { toMilestoneResponse, type MilestoneResponse } from './dto/milestone.response.js';
@@ -19,6 +20,7 @@ export class MilestoneService {
     private readonly projects: ProjectRepository,
     private readonly tickets: TicketStatsRepository,
     private readonly documents: DocumentRepository,
+    private readonly exp: ExpService,
     private readonly transactions: TransactionManager,
   ) {}
 
@@ -54,9 +56,9 @@ export class MilestoneService {
 
   /**
    * 폼 전체 교체.
-   * @param _userId 로그인한 사용자. 상태 변경에 따른 EXP 이력의 주인이다 (게임화 연결 이슈에서 사용한다)
+   * @param userId 로그인한 사용자. 상태 변경에 따른 EXP 이력의 주인이다
    */
-  updateMilestone(id: number, request: UpdateMilestoneRequest, _userId: number): Promise<MilestoneResponse> {
+  updateMilestone(id: number, request: UpdateMilestoneRequest, userId: number): Promise<MilestoneResponse> {
     return this.transactions.run(async () => {
       // 상태가 바뀔 수 있으므로 잠그고 읽는다
       const milestone = await this.milestones.findActiveByIdForUpdate(id);
@@ -69,6 +71,8 @@ export class MilestoneService {
       }
 
       const updated = (await this.milestones.update(id, request)) as MilestoneRow;
+      // 이력의 제목은 위에서 바꾼 새 제목이어야 하므로 수정한 뒤에 호출한다
+      if (request.status !== milestone.status) await this.exp.syncMilestone(updated, userId);
       // 티켓 수는 수정 대상이 아니지만 응답에는 현재 값이 필요하다
       const counts = await this.tickets.countByMilestone(updated.projectId);
       return toMilestoneResponse(updated, counts.get(id) ?? NO_TICKETS);
