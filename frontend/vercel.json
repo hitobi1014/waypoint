@@ -8,7 +8,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://waypoint-backend-o6s3.onrender.com/api/:path*"
+      "destination": "https://pms-backend-kycm5zp7oa-an.a.run.app/api/:path*"
     },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
