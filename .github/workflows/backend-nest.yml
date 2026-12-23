@@ -1,0 +1,127 @@
+name: backend-nest
+
+# PR/main 에서는 검사와 이미지 빌드만 한다. 스테이징 배포는 Actions 탭에서 수동으로 실행한다 (workflow_dispatch).
+# 자동 배포 전환(Render -> Cloud Run)은 컷오버 이슈(#46)에서 한다. 가이드: backend-nest/docs/cloud-run.md
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend-nest/**"
+      - "backend/src/main/resources/db/migration/**"
+      - ".github/workflows/backend-nest.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend-nest/**"
+      - ".github/workflows/backend-nest.yml"
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "스테이징(Cloud Run)에 배포한다"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-nest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: backend-nest/.nvmrc
+
+      # pnpm 버전은 package.json 의 packageManager 를 따른다
+      - run: corepack enable
+
+      - run: pnpm install --frozen-lockfile
+
+      # Testcontainers 가 쓸 Docker 는 러너에 있다
+      - run: pnpm check
+
+      - run: pnpm build
+
+      - name: 이미지 빌드 (올리지 않는다)
+        run: docker build -t backend-nest:check .
+
+  deploy-staging:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation
+    # 배포는 한 번에 하나씩, 진행 중인 배포는 끊지 않는다
+    concurrency:
+      group: backend-nest-staging
+      cancel-in-progress: false
+    env:
+      REGION: ${{ vars.GCP_REGION }}
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.AR_REPOSITORY }}/backend-nest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: 이미지 빌드와 올리기
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "${IMAGE}:${GITHUB_SHA}" backend-nest
+          docker push "${IMAGE}:${GITHUB_SHA}"
+
+      # V1~V15 는 기존 서버 폴더, V16~ 은 backend-nest. 컷오버(#46)에서 한 폴더로 합친다.
+      # 접속 정보는 환경변수로만 넘긴다 (명령줄과 로그에 남기지 않는다). 이미 적용된 것은 건너뛴다.
+      - name: 마이그레이션 (Flyway)
+        env:
+          FLYWAY_URL: ${{ secrets.STAGING_FLYWAY_URL }}
+          FLYWAY_USER: ${{ secrets.STAGING_DB_USER }}
+          FLYWAY_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: |
+          docker run --rm \
+            -e FLYWAY_URL -e FLYWAY_USER -e FLYWAY_PASSWORD \
+            -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql/legacy:ro" \
+            -v "$PWD/backend-nest/db/migration:/flyway/sql/nest:ro" \
+            flyway/flyway:11 \
+            -locations=filesystem:/flyway/sql/legacy,filesystem:/flyway/sql/nest \
+            -baselineOnMigrate=true migrate
+
+      # 서비스 설정을 매번 같은 값으로 선언한다 (콘솔에서 바꾼 값이 남지 않는다).
+      # 시크릿은 Secret Manager 에서 읽고, 값은 이 파일에 없다.
+      - name: Cloud Run 배포
+        id: deploy
+        run: |
+          gcloud run deploy "${{ vars.CLOUD_RUN_SERVICE }}" \
+            --image "${IMAGE}:${GITHUB_SHA}" \
+            --region "$REGION" \
+            --service-account "${{ vars.RUNTIME_SERVICE_ACCOUNT }}" \
+            --allow-unauthenticated \
+            --port 8080 \
+            --min-instances 0 --max-instances 2 \
+            --cpu 1 --memory 512Mi --cpu-boost \
+            --concurrency 40 --timeout 60 \
+            --startup-probe "httpGet.path=/actuator/health/liveness,httpGet.port=8080,periodSeconds=3,timeoutSeconds=3,failureThreshold=20" \
+            --set-env-vars "APP_PROFILE=dev,DB_SSL=require,DB_POOL_SIZE=5,TRUST_PROXY=1,LOG_LEVEL=info,SESSION_COOKIE_SECURE=true,TEST_LOGIN_ENABLED=true,TEST_LOGIN_USERNAME=${{ vars.STAGING_TEST_LOGIN_USERNAME }},FRONTEND_URL=${{ vars.STAGING_FRONTEND_URL }},ALLOWED_GITHUB_IDS=${{ vars.ALLOWED_GITHUB_IDS }}" \
+            --set-secrets "DATABASE_URL=pms-staging-database-url:latest,TEST_LOGIN_PASSWORD=pms-staging-test-login-password:latest" \
+            --quiet
+          url=$(gcloud run services describe "${{ vars.CLOUD_RUN_SERVICE }}" --region "$REGION" --format='value(status.url)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: 헬스체크
+        run: |
+          for i in $(seq 1 10); do
+            if curl --fail --silent --show-error "${{ steps.deploy.outputs.url }}/actuator/health"; then echo; exit 0; fi
+            sleep 3
+          done
+          exit 1

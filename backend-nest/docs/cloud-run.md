@@ -1,0 +1,164 @@
+# Cloud Run 스테이징 배포 가이드 (이슈 #45)
+
+클라우드 설정은 직접 실행하고, 이 문서는 순서와 명령어를 준다. 파일은 이미 레포에 있다.
+
+| 파일 | 역할 |
+|---|---|
+| `backend-nest/Dockerfile` | 멀티스테이지(빌드 → 운영 의존성 + `dist`), 비루트(`node`), `PORT` 환경변수 |
+| `backend-nest/scripts/check-db.mjs` | Supabase 접속 방식 점검 |
+| `.github/workflows/backend-nest.yml` | PR/main: 검사 + 이미지 빌드. 수동 실행: 이미지 → 마이그레이션 → Cloud Run 배포 → 헬스체크 |
+
+## 결정 사항
+
+- 스테이징 DB는 **별도 Supabase 프로젝트**다. 운영 DB에 V16(`sessions`)을 먼저 적용하면 Render의 Kotlin이 다음 기동에서 Flyway 검증 오류로 뜨지 못한다. 컷오버(#46) 전에는 운영 DB에 V16을 넣지 않는다.
+- Supabase는 **Session pooler(5432)**로 접속한다 (시작 파라미터 `statement_timeout`, 세션 설정이 그대로 동작). 연결 수는 인스턴스 최대 2 × 풀 5 = 10.
+- 마이그레이션은 배포 직전 **GitHub Actions의 Flyway**가 적용한다 (앱은 적용하지 않는다). 실패하면 배포하지 않는다.
+- 스테이징 배포는 **수동**(Actions → backend-nest → Run workflow)이다. main push는 Render(Kotlin) 배포(`backend.yml`)를 그대로 쓴다. 자동 배포 전환은 #46.
+- 스테이징은 `APP_PROFILE=dev` + 테스트 계정 로그인이다 (GitHub OAuth 없이 로그인 후 API를 확인). 운영 프로필에서는 테스트 로그인이 꺼진다.
+
+## 1. Supabase 스테이징 프로젝트
+
+1. Supabase 대시보드에서 새 프로젝트를 만든다. **리전은 기존 운영 프로젝트와 같게** 한다 (요청마다 쿼리가 여러 번이라 Cloud Run과 가까워야 한다).
+2. Project Settings → Database → Connection string → **Session pooler** 주소를 복사한다. 형식은 `postgres://postgres.<ref>:<비밀번호>@aws-0-<region>.pooler.supabase.com:5432/postgres`.
+3. 접속 점검 (값은 출력되지 않는다). 마이그레이션 적용 전이라 "마이그레이션 적용 상태"만 실패하는 것이 정상이다.
+   ```bash
+   cd backend-nest
+   read -s DATABASE_URL; export DATABASE_URL   # 붙여 넣고 Enter (화면에 보이지 않는다)
+   node scripts/check-db.mjs
+   ```
+   `statement_timeout 적용`이 FAIL이면 pooler가 시작 파라미터를 받지 않는 것이다. 이때는 알려 달라 (Session pooler 주소가 맞는지 먼저 확인).
+
+## 2. GCP 프로젝트와 API
+
+`PROJECT_ID`, `REGION`(Supabase와 가까운 곳. 한국이면 `asia-northeast3`)을 정한다.
+
+```bash
+export PROJECT_ID=<프로젝트 ID> REGION=asia-northeast3
+gcloud projects create $PROJECT_ID         # 이미 있으면 생략. 결제 계정 연결은 콘솔에서
+gcloud config set project $PROJECT_ID
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
+  secretmanager.googleapis.com iamcredentials.googleapis.com
+```
+
+## 3. Artifact Registry
+
+```bash
+gcloud artifacts repositories create pms --repository-format=docker --location=$REGION
+# 오래된 이미지 정리: 최근 5개만 남긴다
+cat > /tmp/cleanup.json <<'JSON'
+[{"name":"keep-recent","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":5}}]
+JSON
+gcloud artifacts repositories set-cleanup-policies pms --location=$REGION --policy=/tmp/cleanup.json --no-dry-run
+```
+
+## 4. 서비스 계정 (최소 권한)
+
+```bash
+# 실행용: 시크릿 읽기만
+gcloud iam service-accounts create pms-runtime --display-name="PMS Cloud Run runtime"
+# 배포용: GitHub Actions 가 가장해서 쓴다
+gcloud iam service-accounts create pms-deployer --display-name="PMS GitHub deployer"
+
+RUNTIME=pms-runtime@$PROJECT_ID.iam.gserviceaccount.com
+DEPLOYER=pms-deployer@$PROJECT_ID.iam.gserviceaccount.com
+gcloud projects add-iam-policy-binding $PROJECT_ID --member=serviceAccount:$DEPLOYER --role=roles/run.developer
+gcloud projects add-iam-policy-binding $PROJECT_ID --member=serviceAccount:$DEPLOYER --role=roles/artifactregistry.writer
+gcloud iam service-accounts add-iam-policy-binding $RUNTIME --member=serviceAccount:$DEPLOYER --role=roles/iam.serviceAccountUser
+```
+
+## 5. 시크릿 (Secret Manager)
+
+값은 명령어에 직접 쓰지 말고 `read -s`로 입력한다 (셸 기록에 남지 않는다).
+
+```bash
+read -s V; printf %s "$V" | gcloud secrets create pms-staging-database-url --data-file=-; unset V          # 1단계의 Session pooler 주소
+read -s V; printf %s "$V" | gcloud secrets create pms-staging-test-login-password --data-file=-; unset V   # 스테이징 테스트 계정 비밀번호 (충분히 길게)
+
+for s in pms-staging-database-url pms-staging-test-login-password; do
+  gcloud secrets add-iam-policy-binding $s --member=serviceAccount:$RUNTIME --role=roles/secretmanager.secretAccessor
+done
+```
+
+## 6. Workload Identity Federation (키 파일 없이 GitHub → GCP)
+
+```bash
+gcloud iam workload-identity-pools create github --location=global
+gcloud iam workload-identity-pools providers create-oidc waypoint --location=global \
+  --workload-identity-pool=github \
+  --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
+  --attribute-condition="assertion.repository=='hitobi1014/waypoint'"
+
+PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')
+gcloud iam service-accounts add-iam-policy-binding $DEPLOYER \
+  --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/hitobi1014/waypoint"
+
+# 이 값이 GitHub 의 WIF_PROVIDER
+gcloud iam workload-identity-pools providers describe waypoint --location=global --workload-identity-pool=github --format='value(name)'
+```
+
+속성 조건으로 이 저장소에서 온 토큰만 받는다 (저장소가 공개라서 반드시 필요).
+
+## 7. GitHub 설정
+
+Settings → Environments → **staging** 을 만들고 (필요하면 Required reviewers 지정), 아래를 넣는다.
+
+| 종류 | 이름 | 값 |
+|---|---|---|
+| Variable | `GCP_PROJECT_ID`, `GCP_REGION`, `AR_REPOSITORY` | 위 `PROJECT_ID`, `REGION`, `pms` |
+| Variable | `WIF_PROVIDER` | 6단계 마지막 명령의 출력 |
+| Variable | `WIF_SERVICE_ACCOUNT` / `RUNTIME_SERVICE_ACCOUNT` | `pms-deployer@…` / `pms-runtime@…` |
+| Variable | `CLOUD_RUN_SERVICE` | `pms-backend-staging` |
+| Variable | `STAGING_TEST_LOGIN_USERNAME`, `STAGING_FRONTEND_URL`, `ALLOWED_GITHUB_IDS` | 테스트 계정 ID, 임시 프론트 주소(예 `http://localhost:5173`), 허용 GitHub 숫자 ID |
+| Secret | `STAGING_FLYWAY_URL` | `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require` |
+| Secret | `STAGING_DB_USER`, `STAGING_DB_PASSWORD` | Session pooler 의 사용자(`postgres.<ref>`), 비밀번호 |
+
+시크릿 값은 로그에 마스킹되고, Flyway에는 환경변수로만 전달한다.
+
+## 8. 배포와 확인
+
+Actions → backend-nest → Run workflow. 순서: 검사 → 이미지 → Flyway(V1~V16) → Cloud Run → 헬스체크.
+
+```bash
+URL=$(gcloud run services describe pms-backend-staging --region $REGION --format='value(status.url)')
+curl -s $URL/actuator/health                 # {"status":"UP"}
+curl -s -c jar.txt $URL/api/auth/me          # 401 (XSRF-TOKEN 쿠키를 받는다)
+TOKEN=$(awk '$6=="XSRF-TOKEN"{print $7}' jar.txt)
+read -s PW
+curl -s -b jar.txt -c jar.txt -H "X-XSRF-TOKEN: $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"username\":\"<테스트 계정>\",\"password\":\"$PW\"}" $URL/api/auth/test-login
+TOKEN=$(awk '$6=="XSRF-TOKEN"{print $7}' jar.txt)
+curl -s -b jar.txt $URL/api/projects          # 200, 빈 배열
+curl -s -b jar.txt -H "X-XSRF-TOKEN: $TOKEN" -H 'Content-Type: application/json' -d '{"name":"스테이징 확인"}' $URL/api/projects
+```
+
+완료 조건: 헬스체크 통과, 로그인 후 API 호출 성공.
+
+## 9. 콜드스타트 측정
+
+최소 인스턴스가 0이라 유휴 후 첫 요청이 콜드스타트다. 유휴 15분 이상 기다린 뒤 측정한다.
+
+```bash
+# 15분 이상 요청하지 않은 뒤
+curl -s -o /dev/null -w 'liveness %{time_total}s\n' $URL/actuator/health/liveness
+curl -s -o /dev/null -w 'health   %{time_total}s\n' $URL/actuator/health   # 이미 떠 있어 빠르다 (비교용)
+```
+
+3회 이상 측정해 아래 표를 채우고 이슈 #45에도 남긴다. 기준: Render(Kotlin) 51.5초. 로컬 컨테이너 기동은 약 0.6초(CPU 제한 없음)였다.
+
+| 날짜 | 구성 | 첫 요청 시간 |
+|---|---|---|
+| | CPU 1, 512Mi, CPU 부스트 | |
+
+## 10. 컷오버 때 바꿀 것 (#46)
+
+- **프론트 프록시**: 프론트는 `/api` 를 백엔드로 프록시한다. 전환은 프록시 대상 주소를 Cloud Run 주소(또는 커스텀 도메인)로 바꾸는 것이다 (프론트 쪽 작업은 별도 세션).
+- **운영 서비스**: `APP_PROFILE=prod`, `TEST_LOGIN_*` 제거, `FRONTEND_URL`, `GITHUB_CLIENT_ID/SECRET`(Secret Manager), `GITHUB_REDIRECT_URI`, `ALLOWED_GITHUB_IDS`, 운영 `DATABASE_URL`. GitHub OAuth App의 Callback URL을 새 주소로 바꾼다.
+- **운영 DB**: V16(`sessions`)을 적용하는 순간 Render의 Kotlin이 기동하지 못한다. 컷오버 직전에 적용하거나, 먼저 Render에 `SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS=*:missing` 를 넣어 둔다.
+- **로그인**: 세션 저장소가 메모리에서 DB로 바뀌어 전환 시 기존 로그인이 풀린다 (재로그인 1회).
+- **롤백**: 프록시 대상을 Render로 되돌리면 된다 (Render 서비스는 확인이 끝날 때까지 남겨 둔다).
+
+## 정리
+
+스테이징은 최소 인스턴스 0이라 요청이 없으면 비용이 없다. 확인이 끝나면 `gcloud run services delete pms-backend-staging --region $REGION` 로 지우고, 필요하면 Supabase 스테이징 프로젝트를 일시 정지한다.
