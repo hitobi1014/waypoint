@@ -3,10 +3,14 @@ import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators.js';
 import type { UserPrincipal } from '../auth/user-principal.js';
 import { RangedIntPipe } from '../common/validation/param.pipes.js';
+import type { WeeklyQuestsResponse } from './dto/quest.response.js';
+import type { WeekRecord } from './weekly-records.js';
 import type { AchievementResponse } from './dto/achievement.response.js';
 import type { ActivityDayResponse, ExpEventResponse, PlayerStatsResponse } from './dto/player.response.js';
 import {
   ackAchievementsSchema,
+  ackQuestsSchema,
+  type AckQuestsRequest,
   ackLevelUpSchema,
   updateEquipmentSchema,
   updatePlayerSettingsSchema,
@@ -65,6 +69,28 @@ export class PlayerController {
     @CurrentUser() principal: UserPrincipal,
   ): Promise<void> {
     return this.player.acknowledgeAchievements(principal.userId, request.codes);
+  }
+
+  @Get('quests')
+  quests(@CurrentUser() principal: UserPrincipal): Promise<WeeklyQuestsResponse> {
+    return this.player.getQuests(principal.userId);
+  }
+
+  @Get('weekly')
+  weekly(
+    @Query('weeks', new RangedIntPipe(4, { min: 1, max: 12 })) weeks: number,
+    @CurrentUser() principal: UserPrincipal,
+  ): Promise<WeekRecord[]> {
+    return this.player.getWeeklyRecords(principal.userId, weeks);
+  }
+
+  @Post('quests/ack')
+  @HttpCode(204)
+  acknowledgeQuests(
+    @Body({ schema: ackQuestsSchema }) request: AckQuestsRequest,
+    @CurrentUser() principal: UserPrincipal,
+  ): Promise<void> {
+    return this.player.acknowledgeQuests(principal.userId, request.ids);
   }
 
   @Put('equipment')

@@ -96,6 +96,19 @@ export class ExpService {
     });
   }
 
+  /** 퀘스트 보상 지급. 달성한 퀘스트는 회수하지 않으므로 이 이력도 회수되지 않는다 */
+  grantQuest(userId: number, userQuestId: number, title: string, amount: number): Promise<ExpEventRow | undefined> {
+    this.transactions.requireActive();
+    return this.events.insertIfAbsent({
+      userId,
+      sourceType: 'QUEST',
+      sourceId: userQuestId,
+      title,
+      amount,
+      awardedAt: this.clock.now(),
+    });
+  }
+
   /** 대상 하나당 이력은 1건이다. 없으면 만들고, 있으면(동시 요청이 먼저 만든 경우 포함) 되살린다 */
   private async grant(values: NewExpEventRow): Promise<void> {
     const created = await this.events.insertIfAbsent(values);

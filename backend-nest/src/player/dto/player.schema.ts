@@ -44,8 +44,11 @@ export const updateEquipmentSchema = z.object({
 
 export const ackAchievementsSchema = z.object({ codes: z.array(z.string()) });
 
+export const ackQuestsSchema = z.object({ ids: z.array(z.number().int()) });
+
 export type AckLevelUpRequest = z.output<typeof ackLevelUpSchema>;
 /** 보낸 항목만 들어 있다 (생략과 null 은 키가 없는 것과 같다) */
 export type UpdatePlayerSettingsRequest = Partial<z.output<typeof updatePlayerSettingsSchema>>;
 export type UpdateEquipmentRequest = z.output<typeof updateEquipmentSchema>;
 export type AckAchievementsRequest = z.output<typeof ackAchievementsSchema>;
+export type AckQuestsRequest = z.output<typeof ackQuestsSchema>;

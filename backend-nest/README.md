@@ -104,9 +104,9 @@ DB 가 필요한 API 테스트도 `*.db-spec.ts` 로 만든다.
 - 문서 수정의 낙관적 락: 기존은 Hibernate `@Version` 이었고, 여기서는 `UPDATE … WHERE version = ?` 한 번으로 같은 409 `DOCUMENT_VERSION_CONFLICT` 를 낸다 (사전 비교와 동시 충돌 모두). 바뀐 게 없으면 쓰지 않고, 라벨만 바뀌어도 `version`, `updated_at` 은 오른다. 고정/해제와 삭제/복구는 둘 다 건드리지 않는다.
 - 기술스택 정렬(분류 선언 순서 > 등록 순 > id)과 자동완성(대소문자 묶기, 최근 등록 표기, 이름순 10개)은 메모리가 아니라 SQL 로 처리한다 (DB 의 마이크로초 정밀도 유지). 이름순은 `COLLATE "C"`(코드 순서)이다.
 - 기술스택 이름이 동시에 중복 등록, 변경되어 유니크 인덱스에 걸려도 500 이 아니라 409 `TECH_STACK_DUPLICATE`. 생성, 수정은 이 때문에 트랜잭션 바깥에서 예외를 변환한다.
-- 게임화 1~2차(EXP, 레벨, 연속 달성, 업적, 착용): `/api/player` 의 `stats`, `activity`, `exp-events`, `level-up/ack`, `settings`, `achievements`, `achievements/ack`, `equipment` 를 옮겼다. 퀘스트 API(`/quests`, `/weekly`, `/quests/ack`)는 #43 에서 옮기고, 그 전까지 `stats` 의 `unseenQuests` 는 비어 있다.
+- 게임화 1~3차(EXP, 레벨, 연속 달성, 업적, 착용, 주간 퀘스트): `/api/player` 의 `stats`, `activity`, `exp-events`, `level-up/ack`, `settings`, `achievements`, `achievements/ack`, `equipment`, `quests`, `quests/ack`, `weekly` 를 옮겼다. `stats` 의 `unseenQuests` 도 채워진다.
 - EXP 이력은 `INSERT … ON CONFLICT (source_type, source_id) DO NOTHING` 으로 만들고, 이미 있으면 되살린다. 티켓, 마일스톤 행을 `FOR UPDATE` 로 잠그는 것은 기존과 같지만, 잠금이 풀려도 이력이 중복되거나 500 이 나지 않는다.
-- 업적 판정은 `stats`, `achievements` 요청 때 계정(`users` 행)을 잠근 트랜잭션 안에서 하고, 획득 기록은 `ON CONFLICT (user_id, code) DO NOTHING` 이라 같은 업적의 보상이 두 번 지급되지 않는다. 프로필은 SELECT 로 먼저 찾고 없을 때만 만든다. `stats` 의 DB 쿼리는 최대 6번이다 (인증의 세션 확인 제외).
+- 업적 판정은 `stats`, `achievements` 요청 때 계정(`users` 행)을 잠근 트랜잭션 안에서 하고, 획득 기록은 `ON CONFLICT (user_id, code) DO NOTHING` 이라 같은 업적의 보상이 두 번 지급되지 않는다. 프로필은 SELECT 로 먼저 찾고 없을 때만 만든다. `stats` 의 DB 쿼리는 최대 9번이다 (인증의 세션 확인 제외). 퀘스트도 같은 잠금 아래에서 판정하고 `(user_id, week_start, code)` 유니크와 `ON CONFLICT DO NOTHING` 으로 중복 지급을 막는다. 주 경계는 서울 월요일 00:00(`+09:00` 고정 오프셋)이다.
 - 시각 필드는 밀리초까지 내려간다 (`2026-12-09T00:00:00.000Z`). 기존은 `…00Z` 처럼 0 인 단위를 생략했다.
 - `activity_logs` 는 기존에도 쓰는 코드가 없어 API 와 코드를 옮기지 않았다 (테이블 매핑만 있다).
 - 세션 저장소: 서버 메모리 → Postgres. 전환하는 순간 기존 로그인은 모두 풀린다 (재로그인 1회).

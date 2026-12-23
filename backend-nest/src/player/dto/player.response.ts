@@ -31,7 +31,6 @@ export interface UnseenLevelUp {
   toLevel: number;
 }
 
-/** 퀘스트 필드(`unseenQuests`)는 퀘스트 이슈에서 채운다. 그때까지 비어 있다 */
 export interface PlayerStatsResponse {
   level: number;
   totalExp: number;

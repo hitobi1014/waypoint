@@ -5,6 +5,13 @@ import { InvalidInputException, UnauthorizedException } from '../common/exceptio
 import type { PlayerProfileRow } from '../db/schema/index.js';
 import { ACHIEVEMENTS, findAchievement, ITEMS, type ItemCode, type ItemSlot } from './achievement.js';
 import { AchievementService, type AchievementState } from './achievement.service.js';
+import { QuestService } from './quest.service.js';
+import { findQuest } from './quest.js';
+import { previousWeek, questsOf, weekEnd, weekOfInstant, type QuestWeek } from './quest-week.js';
+import { buildWeeklyRecords, type WeekRecord } from './weekly-records.js';
+import { toQuestResponse, type WeeklyQuestsResponse } from './dto/quest.response.js';
+import { UserQuestRepository } from './user-quest.repository.js';
+import type { UserQuestRow } from '../db/schema/index.js';
 import { UserAchievementRepository } from './user-achievement.repository.js';
 import { TransactionManager } from '../db/transaction-manager.js';
 import { UserRepository } from '../auth/user.repository.js';
@@ -30,6 +37,8 @@ export class PlayerService {
     private readonly users: UserRepository,
     private readonly achievements: AchievementService,
     private readonly userAchievements: UserAchievementRepository,
+    private readonly quests: QuestService,
+    private readonly userQuests: UserQuestRepository,
     private readonly transactions: TransactionManager,
     private readonly clock: Clock,
   ) {}
@@ -37,8 +46,55 @@ export class PlayerService {
   /** 새로 달성한 업적을 판정한 뒤의 값으로 응답한다 (조회지만 저장이 일어난다) */
   getStats(userId: number): Promise<PlayerStatsResponse> {
     return this.transactions.run(async () => {
+      // 업적을 먼저 판정한다. 첫 판정의 알림 없는 보상이 끝난 뒤에 퀘스트 보상이 알림이 된다
       const { state, profile } = await this.achievements.judge(await this.lockProfile(userId));
-      return this.toStats(profile, state);
+      const judged = await this.quests.judge(userId, state.activeEvents);
+      // 이번에 받은 퀘스트 EXP 는 누적 EXP 만 바꾼다 (완료 수, 연속 일수, 업적 기준에는 넣지 않는다)
+      const granted = judged.grantedEvents.reduce((sum, event) => sum + event.amount, 0);
+      const record = { ...state.record, totalExp: state.record.totalExp + granted };
+      return this.toStats(profile, { ...state, record }, judged.quests);
+    });
+  }
+
+  /** 이번 주 퀘스트. 지난주까지 판정한 뒤 응답한다 */
+  getQuests(userId: number): Promise<WeeklyQuestsResponse> {
+    return this.transactions.run(async () => {
+      await this.lockProfile(userId);
+      const judged = await this.quests.judge(userId, await this.events.findActiveByUserId(userId));
+      const completed = new Map(
+        judged.quests.filter((row) => row.weekStart === judged.week.start).map((row) => [row.code, row.completedAt]),
+      );
+      return {
+        weekStart: judged.week.start,
+        weekEnd: weekEnd(judged.week),
+        quests: questsOf(judged.week).map((quest) =>
+          toQuestResponse(quest, completed.get(quest.code) ?? null, judged.currentValues.get(quest.code) ?? 0),
+        ),
+      };
+    });
+  }
+
+  /** 최근 `weeks`주의 기록 (최신 주 먼저). 판정은 하지 않는다 */
+  getWeeklyRecords(userId: number, weeks: number): Promise<WeekRecord[]> {
+    return this.transactions.run(
+      async () => {
+        const range: QuestWeek[] = [weekOfInstant(this.clock.now())];
+        while (range.length < weeks) range.push(previousWeek(range[range.length - 1]));
+        return buildWeeklyRecords(
+          range,
+          await this.events.findActiveByUserId(userId),
+          await this.userQuests.findSince(userId, range[range.length - 1].start),
+        );
+      },
+      { readOnly: true },
+    );
+  }
+
+  /** 이미 확인했거나 내 것이 아닌 id 는 무시한다 */
+  acknowledgeQuests(userId: number, ids: readonly number[]): Promise<void> {
+    return this.transactions.run(async () => {
+      await this.lockProfile(userId);
+      await this.userQuests.markSeen(userId, ids, this.clock.now());
     });
   }
 
@@ -86,7 +142,7 @@ export class PlayerService {
         handItem: validated(request.hand, 'HAND'),
       };
       await this.profiles.update(userId, changes);
-      return this.toStats({ ...profile, ...changes }, state);
+      return this.toStats({ ...profile, ...changes }, state, await this.quests.load(userId));
     });
   }
 
@@ -154,7 +210,11 @@ export class PlayerService {
         ...(request.effectsEnabled === undefined ? {} : { effectsEnabled: request.effectsEnabled }),
       };
       await this.profiles.update(userId, changes);
-      return this.toStats({ ...profile, ...changes }, await this.achievements.load(userId));
+      return this.toStats(
+        { ...profile, ...changes },
+        await this.achievements.load(userId),
+        await this.quests.load(userId),
+      );
     });
   }
 
@@ -172,7 +232,11 @@ export class PlayerService {
     return (await this.profiles.findByUserId(userId))!;
   }
 
-  private toStats(profile: PlayerProfileRow, state: AchievementState): PlayerStatsResponse {
+  private toStats(
+    profile: PlayerProfileRow,
+    state: AchievementState,
+    quests: readonly UserQuestRow[],
+  ): PlayerStatsResponse {
     const { record, earned } = state;
     const progress = progressOf(record.totalExp);
     const title = profile.titleCode === null ? undefined : findAchievement(profile.titleCode);
@@ -200,8 +264,12 @@ export class PlayerService {
         .filter((row) => row.seenAt === null)
         .flatMap((row) => findAchievement(row.code) ?? [])
         .map((achievement) => ({ code: achievement.code, name: achievement.displayName })),
-      // 퀘스트는 퀘스트 이슈에서 채운다
-      unseenQuests: [],
+      unseenQuests: quests
+        .filter((row) => row.seenAt === null)
+        .flatMap((row) => {
+          const quest = findQuest(row.code);
+          return quest ? [{ id: row.id, name: quest.displayName, rewardExp: quest.rewardExp }] : [];
+        }),
     };
   }
 }

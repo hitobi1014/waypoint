@@ -1,5 +1,4 @@
-import pg from 'pg';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS, type Achievement, type AchievementMetric } from '../src/player/achievement.js';
 import { expEvents, users, type ExpSourceType, type TicketPriority } from '../src/db/schema/index.js';
 import { PlayerModule } from '../src/player/player.module.js';
@@ -248,22 +247,7 @@ describe('업적 API', () => {
     }
   });
 
-  it('stats 는 쿼리를 6번 넘지 않는다', async () => {
-    await award({ type: 'MILESTONE' });
-    await stats(); // 첫 판정
-
-    const spy = vi.spyOn(pg.Client.prototype, 'query');
-    try {
-      await stats();
-      const statements = spy.mock.calls
-        .map(([sql]) => String(typeof sql === 'string' ? sql : (sql as { text: string }).text))
-        // 세션 확인은 인증(가드)이 하는 일이라 센 대상이 아니다 (기존 서버는 세션이 메모리에 있었다)
-        .filter((sql) => !/^(BEGIN|COMMIT|ROLLBACK)/i.test(sql) && !/"sessions"/.test(sql));
-      expect(statements.length, statements.join('\n')).toBeLessThanOrEqual(6);
-    } finally {
-      spy.mockRestore();
-    }
-  });
+  // stats 의 쿼리 수 상한은 퀘스트까지 포함해 quest.db-spec 에서 확인한다
 
   // ---------- 첫 판정 ----------
 

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, sql } from 'drizzle-orm';
 import { active, inActiveProject } from '../db/active.js';
 import { BaseRepository } from '../db/base.repository.js';
 import { documents, type DocumentRow, type NewDocumentRow } from '../db/schema/index.js';
@@ -76,6 +76,15 @@ export class DocumentRepository extends BaseRepository {
       .from(documents)
       .where(and(active(documents), inActiveProject(documents.projectId)));
     return row.total;
+  }
+
+  /** `from` 이후에 작성한, 화면에서 볼 수 있는 문서의 작성 시각 */
+  async findCreatedTimesInActiveProjects(from: Date): Promise<Date[]> {
+    const rows = await this.db
+      .select({ createdAt: documents.createdAt })
+      .from(documents)
+      .where(and(gte(documents.createdAt, from), active(documents), inActiveProject(documents.projectId)));
+    return rows.map((row) => row.createdAt);
   }
 
   /**
