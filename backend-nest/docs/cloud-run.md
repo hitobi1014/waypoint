@@ -44,9 +44,13 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
 
 ```bash
 gcloud artifacts repositories create pms --repository-format=docker --location=$REGION
-# 오래된 이미지 정리: 최근 5개만 남긴다
+# 오래된 이미지 정리: 전부 삭제 대상으로 두고, 최근 5개만 예외로 남긴다.
+# (Keep 규칙만 있으면 아무것도 지워지지 않는다. Delete 규칙이 있어야 한다)
 cat > /tmp/cleanup.json <<'JSON'
-[{"name":"keep-recent","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":5}}]
+[
+  {"name":"delete-old","action":{"type":"Delete"},"condition":{"tagState":"any"}},
+  {"name":"keep-recent","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":5}}
+]
 JSON
 gcloud artifacts repositories set-cleanup-policies pms --location=$REGION --policy=/tmp/cleanup.json --no-dry-run
 ```
@@ -61,7 +65,8 @@ gcloud iam service-accounts create pms-deployer --display-name="PMS GitHub deplo
 
 RUNTIME=pms-runtime@$PROJECT_ID.iam.gserviceaccount.com
 DEPLOYER=pms-deployer@$PROJECT_ID.iam.gserviceaccount.com
-gcloud projects add-iam-policy-binding $PROJECT_ID --member=serviceAccount:$DEPLOYER --role=roles/run.developer
+# run.admin: 배포의 --allow-unauthenticated(공개 호출 허용)가 run.services.setIamPolicy 를 요구한다 (run.developer 에는 없다)
+gcloud projects add-iam-policy-binding $PROJECT_ID --member=serviceAccount:$DEPLOYER --role=roles/run.admin
 gcloud projects add-iam-policy-binding $PROJECT_ID --member=serviceAccount:$DEPLOYER --role=roles/artifactregistry.writer
 gcloud iam service-accounts add-iam-policy-binding $RUNTIME --member=serviceAccount:$DEPLOYER --role=roles/iam.serviceAccountUser
 ```
@@ -121,7 +126,7 @@ gcloud iam workload-identity-pools providers describe waypoint --location=global
 | Variable | `ALLOWED_GITHUB_IDS` | 허용 GitHub 숫자 ID | 같음 |
 | Variable | `TEST_LOGIN_USERNAME` | 테스트 계정 ID | (넣지 않는다) |
 | Variable | `OAUTH_CLIENT_ID`, `OAUTH_REDIRECT_URI` | (넣지 않는다) | GitHub OAuth 앱의 Client ID, `<운영 프론트 주소>/api/auth/github/callback` |
-| Secret | `FLYWAY_URL` | `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require` (스테이징 프로젝트) | 같은 형식 (운영 프로젝트) |
+| Secret | `FLYWAY_URL` | `jdbc:postgresql://<Session pooler 호스트>:5432/postgres?sslmode=require` (스테이징 프로젝트) | 같은 형식 (운영 프로젝트) |
 | Secret | `DB_USER`, `DB_PASSWORD` | Session pooler의 사용자(`postgres.<ref>`), 비밀번호 | 운영 프로젝트의 것 |
 
 시크릿 값은 로그에 마스킹되고, Flyway에는 환경변수로만 전달한다. Secret Manager 쪽 이름은 스테이징 `pms-staging-database-url`, `pms-staging-test-login-password`, 운영 `pms-database-url`, `pms-github-client-secret`이다 (운영 것은 컷오버 런북에서 만든다).
