@@ -43,6 +43,21 @@ Vitest 를 쓴다 (Nest 12 기본). 테스트용 시계는 `test/support/test-ap
 Docker 소켓이 기본 위치(`/var/run/docker.sock`)에 없으면(OrbStack, Colima 등) `docker context` 의 주소를 자동으로 쓴다.
 DB 가 필요한 API 테스트도 `*.db-spec.ts` 로 만든다.
 
+## 응답 비교 (`compare/`, 이슈 #44)
+
+Kotlin 서버와 이 서버에 같은 HTTP 시나리오를 보내 응답(상태 코드, 본문 JSON, 에러 코드)을 비교한다. 컷오버 전 안전장치이며 `pnpm check` 에는 넣지 않는다.
+
+```bash
+pnpm compare                    # 전체 시나리오 (Docker, JDK 21 필요. 서버와 DB 를 직접 띄우고 끝나면 정리한다)
+node compare/run.ts player-flow # 시나리오 이름을 주면 그것만 (auth, project, ticket, document, player-flow, player-boundaries)
+pnpm typecheck:compare          # 비교 스크립트 타입 검사
+```
+
+- 로컬 PostgreSQL 컨테이너(`pms-compare-pg`, 55432) 안에 빈 DB 두 개를 만든다. Kotlin 은 자기 Flyway 로 V1~V15, Nest DB 는 V1~V16 을 적용한다. 시나리오가 API 로 데이터를 만들기 때문에 같은 ID 가 나온다. 운영 DB 와 설정 파일(`.env` 등)은 쓰지 않는다 (환경변수로 덮어쓴다).
+- 날짜 경계는 SQL 로 과거 시각을 같이 넣어 만든다 (서버 시계를 바꾸지 않는다). 서울 자정 전후 5분에는 실행하지 않는다.
+- 결과는 콘솔과 `compare/report/latest.md`(요약, 차이), `latest.json`(모든 단계의 양쪽 응답 원문)에 남는다. 설명되지 않은 차이나 시나리오 오류가 있으면 종료 코드 1.
+- 정규화 규칙(`normalize.ts`)과 허용한 차이(`known-differences.ts`)는 아래 "알려진 차이"와 같은 내용이다. 새 항목을 넣을 때 둘 다 갱신한다.
+
 ## 인증 (`src/auth/`)
 
 - 세션: Postgres `sessions` 테이블 (V16). 서버 재시작, 콜드스타트, 인스턴스 증감에도 로그인이 유지된다. 쿠키 `PMS_SESSION`(HttpOnly, SameSite=Lax, 7일)에는 난수 세션 ID만 있고 DB에는 SHA-256 해시만 저장한다. 세션에는 `userId`만 담는다.
@@ -115,5 +130,8 @@ DB 가 필요한 API 테스트도 `*.db-spec.ts` 로 만든다.
 - 로그인 실패 제한: 인스턴스 메모리 (Kotlin과 같은 방식, 테스트 로그인에만 쓴다).
 
 - 400 응답의 `fieldErrors`: Kotlin 은 필수 필드 누락/enum/날짜 오류를 `fieldErrors` 없는 단일 메시지로, `@Size` 등은 `fieldErrors` 로 내려줬다. 여기서는 모두 `fieldErrors` 로 내려준다. `status`/`error.code` 는 같다.
+- `fieldErrors[].rejectedValue` 는 진단용이라 같게 맞추지 않았다 (Kotlin 은 교차 검증에서 `false`, 공백 검증에서 다듬은 값을 내려준다). 경로/쿼리 파라미터 타입 오류 메시지는 `long 타입` 대신 `정수 타입`이다. `/actuator/health` 는 Spring 전용 `groups` 목록이 없다.
+- 티켓 수정으로 칸반 컬럼을 옮길 때의 `position`: Kotlin 은 Hibernate 자동 flush 로 자기 자신도 센 `MAX + 1`, 여기서는 다른 티켓의 `MAX + 1` 이다. 컬럼 맨 끝에 놓이는 순서는 같고, 값만 다를 수 있다.
+- `exp_events`, `user_quests` 의 id 는 `ON CONFLICT DO NOTHING` 이 충돌해도 시퀀스를 쓰기 때문에, 같은 완료를 되돌렸다 다시 하면 빈 번호가 생긴다.
 - 지원하지 않는 HTTP 메서드는 405 가 아니라 404 `NOT_FOUND` 로 내려간다 (Nest 의 라우팅 방식).
 - 요청 JSON 본문 한도는 1MB (문서 본문 최대 10만 자 + 여유). 초과하면 413 `PAYLOAD_TOO_LARGE`.
