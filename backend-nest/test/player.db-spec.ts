@@ -88,11 +88,10 @@ describe('플레이어 API', () => {
         mascotName: '몽이',
         effectsEnabled: true,
         unseenLevelUp: null,
-        // 업적, 퀘스트, 장비는 이후 이슈에서 채운다 (응답 모양만 같다)
         title: null,
         equipment: { head: null, face: null, hand: null },
         achievementEarned: 0,
-        achievementTotal: 0,
+        achievementTotal: 16,
         unseenAchievements: [],
         unseenQuests: [],
       });
@@ -109,11 +108,12 @@ describe('플레이어 API', () => {
 
       const body = await stats();
 
+      // 이력 155 + 첫 클리어 업적 보상 100
       expect(body).toMatchObject({
-        totalExp: 155,
-        level: 2,
-        expIntoLevel: 55,
-        expToNextLevel: 150,
+        totalExp: 255,
+        level: 3,
+        expIntoLevel: 5,
+        expToNextLevel: 200,
         completedTicketCount: 3, // 50, 30, 소급 20
         currentStreak: 1, // 12/9(수)에 끊겼다
         longestStreak: 2,

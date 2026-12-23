@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Clock } from '../common/clock/clock.js';
-import type { ExpSourceType, MilestoneRow, NewExpEventRow, TicketRow } from '../db/schema/index.js';
+import type { ExpEventRow, ExpSourceType, MilestoneRow, NewExpEventRow, TicketRow } from '../db/schema/index.js';
 import { TransactionManager } from '../db/transaction-manager.js';
 import { TicketStatsRepository } from '../ticket/ticket-stats.repository.js';
 import { ExpEventRepository } from './exp-event.repository.js';
@@ -69,6 +69,30 @@ export class ExpService {
       title: milestone.title,
       amount: MILESTONE_EXP,
       awardedAt: this.clock.now(),
+    });
+  }
+
+  /**
+   * 업적 보상 지급. 업적은 회수하지 않으므로 이 이력도 회수되지 않는다.
+   * @param silent 첫 판정의 보상이면 true. 누적 EXP 에만 넣고 최근 이력에서 뺀다
+   * @returns 새로 만든 이력. 이미 있으면 undefined
+   */
+  grantAchievement(
+    userId: number,
+    userAchievementId: number,
+    title: string,
+    amount: number,
+    silent: boolean,
+  ): Promise<ExpEventRow | undefined> {
+    this.transactions.requireActive();
+    return this.events.insertIfAbsent({
+      userId,
+      sourceType: 'ACHIEVEMENT',
+      sourceId: userAchievementId,
+      title,
+      amount,
+      awardedAt: this.clock.now(),
+      backfilled: silent,
     });
   }
 

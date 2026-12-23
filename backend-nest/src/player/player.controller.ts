@@ -1,13 +1,18 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators.js';
 import type { UserPrincipal } from '../auth/user-principal.js';
 import { RangedIntPipe } from '../common/validation/param.pipes.js';
+import type { AchievementResponse } from './dto/achievement.response.js';
 import type { ActivityDayResponse, ExpEventResponse, PlayerStatsResponse } from './dto/player.response.js';
 import {
+  ackAchievementsSchema,
   ackLevelUpSchema,
+  updateEquipmentSchema,
   updatePlayerSettingsSchema,
+  type AckAchievementsRequest,
   type AckLevelUpRequest,
+  type UpdateEquipmentRequest,
   type UpdatePlayerSettingsRequest,
 } from './dto/player.schema.js';
 import { PlayerService } from './player.service.js';
@@ -46,6 +51,28 @@ export class PlayerController {
     @CurrentUser() principal: UserPrincipal,
   ): Promise<void> {
     return this.player.acknowledgeLevelUp(principal.userId, request.level);
+  }
+
+  @Get('achievements')
+  achievements(@CurrentUser() principal: UserPrincipal): Promise<AchievementResponse[]> {
+    return this.player.getAchievements(principal.userId);
+  }
+
+  @Post('achievements/ack')
+  @HttpCode(204)
+  acknowledgeAchievements(
+    @Body({ schema: ackAchievementsSchema }) request: AckAchievementsRequest,
+    @CurrentUser() principal: UserPrincipal,
+  ): Promise<void> {
+    return this.player.acknowledgeAchievements(principal.userId, request.codes);
+  }
+
+  @Put('equipment')
+  equipment(
+    @Body({ schema: updateEquipmentSchema }) request: UpdateEquipmentRequest,
+    @CurrentUser() principal: UserPrincipal,
+  ): Promise<PlayerStatsResponse> {
+    return this.player.updateEquipment(principal.userId, request);
   }
 
   @Patch('settings')

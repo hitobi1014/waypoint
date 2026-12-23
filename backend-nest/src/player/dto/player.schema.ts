@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { ValidationLimits } from '../../common/constant/validation-limits.js';
+import { clearable } from '../../common/validation/schemas.js';
+import { ITEM_CODES } from '../achievement.js';
 
 const MASCOT_MAX = ValidationLimits.MASCOT_NAME_MAX_LENGTH;
 const MASCOT_MESSAGE = `마스코트 이름은 1~${MASCOT_MAX}자여야 합니다`;
@@ -32,6 +34,18 @@ export const updatePlayerSettingsSchema = z.object({
     .transform((value) => value ?? undefined),
 });
 
+/** 전체 교체. 생략과 null 은 해제다 */
+export const updateEquipmentSchema = z.object({
+  titleCode: clearable(z.string()),
+  head: clearable(z.enum(ITEM_CODES)),
+  face: clearable(z.enum(ITEM_CODES)),
+  hand: clearable(z.enum(ITEM_CODES)),
+});
+
+export const ackAchievementsSchema = z.object({ codes: z.array(z.string()) });
+
 export type AckLevelUpRequest = z.output<typeof ackLevelUpSchema>;
 /** 보낸 항목만 들어 있다 (생략과 null 은 키가 없는 것과 같다) */
 export type UpdatePlayerSettingsRequest = Partial<z.output<typeof updatePlayerSettingsSchema>>;
+export type UpdateEquipmentRequest = z.output<typeof updateEquipmentSchema>;
+export type AckAchievementsRequest = z.output<typeof ackAchievementsSchema>;

@@ -3,18 +3,21 @@ import { Clock } from '../common/clock/clock.js';
 import { toServiceDate } from '../common/constant/time-zones.js';
 import { InvalidInputException, UnauthorizedException } from '../common/exception/business.exception.js';
 import type { PlayerProfileRow } from '../db/schema/index.js';
+import { ACHIEVEMENTS, findAchievement, ITEMS, type ItemCode, type ItemSlot } from './achievement.js';
+import { AchievementService, type AchievementState } from './achievement.service.js';
+import { UserAchievementRepository } from './user-achievement.repository.js';
 import { TransactionManager } from '../db/transaction-manager.js';
 import { UserRepository } from '../auth/user.repository.js';
+import { toAchievementResponse, type AchievementResponse } from './dto/achievement.response.js';
 import {
   toExpEventResponse,
   type ActivityDayResponse,
   type ExpEventResponse,
   type PlayerStatsResponse,
 } from './dto/player.response.js';
-import type { UpdatePlayerSettingsRequest } from './dto/player.schema.js';
+import type { UpdateEquipmentRequest, UpdatePlayerSettingsRequest } from './dto/player.schema.js';
 import { ExpEventRepository } from './exp-event.repository.js';
 import { progressOf } from './level-policy.js';
-import { buildRecord } from './player-record.js';
 import { PlayerProfileRepository } from './player-profile.repository.js';
 import { addDays, dayOfWeek } from './streak-calculator.js';
 
@@ -25,15 +28,73 @@ export class PlayerService {
     private readonly events: ExpEventRepository,
     private readonly profiles: PlayerProfileRepository,
     private readonly users: UserRepository,
+    private readonly achievements: AchievementService,
+    private readonly userAchievements: UserAchievementRepository,
     private readonly transactions: TransactionManager,
     private readonly clock: Clock,
   ) {}
 
-  /** 조회지만 처음 부르는 계정의 프로필 행을 만든다 (쓰기 트랜잭션) */
+  /** 새로 달성한 업적을 판정한 뒤의 값으로 응답한다 (조회지만 저장이 일어난다) */
   getStats(userId: number): Promise<PlayerStatsResponse> {
     return this.transactions.run(async () => {
+      const { state, profile } = await this.achievements.judge(await this.lockProfile(userId));
+      return this.toStats(profile, state);
+    });
+  }
+
+  /** 도감. 선언 순서대로 응답한다 */
+  getAchievements(userId: number): Promise<AchievementResponse[]> {
+    return this.transactions.run(async () => {
+      const { state, currentValues } = await this.achievements.judge(await this.lockProfile(userId));
+      const earnedAt = new Map(state.earned.map((row) => [row.code, row.earnedAt]));
+      return ACHIEVEMENTS.map((achievement) =>
+        toAchievementResponse(
+          achievement,
+          earnedAt.get(achievement.code) ?? null,
+          currentValues.get(achievement.metric) ?? 0,
+        ),
+      );
+    });
+  }
+
+  /** 착용 전체를 교체한다. null 은 해제 */
+  updateEquipment(userId: number, request: UpdateEquipmentRequest): Promise<PlayerStatsResponse> {
+    return this.transactions.run(async () => {
       const profile = await this.lockProfile(userId);
-      return this.toStats(profile, await this.events.findActiveByUserId(userId));
+      const state = await this.achievements.load(userId);
+      const earned = state.earned.flatMap((row) => findAchievement(row.code) ?? []);
+
+      if (request.titleCode !== null) {
+        const code = request.titleCode;
+        if (!earned.some((a) => a.code === code && a.reward.type === 'TITLE')) {
+          throw new InvalidInputException(`획득하지 않은 칭호입니다: ${code}`);
+        }
+      }
+      const ownedItems = new Set(earned.flatMap((a) => (a.reward.type === 'ITEM' ? [a.reward.itemCode] : [])));
+      const validated = (item: ItemCode | null, slot: ItemSlot): ItemCode | null => {
+        if (item === null) return null;
+        if (ITEMS[item].slot !== slot) {
+          throw new InvalidInputException(`${ITEMS[item].displayName}은(는) 착용할 수 없는 부위입니다`);
+        }
+        if (!ownedItems.has(item)) throw new InvalidInputException(`획득하지 않은 아이템입니다: ${item}`);
+        return item;
+      };
+      const changes = {
+        titleCode: request.titleCode,
+        headItem: validated(request.head, 'HEAD'),
+        faceItem: validated(request.face, 'FACE'),
+        handItem: validated(request.hand, 'HAND'),
+      };
+      await this.profiles.update(userId, changes);
+      return this.toStats({ ...profile, ...changes }, state);
+    });
+  }
+
+  /** 이미 확인했거나 획득하지 않은 code 는 무시한다 */
+  acknowledgeAchievements(userId: number, codes: readonly string[]): Promise<void> {
+    return this.transactions.run(async () => {
+      await this.lockProfile(userId);
+      await this.userAchievements.markSeen(userId, codes, this.clock.now());
     });
   }
 
@@ -93,7 +154,7 @@ export class PlayerService {
         ...(request.effectsEnabled === undefined ? {} : { effectsEnabled: request.effectsEnabled }),
       };
       await this.profiles.update(userId, changes);
-      return this.toStats({ ...profile, ...changes }, await this.events.findActiveByUserId(userId));
+      return this.toStats({ ...profile, ...changes }, await this.achievements.load(userId));
     });
   }
 
@@ -104,13 +165,17 @@ export class PlayerService {
   private async lockProfile(userId: number): Promise<PlayerProfileRow> {
     // 세션은 남아 있는데 사용자가 삭제된 경우
     if (!(await this.users.findByIdForUpdate(userId))) throw new UnauthorizedException();
+    // 사용자 행을 잠근 상태라 같은 계정의 다른 요청이 끼어들지 못한다. 평소에는 SELECT 한 번으로 끝난다
+    const existing = await this.profiles.findByUserId(userId);
+    if (existing) return existing;
     await this.profiles.insertIfAbsent(userId);
     return (await this.profiles.findByUserId(userId))!;
   }
 
-  private toStats(profile: PlayerProfileRow, activeEvents: Parameters<typeof buildRecord>[0]): PlayerStatsResponse {
-    const record = buildRecord(activeEvents, toServiceDate(this.clock.now()));
+  private toStats(profile: PlayerProfileRow, state: AchievementState): PlayerStatsResponse {
+    const { record, earned } = state;
     const progress = progressOf(record.totalExp);
+    const title = profile.titleCode === null ? undefined : findAchievement(profile.titleCode);
     return {
       level: progress.level,
       totalExp: record.totalExp,
@@ -123,12 +188,19 @@ export class PlayerService {
       effectsEnabled: profile.effectsEnabled,
       unseenLevelUp:
         progress.level > profile.seenLevel ? { fromLevel: profile.seenLevel, toLevel: progress.level } : null,
-      // 업적, 퀘스트, 장비는 해당 이슈에서 채운다
-      title: null,
-      equipment: { head: null, face: null, hand: null },
-      achievementEarned: 0,
-      achievementTotal: 0,
-      unseenAchievements: [],
+      title: title?.reward.type === 'TITLE' ? { code: title.code, name: title.reward.name } : null,
+      equipment: {
+        head: profile.headItem as ItemCode | null,
+        face: profile.faceItem as ItemCode | null,
+        hand: profile.handItem as ItemCode | null,
+      },
+      achievementEarned: earned.length,
+      achievementTotal: ACHIEVEMENTS.length,
+      unseenAchievements: earned
+        .filter((row) => row.seenAt === null)
+        .flatMap((row) => findAchievement(row.code) ?? [])
+        .map((achievement) => ({ code: achievement.code, name: achievement.displayName })),
+      // 퀘스트는 퀘스트 이슈에서 채운다
       unseenQuests: [],
     };
   }

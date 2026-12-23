@@ -1,4 +1,5 @@
 import type { ExpEventRow, ExpSourceType } from '../../db/schema/index.js';
+import type { ItemCode } from '../achievement.js';
 
 export interface ExpEventResponse {
   id: number;
@@ -30,10 +31,7 @@ export interface UnseenLevelUp {
   toLevel: number;
 }
 
-/**
- * 업적, 퀘스트, 장비 필드는 응답 모양만 유지한다. 판정은 각각의 이슈에서 붙이므로 그때까지 비어 있다.
- * (`title`, `equipment`, `achievement*`, `unseen*`)
- */
+/** 퀘스트 필드(`unseenQuests`)는 퀘스트 이슈에서 채운다. 그때까지 비어 있다 */
 export interface PlayerStatsResponse {
   level: number;
   totalExp: number;
@@ -45,8 +43,9 @@ export interface PlayerStatsResponse {
   mascotName: string;
   effectsEnabled: boolean;
   unseenLevelUp: UnseenLevelUp | null;
+  /** code 는 칭호를 준 업적 code, name 은 칭호 이름 */
   title: { code: string; name: string } | null;
-  equipment: { head: string | null; face: string | null; hand: string | null };
+  equipment: { head: ItemCode | null; face: ItemCode | null; hand: ItemCode | null };
   achievementEarned: number;
   achievementTotal: number;
   unseenAchievements: Array<{ code: string; name: string }>;

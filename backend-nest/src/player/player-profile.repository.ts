@@ -8,6 +8,12 @@ export interface ProfileChanges {
   mascotName?: string;
   effectsEnabled?: boolean;
   seenLevel?: number;
+  /** null 은 해제 */
+  titleCode?: string | null;
+  headItem?: string | null;
+  faceItem?: string | null;
+  handItem?: string | null;
+  achievementsJudgedAt?: Date;
 }
 
 /** 계정별 게임화 설정. 레벨과 EXP 는 여기에 저장하지 않는다. 행이 없는 계정은 기본값을 가진 것으로 본다 */

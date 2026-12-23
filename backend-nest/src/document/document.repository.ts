@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
-import { active } from '../db/active.js';
+import { active, inActiveProject } from '../db/active.js';
 import { BaseRepository } from '../db/base.repository.js';
 import { documents, type DocumentRow, type NewDocumentRow } from '../db/schema/index.js';
 import { TransactionManager } from '../db/transaction-manager.js';
@@ -66,6 +66,15 @@ export class DocumentRepository extends BaseRepository {
       .select({ total: count() })
       .from(documents)
       .where(and(eq(documents.projectId, projectId), active(documents)));
+    return row.total;
+  }
+
+  /** 화면에서 볼 수 있는 문서 수. 삭제된 문서와 삭제된 프로젝트의 문서는 제외한다 */
+  async countInActiveProjects(): Promise<number> {
+    const [row] = await this.db
+      .select({ total: count() })
+      .from(documents)
+      .where(and(active(documents), inActiveProject(documents.projectId)));
     return row.total;
   }
 
