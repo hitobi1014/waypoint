@@ -41,6 +41,40 @@ export function stripSslMode(connectionString: string): string {
   return url.toString();
 }
 
+/**
+ * 쿼리 제한 시간은 접속 시작 파라미터가 아니라 연결 직후 SET 으로 건다.
+ * Supabase pooler 는 시작 파라미터를 무시한다 (확인: scripts/check-db.mjs). 연결이 끝나기 전에 SET 까지 마치므로
+ * 풀이 연결을 내주는 시점에는 이미 적용되어 있고, 사용자 쿼리와 겹쳐 실행되지도 않는다.
+ */
+function createClientClass(statementTimeoutMs: number): typeof pg.Client {
+  return class TimeoutClient extends pg.Client {
+    override connect(): Promise<this>;
+    override connect(callback: (error: Error) => void): void;
+    override connect(callback: (error: null, client: this) => void): void;
+    override connect(
+      callback?: ((error: Error) => void) | ((error: null, client: this) => void),
+    ): Promise<this> | void {
+      if (!callback) {
+        return super.connect().then(async () => {
+          await this.applyStatementTimeout();
+          return this;
+        });
+      }
+      super.connect((error: Error | null) => {
+        if (error) return (callback as (error: Error) => void)(error);
+        this.applyStatementTimeout().then(
+          () => (callback as (error: null, client: this) => void)(null, this),
+          (setError: Error) => (callback as (error: Error) => void)(setError),
+        );
+      });
+    }
+
+    private applyStatementTimeout(): Promise<unknown> {
+      return this.query("SELECT set_config('statement_timeout', $1, false)", [String(statementTimeoutMs)]);
+    }
+  } as typeof pg.Client;
+}
+
 export function createPool(
   config: Pick<AppConfig, 'DATABASE_URL' | 'DB_POOL_SIZE' | 'DB_SSL' | 'DB_STATEMENT_TIMEOUT_MS'>,
 ): pg.Pool {
@@ -50,7 +84,7 @@ export function createPool(
     connectionString: stripSslMode(config.DATABASE_URL),
     max: config.DB_POOL_SIZE,
     ssl: config.DB_SSL === 'off' ? false : config.DB_SSL === 'verify' ? true : { rejectUnauthorized: false },
-    statement_timeout: config.DB_STATEMENT_TIMEOUT_MS,
+    Client: createClientClass(config.DB_STATEMENT_TIMEOUT_MS),
     application_name: 'pms-backend',
     // pooler 가 유휴 연결을 먼저 끊는 일이 있어 짧게 가져간다
     idleTimeoutMillis: 30_000,

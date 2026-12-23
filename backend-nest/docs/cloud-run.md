@@ -11,7 +11,7 @@
 ## 결정 사항
 
 - 스테이징 DB는 **별도 Supabase 프로젝트**다. 운영 DB에 V16(`sessions`)을 먼저 적용하면 Render의 Kotlin이 다음 기동에서 Flyway 검증 오류로 뜨지 못한다. 컷오버(#46) 전에는 운영 DB에 V16을 넣지 않는다.
-- Supabase는 **Session pooler(5432)**로 접속한다 (시작 파라미터 `statement_timeout`, 세션 설정이 그대로 동작). 연결 수는 인스턴스 최대 2 × 풀 5 = 10.
+- Supabase는 **Session pooler(5432)**로 접속한다 (세션 설정이 그대로 동작. `statement_timeout`은 pooler가 시작 파라미터를 무시해서 접속 직후 `SET`으로 건다). 연결 수는 인스턴스 최대 2 × 풀 5 = 10.
 - 마이그레이션은 배포 직전 **GitHub Actions의 Flyway**가 적용한다 (앱은 적용하지 않는다). 실패하면 배포하지 않는다.
 - 배포는 **수동**(Actions → backend-nest → Run workflow, target 선택)이다. main push는 Render(Kotlin) 배포(`backend.yml`)를 그대로 쓴다. 자동 배포 전환은 컷오버 안정화 뒤 정리 PR(#46).
 - 스테이징은 `APP_PROFILE=dev` + 테스트 계정 로그인이다 (GitHub OAuth 없이 로그인 후 API를 확인). 운영 프로필에서는 테스트 로그인이 꺼진다.
@@ -26,7 +26,7 @@
    read -s DATABASE_URL; export DATABASE_URL   # 붙여 넣고 Enter (화면에 보이지 않는다)
    node scripts/check-db.mjs
    ```
-   `statement_timeout 적용`이 FAIL이면 pooler가 시작 파라미터를 받지 않는 것이다. 이때는 알려 달라 (Session pooler 주소가 맞는지 먼저 확인).
+   `시작 파라미터 …` 두 줄은 Supabase pooler에서 FAIL이 정상이다 (서버가 쓰지 않는 방식). 반드시 OK여야 하는 것은 `접속 후 SET …` 줄이다.
 
 ## 2. GCP 프로젝트와 API
 
@@ -44,9 +44,13 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
 
 ```bash
 gcloud artifacts repositories create pms --repository-format=docker --location=$REGION
-# 오래된 이미지 정리: 최근 5개만 남긴다
+# 오래된 이미지 정리: 전부 삭제 대상으로 두고, 최근 5개만 예외로 남긴다.
+# (Keep 규칙만 있으면 아무것도 지워지지 않는다. Delete 규칙이 있어야 한다)
 cat > /tmp/cleanup.json <<'JSON'
-[{"name":"keep-recent","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":5}}]
+[
+  {"name":"delete-old","action":{"type":"Delete"},"condition":{"tagState":"any"}},
+  {"name":"keep-recent","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":5}}
+]
 JSON
 gcloud artifacts repositories set-cleanup-policies pms --location=$REGION --policy=/tmp/cleanup.json --no-dry-run
 ```
@@ -61,7 +65,8 @@ gcloud iam service-accounts create pms-deployer --display-name="PMS GitHub deplo
 
 RUNTIME=pms-runtime@$PROJECT_ID.iam.gserviceaccount.com
 DEPLOYER=pms-deployer@$PROJECT_ID.iam.gserviceaccount.com
-gcloud projects add-iam-policy-binding $PROJECT_ID --member=serviceAccount:$DEPLOYER --role=roles/run.developer
+# run.admin: 배포의 --allow-unauthenticated(공개 호출 허용)가 run.services.setIamPolicy 를 요구한다 (run.developer 에는 없다)
+gcloud projects add-iam-policy-binding $PROJECT_ID --member=serviceAccount:$DEPLOYER --role=roles/run.admin
 gcloud projects add-iam-policy-binding $PROJECT_ID --member=serviceAccount:$DEPLOYER --role=roles/artifactregistry.writer
 gcloud iam service-accounts add-iam-policy-binding $RUNTIME --member=serviceAccount:$DEPLOYER --role=roles/iam.serviceAccountUser
 ```
@@ -121,7 +126,7 @@ gcloud iam workload-identity-pools providers describe waypoint --location=global
 | Variable | `ALLOWED_GITHUB_IDS` | 허용 GitHub 숫자 ID | 같음 |
 | Variable | `TEST_LOGIN_USERNAME` | 테스트 계정 ID | (넣지 않는다) |
 | Variable | `OAUTH_CLIENT_ID`, `OAUTH_REDIRECT_URI` | (넣지 않는다) | GitHub OAuth 앱의 Client ID, `<운영 프론트 주소>/api/auth/github/callback` |
-| Secret | `FLYWAY_URL` | `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require` (스테이징 프로젝트) | 같은 형식 (운영 프로젝트) |
+| Secret | `FLYWAY_URL` | `jdbc:postgresql://<Session pooler 호스트>:5432/postgres?sslmode=require` (스테이징 프로젝트) | 같은 형식 (운영 프로젝트) |
 | Secret | `DB_USER`, `DB_PASSWORD` | Session pooler의 사용자(`postgres.<ref>`), 비밀번호 | 운영 프로젝트의 것 |
 
 시크릿 값은 로그에 마스킹되고, Flyway에는 환경변수로만 전달한다. Secret Manager 쪽 이름은 스테이징 `pms-staging-database-url`, `pms-staging-test-login-password`, 운영 `pms-database-url`, `pms-github-client-secret`이다 (운영 것은 컷오버 런북에서 만든다).
