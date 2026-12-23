@@ -6,14 +6,14 @@
 |---|---|
 | `backend-nest/Dockerfile` | 멀티스테이지(빌드 → 운영 의존성 + `dist`), 비루트(`node`), `PORT` 환경변수 |
 | `backend-nest/scripts/check-db.mjs` | Supabase 접속 방식 점검 |
-| `.github/workflows/backend-nest.yml` | PR/main: 검사 + 이미지 빌드. 수동 실행: 이미지 → 마이그레이션 → Cloud Run 배포 → 헬스체크 |
+| `.github/workflows/backend-nest.yml` | PR/main: 검사 + 이미지 빌드. 수동 실행(대상 staging/production): 이미지 → 마이그레이션 → Cloud Run 배포 → 헬스체크 |
 
 ## 결정 사항
 
 - 스테이징 DB는 **별도 Supabase 프로젝트**다. 운영 DB에 V16(`sessions`)을 먼저 적용하면 Render의 Kotlin이 다음 기동에서 Flyway 검증 오류로 뜨지 못한다. 컷오버(#46) 전에는 운영 DB에 V16을 넣지 않는다.
 - Supabase는 **Session pooler(5432)**로 접속한다 (시작 파라미터 `statement_timeout`, 세션 설정이 그대로 동작). 연결 수는 인스턴스 최대 2 × 풀 5 = 10.
 - 마이그레이션은 배포 직전 **GitHub Actions의 Flyway**가 적용한다 (앱은 적용하지 않는다). 실패하면 배포하지 않는다.
-- 스테이징 배포는 **수동**(Actions → backend-nest → Run workflow)이다. main push는 Render(Kotlin) 배포(`backend.yml`)를 그대로 쓴다. 자동 배포 전환은 #46.
+- 배포는 **수동**(Actions → backend-nest → Run workflow, target 선택)이다. main push는 Render(Kotlin) 배포(`backend.yml`)를 그대로 쓴다. 자동 배포 전환은 컷오버 안정화 뒤 정리 PR(#46).
 - 스테이징은 `APP_PROFILE=dev` + 테스트 계정 로그인이다 (GitHub OAuth 없이 로그인 후 API를 확인). 운영 프로필에서는 테스트 로그인이 꺼진다.
 
 ## 1. Supabase 스테이징 프로젝트
@@ -102,23 +102,33 @@ gcloud iam workload-identity-pools providers describe waypoint --location=global
 
 ## 7. GitHub 설정
 
-Settings → Environments → **staging** 을 만들고 (필요하면 Required reviewers 지정), 아래를 넣는다.
+배포 대상마다 Environment(`staging`, 운영은 `production`)를 만든다 (Settings → Environments. `production`에는 Required reviewers를 지정하면 배포 전에 승인을 거친다). **이름이 같은 값을 환경마다 다르게** 넣는 구조라 워크플로는 하나다. GitHub는 `GITHUB_`로 시작하는 이름을 허용하지 않아 OAuth 값은 `OAUTH_` 접두사를 쓴다.
+
+공통 값은 Settings → Secrets and variables → Actions의 **Repository variables**에 한 번만 넣는다.
 
 | 종류 | 이름 | 값 |
 |---|---|---|
-| Variable | `GCP_PROJECT_ID`, `GCP_REGION`, `AR_REPOSITORY` | 위 `PROJECT_ID`, `REGION`, `pms` |
-| Variable | `WIF_PROVIDER` | 6단계 마지막 명령의 출력 |
-| Variable | `WIF_SERVICE_ACCOUNT` / `RUNTIME_SERVICE_ACCOUNT` | `pms-deployer@…` / `pms-runtime@…` |
-| Variable | `CLOUD_RUN_SERVICE` | `pms-backend-staging` |
-| Variable | `STAGING_TEST_LOGIN_USERNAME`, `STAGING_FRONTEND_URL`, `ALLOWED_GITHUB_IDS` | 테스트 계정 ID, 임시 프론트 주소(예 `http://localhost:5173`), 허용 GitHub 숫자 ID |
-| Secret | `STAGING_FLYWAY_URL` | `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require` |
-| Secret | `STAGING_DB_USER`, `STAGING_DB_PASSWORD` | Session pooler 의 사용자(`postgres.<ref>`), 비밀번호 |
+| Repository variable | `GCP_PROJECT_ID`, `GCP_REGION`, `AR_REPOSITORY` | 위 `PROJECT_ID`, `REGION`, `pms` |
+| Repository variable | `WIF_PROVIDER` | 6단계 마지막 명령의 출력 |
+| Repository variable | `WIF_SERVICE_ACCOUNT` / `RUNTIME_SERVICE_ACCOUNT` | `pms-deployer@…` / `pms-runtime@…` |
 
-시크릿 값은 로그에 마스킹되고, Flyway에는 환경변수로만 전달한다.
+환경별 값은 각 Environment에 넣는다.
+
+| 종류 | 이름 | staging | production |
+|---|---|---|---|
+| Variable | `CLOUD_RUN_SERVICE` | `pms-backend-staging` | `pms-backend` |
+| Variable | `FRONTEND_URL` | 임시 프론트 주소(예 `http://localhost:5173`) | 운영 프론트 주소 |
+| Variable | `ALLOWED_GITHUB_IDS` | 허용 GitHub 숫자 ID | 같음 |
+| Variable | `TEST_LOGIN_USERNAME` | 테스트 계정 ID | (넣지 않는다) |
+| Variable | `OAUTH_CLIENT_ID`, `OAUTH_REDIRECT_URI` | (넣지 않는다) | GitHub OAuth 앱의 Client ID, `<운영 프론트 주소>/api/auth/github/callback` |
+| Secret | `FLYWAY_URL` | `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require` (스테이징 프로젝트) | 같은 형식 (운영 프로젝트) |
+| Secret | `DB_USER`, `DB_PASSWORD` | Session pooler의 사용자(`postgres.<ref>`), 비밀번호 | 운영 프로젝트의 것 |
+
+시크릿 값은 로그에 마스킹되고, Flyway에는 환경변수로만 전달한다. Secret Manager 쪽 이름은 스테이징 `pms-staging-database-url`, `pms-staging-test-login-password`, 운영 `pms-database-url`, `pms-github-client-secret`이다 (운영 것은 컷오버 런북에서 만든다).
 
 ## 8. 배포와 확인
 
-Actions → backend-nest → Run workflow. 순서: 검사 → 이미지 → Flyway(V1~V16) → Cloud Run → 헬스체크.
+Actions → backend-nest → Run workflow (target: staging). 순서: 검사 → 이미지 → Flyway(V1~V16) → Cloud Run → 헬스체크.
 
 ```bash
 URL=$(gcloud run services describe pms-backend-staging --region $REGION --format='value(status.url)')
@@ -151,13 +161,9 @@ curl -s -o /dev/null -w 'health   %{time_total}s\n' $URL/actuator/health   # 이
 |---|---|---|
 | | CPU 1, 512Mi, CPU 부스트 | |
 
-## 10. 컷오버 때 바꿀 것 (#46)
+## 10. 운영 전환
 
-- **프론트 프록시**: 프론트는 `/api` 를 백엔드로 프록시한다. 전환은 프록시 대상 주소를 Cloud Run 주소(또는 커스텀 도메인)로 바꾸는 것이다 (프론트 쪽 작업은 별도 세션).
-- **운영 서비스**: `APP_PROFILE=prod`, `TEST_LOGIN_*` 제거, `FRONTEND_URL`, `GITHUB_CLIENT_ID/SECRET`(Secret Manager), `GITHUB_REDIRECT_URI`, `ALLOWED_GITHUB_IDS`, 운영 `DATABASE_URL`. GitHub OAuth App의 Callback URL을 새 주소로 바꾼다.
-- **운영 DB**: V16(`sessions`)을 적용하는 순간 Render의 Kotlin이 기동하지 못한다. 컷오버 직전에 적용하거나, 먼저 Render에 `SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS=*:missing` 를 넣어 둔다.
-- **로그인**: 세션 저장소가 메모리에서 DB로 바뀌어 전환 시 기존 로그인이 풀린다 (재로그인 1회).
-- **롤백**: 프록시 대상을 Render로 되돌리면 된다 (Render 서비스는 확인이 끝날 때까지 남겨 둔다).
+운영 서비스 생성, 운영 DB 마이그레이션, 프록시 전환, 롤백은 [`cutover.md`](cutover.md)를 따른다.
 
 ## 정리
 

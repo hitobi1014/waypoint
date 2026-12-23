@@ -45,7 +45,7 @@ DB 가 필요한 API 테스트도 `*.db-spec.ts` 로 만든다.
 
 ## 배포 (Cloud Run, 이슈 #45)
 
-`Dockerfile`(멀티스테이지, 비루트, `PORT`), `.github/workflows/backend-nest.yml`(PR: 검사와 이미지 빌드, 수동: 스테이징 배포), 접속 점검 `node scripts/check-db.mjs`. 클라우드 설정 순서와 명령어, 콜드스타트 측정, 컷오버 때 바꿀 것은 [`docs/cloud-run.md`](docs/cloud-run.md).
+`Dockerfile`(멀티스테이지, 비루트, `PORT`), `.github/workflows/backend-nest.yml`(PR: 검사와 이미지 빌드, 수동 실행: 스테이징 또는 운영 배포), 접속 점검 `node scripts/check-db.mjs`. 클라우드 설정 순서와 명령어, 콜드스타트 측정은 [`docs/cloud-run.md`](docs/cloud-run.md), 운영 전환과 롤백은 [`docs/cutover.md`](docs/cutover.md).
 - 마이그레이션은 앱이 적용하지 않는다. 배포 직전 CI 의 Flyway 가 `backend/…/migration`(V1~15)과 `db/migration`(V16~)을 함께 적용한다.
 - 스테이징은 운영 DB 와 분리한다 (V16 을 컷오버 전에 운영 DB 에 넣으면 Render 의 Kotlin 이 기동하지 못한다).
 - 헬스체크: 시작/활성 프로브는 `/actuator/health/liveness`(DB 안 봄), 배포 확인은 `/actuator/health`(DB 포함).
