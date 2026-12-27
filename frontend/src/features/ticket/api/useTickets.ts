@@ -90,7 +90,7 @@ export const useDeleteTicket = () => {
   });
 };
 
-// 칸반 드래그&드롭으로 상태만 변경 (낙관적 업데이트)
+// 상태만 변경 (낙관적 업데이트). 칸반 드래그&드롭과 상세 화면에서 쓴다
 export const useStatusUpdateTicket = (projectId?: number) => {
   const queryClient = useQueryClient();
   // useTickets의 queryKey와 정확히 같아야 캐시를 찾을 수 있다
@@ -119,13 +119,27 @@ export const useStatusUpdateTicket = (projectId?: number) => {
         old?.map((t) => (t.id === ticketId ? { ...t, status } : t)),
       );
 
+      // 상세 화면도 바로 바뀌어야 한다
+      const detailKey = ['tickets', 'detail', ticketId];
+      await queryClient.cancelQueries({ queryKey: detailKey });
+      const previousDetail = queryClient.getQueryData<Ticket>(detailKey);
+      queryClient.setQueryData<Ticket>(detailKey, (old) =>
+        old ? { ...old, status } : old,
+      );
+
       // onError에서 되돌릴 수 있도록 이전 값을 context로 반환
-      return { previous };
+      return { previous, previousDetail };
     },
 
-    onError: (_error, _variables, context) => {
+    onError: (_error, { ticketId }, context) => {
       if (context?.previous) {
         queryClient.setQueryData(listKey, context.previous);
+      }
+      if (context?.previousDetail) {
+        queryClient.setQueryData(
+          ['tickets', 'detail', ticketId],
+          context.previousDetail,
+        );
       }
     },
 
@@ -133,10 +147,14 @@ export const useStatusUpdateTicket = (projectId?: number) => {
     onSuccess: () => invalidatePlayer(queryClient),
 
     // 성공/실패와 상관없이 서버 기준으로 다시 동기화
-    onSettled: () => {
+    onSettled: (_data, _error, { ticketId }) => {
       queryClient.invalidateQueries({
         queryKey: ['tickets', 'detail'],
         refetchType: 'none',
+      });
+      // 열려 있는 상세는 다시 받아 수정 시각까지 맞춘다
+      queryClient.invalidateQueries({
+        queryKey: ['tickets', 'detail', ticketId],
       });
       queryClient.invalidateQueries({
         queryKey: ['tickets'],
