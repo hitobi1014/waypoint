@@ -21,7 +21,7 @@ export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: projects = [] } = useProjects();
   const projectId = useProjectIdParam();
-  const { viewMode, setViewMode } = useTicketUIStore();
+  const { viewMode, setViewMode, setLastProjectId } = useTicketUIStore();
 
   // 선택한 프로젝트 찾기
   const selectedProject = projects.find((p) => p.id === projectId);
@@ -30,6 +30,8 @@ export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
 
   const handleProjectChange = (value: string | null) => {
     if (!value || value === 'all') {
+      // 저장한 값을 지우지 않으면 직전 프로젝트로 다시 돌아간다
+      setLastProjectId(undefined);
       searchParams.delete('projectId');
     } else {
       searchParams.set('projectId', value);

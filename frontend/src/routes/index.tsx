@@ -12,6 +12,7 @@ import ActivityPage from '@/features/my/pages/ActivityPage';
 import AchievementsPage from '@/features/achievement/pages/AchievementsPage';
 import QuestsPage from '@/features/quest/pages/QuestsPage';
 import TicketList from '@/features/ticket/pages/TicketList';
+import { RememberProjectFilter } from '@/features/ticket/components/RememberProjectFilter.tsx';
 import TicketCreatePage from '@/features/ticket/pages/TicketCreatePage';
 import TicketDetailPage from '@/features/ticket/pages/TicketDetailPage';
 import TicketEditPage from '@/features/ticket/pages/TicketEditPage';
@@ -109,7 +110,11 @@ export const router = createBrowserRouter([
           },
           {
             path: 'tickets',
-            element: <TicketList />,
+            element: (
+              <RememberProjectFilter>
+                <TicketList />
+              </RememberProjectFilter>
+            ),
           },
           {
             path: 'tickets/new',
