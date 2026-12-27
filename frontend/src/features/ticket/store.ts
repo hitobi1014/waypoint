@@ -10,6 +10,9 @@ type TicketViewMode = 'board' | 'list';
 interface TicketUIStore {
   viewMode: TicketViewMode;
   setViewMode: (mode: TicketViewMode) => void;
+  /** 마지막으로 본 프로젝트. undefined 는 '전체 프로젝트' */
+  lastProjectId?: number;
+  setLastProjectId: (projectId?: number) => void;
 }
 
 export const useTicketUIStore = create<TicketUIStore>()(
@@ -17,6 +20,7 @@ export const useTicketUIStore = create<TicketUIStore>()(
     (set) => ({
       viewMode: 'board',
       setViewMode: (mode) => set(() => ({ viewMode: mode })),
+      setLastProjectId: (projectId) => set({ lastProjectId: projectId }),
     }),
     { name: 'ticket-ui-store' },
   ),

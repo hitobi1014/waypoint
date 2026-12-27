@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
-import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
+import { TicketStatusSelect } from '@/features/ticket/components/detail/TicketStatusSelect.tsx';
 import {
   DeleteIconButton,
   EditLinkButton,
@@ -63,7 +63,11 @@ export const TicketDetailHeader = ({
       <h1 className="text-xl leading-tight break-words">{ticket.title}</h1>
 
       <div>
-        <PixelBadge status={ticket.status} className="h-8 px-3" />
+        <TicketStatusSelect
+          key={ticket.id}
+          ticketId={ticket.id}
+          status={ticket.status}
+        />
       </div>
     </header>
   );

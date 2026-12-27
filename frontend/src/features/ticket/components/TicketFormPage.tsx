@@ -1,8 +1,12 @@
+import { useRef } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
 import { Button } from '@/components/ui/button';
+import { SubmitShortcutHint } from '@/components/SubmitShortcutHint.tsx';
+import { useSubmitShortcut } from '@/hooks/useSubmitShortcut.ts';
+import { isMac } from '@/lib/platform.ts';
 import { TicketMainFields } from '@/features/ticket/components/TicketMainFields.tsx';
 import { TicketMetaFields } from '@/features/ticket/components/TicketMetaFields.tsx';
 import { useTicketForm } from '@/features/ticket/hooks/useTicketForm.ts';
@@ -39,9 +43,13 @@ export const TicketFormPage = ({
       navigate(`/tickets/${parentTicket?.id ?? ticket.id}`),
   });
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useSubmitShortcut(formRef, form.formState.isSubmitting);
+
   return (
     <FormProvider {...form}>
       <form
+        ref={formRef}
         onSubmit={onSubmit}
         className="flex flex-col gap-6 px-4 py-5 md:px-10 md:py-7"
       >
@@ -74,12 +82,17 @@ export const TicketFormPage = ({
             >
               취소
             </Button>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              aria-keyshortcuts={isMac ? 'Meta+Enter' : 'Control+Enter'}
+            >
               {isEdit
                 ? '저장'
                 : parentTicket
                   ? '서브태스크 만들기'
                   : '티켓 만들기'}
+              <SubmitShortcutHint />
             </Button>
           </div>
         </div>

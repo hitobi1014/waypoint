@@ -1,0 +1,9 @@
+{
+  "name": "waypoint",
+  "private": true,
+  "scripts": {
+    "dev": "docker start pms-postgres && pnpm run \"/^dev:/\"",
+    "dev:be": "cd backend-nest && node --env-file=.env node_modules/@nestjs/cli/bin/nest.js start --watch",
+    "dev:fe": "pnpm --dir frontend dev"
+  }
+}

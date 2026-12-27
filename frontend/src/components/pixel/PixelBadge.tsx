@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge.tsx';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import {
@@ -14,13 +15,18 @@ import {
   type TicketPriority,
 } from '@/features/ticket/constants/ticketPriority.ts';
 
-type PixelBadgeProps = { className?: string } & (
+type PixelBadgeProps = { className?: string; children?: ReactNode } & (
   | { status: TicketStatus; priority?: never }
   | { priority: TicketPriority; status?: never }
 );
 
 /** 티켓 상태/우선순위 뱃지: 색 + 아이콘 + 라벨 세트 */
-export function PixelBadge({ status, priority, className }: PixelBadgeProps) {
+export function PixelBadge({
+  status,
+  priority,
+  className,
+  children,
+}: PixelBadgeProps) {
   const config = status
     ? TICKET_STATUS_CONFIG[status]
     : TICKET_PRIORITY_CONFIG[priority!];
@@ -32,6 +38,7 @@ export function PixelBadge({ status, priority, className }: PixelBadgeProps) {
     <Badge className={cn(config.badgeClassName, className)}>
       <PixelIcon name={icon} className="size-4" />
       {config.label}
+      {children}
     </Badge>
   );
 }

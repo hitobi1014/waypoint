@@ -76,6 +76,7 @@ export const TicketMetaFields = ({
               projectId={projectId}
               value={field.value}
               onValueChange={field.onChange}
+              hideDone
             />
           )}
         />
