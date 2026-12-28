@@ -124,6 +124,7 @@ gcloud iam workload-identity-pools providers describe waypoint --location=global
 | Variable | `CLOUD_RUN_SERVICE` | `pms-backend-staging` | `pms-backend` |
 | Variable | `FRONTEND_URL` | 임시 프론트 주소(예 `http://localhost:5173`) | 운영 프론트 주소 |
 | Variable | `ALLOWED_GITHUB_IDS` | 허용 GitHub 숫자 ID | 같음 |
+| Variable | `API_KEY_SHA256` | (선택) API 키의 SHA-256 해시 | (선택) 같은 형식. 비우면 API 키 인증이 꺼진다 |
 | Variable | `TEST_LOGIN_USERNAME` | 테스트 계정 ID | (넣지 않는다) |
 | Variable | `OAUTH_CLIENT_ID`, `OAUTH_REDIRECT_URI` | (넣지 않는다) | GitHub OAuth 앱의 Client ID, `<운영 프론트 주소>/api/auth/github/callback` |
 | Secret | `FLYWAY_URL` | `jdbc:postgresql://<Session pooler 호스트>:5432/postgres?sslmode=require` (스테이징 프로젝트) | 같은 형식 (운영 프로젝트) |

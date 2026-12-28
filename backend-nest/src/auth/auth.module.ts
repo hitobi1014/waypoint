@@ -1,6 +1,7 @@
 import { Module, RequestMethod, type DynamicModule, type MiddlewareConsumer, type NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { isTestLoginEnabled, type AppConfig } from '../config/app-config.js';
+import { ApiKeyService } from './api-key.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { CsrfMiddleware } from './csrf.js';
@@ -15,7 +16,7 @@ import { UserRepository } from './user.repository.js';
 import { UserService } from './user.service.js';
 
 /**
- * 인증: GitHub OAuth 로그인, 세션(DB), CSRF, 전역 인증 가드.
+ * 인증: GitHub OAuth 로그인, 세션(DB), API 키, CSRF, 전역 인증 가드.
  * 테스트 로그인은 운영에서 완전히 꺼야 하므로, 켜지 않은 환경에서는 컨트롤러와 서비스를 아예 등록하지 않는다.
  */
 @Module({})
@@ -30,6 +31,7 @@ export class AuthModule implements NestModule {
         UserService,
         SessionRepository,
         SessionService,
+        ApiKeyService,
         CsrfMiddleware,
         { provide: GithubOAuthClient, useClass: FetchGithubOAuthClient },
         { provide: APP_GUARD, useClass: AuthGuard },

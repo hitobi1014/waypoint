@@ -73,6 +73,8 @@ pnpm typecheck:compare          # 비교 스크립트 타입 검사
 - 전역 `AuthGuard`: 모든 경로는 기본이 인증 필요(401 `ApiResponse`). 공개 경로는 `@Public()`으로만 연다. 컨트롤러에서는 `@CurrentUser()`로 `{ userId }`를 받는다.
 - GitHub OAuth: `GET /api/auth/github` → GitHub → `GET /api/auth/github/callback`. `state`는 HttpOnly 쿠키(`PMS_OAUTH_STATE`, 10분, 1회용)에 둔다. `ALLOWED_GITHUB_IDS`(숫자 ID)에 없으면 `not_allowed`. 결과는 `${FRONTEND_URL}/` 또는 `${FRONTEND_URL}/login?error=<access_denied|not_allowed|invalid_state|github_error|server_error>`.
 - 테스트 로그인(`POST /api/auth/test-login`): `APP_PROFILE`이 local/dev **이고** `TEST_LOGIN_ENABLED=true`일 때만 컨트롤러가 등록된다 (아니면 404). 시작할 때 `TEST_LOGIN_*`로 계정을 만든다. 실패 5회/10분이면 429 (인스턴스별 메모리 집계. 운영에서는 꺼져 있으므로 충분하다).
+- API 키: 브라우저가 아닌 프로그램은 `Authorization: Bearer <키>`로 호출한다. 허용된 GitHub 계정과 같은 권한이고 CSRF 토큰이 필요 없다. 서버 설정 `API_KEY_SHA256`에는 해시만 두며, 비우면 꺼진다. `ALLOWED_GITHUB_IDS`가 정확히 하나일 때만 켤 수 있다. 계정이 한 번은 로그인한 상태여야 한다.
+  - 만들기: `KEY=$(openssl rand -hex 32); printf %s "$KEY" | shasum -a 256` 의 해시를 설정에 넣고, `$KEY`는 호출하는 쪽에만 저장한다. 해시를 바꾸거나 비우고 다시 배포하면 이전 키는 막힌다.
 - 새 공개 경로를 추가하면 `@Public()`을 붙이고, 이유를 테스트에 남긴다.
 
 ## 공통 규약 (기존 서버와 같다)
