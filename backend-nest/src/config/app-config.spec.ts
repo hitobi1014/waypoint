@@ -54,6 +54,14 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...BASE, ALLOWED_GITHUB_IDS: 'octocat' })).toThrow(/ALLOWED_GITHUB_IDS/);
   });
 
+  it('API 키는 SHA-256 해시로만 받고, 허용 계정이 하나일 때만 켤 수 있다', () => {
+    const hash = 'a'.repeat(64);
+    expect(loadConfig({ ...BASE, API_KEY_SHA256: hash }).API_KEY_SHA256).toBe(hash);
+    expect(loadConfig({ ...BASE, API_KEY_SHA256: '' }).API_KEY_SHA256).toBeUndefined();
+    expect(() => loadConfig({ ...BASE, API_KEY_SHA256: 'plain-key' })).toThrow(/API_KEY_SHA256/);
+    expect(() => loadConfig({ ...BASE, API_KEY_SHA256: hash, ALLOWED_GITHUB_IDS: '1,2' })).toThrow(/API_KEY_SHA256/);
+  });
+
   describe('테스트 로그인', () => {
     const local = { DATABASE_URL: BASE.DATABASE_URL, APP_PROFILE: 'local', TEST_LOGIN_ENABLED: 'true' };
 

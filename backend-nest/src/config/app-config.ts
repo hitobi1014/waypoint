@@ -64,6 +64,14 @@ const envSchema = z
       )
       .pipe(z.array(z.string().regex(/^[1-9]\d{0,15}$/, 'GitHub 숫자 ID 여야 합니다')))
       .transform((ids) => ids.map(Number)),
+    /** API 키의 SHA-256 해시(16진수 64자). 비어 있으면 API 키 인증이 꺼진다. 키 원문은 넣지 않는다 */
+    API_KEY_SHA256: z.preprocess(
+      emptyAsUndefined,
+      z
+        .string()
+        .regex(/^[0-9a-f]{64}$/i, 'SHA-256 해시(16진수 64자)여야 합니다')
+        .optional(),
+    ),
     /** 세션/CSRF 쿠키의 Secure 속성. 로컬(http)에서만 false */
     SESSION_COOKIE_SECURE: booleanEnv(true),
     /** 테스트 로그인. local/dev 프로필에서만 동작한다 (운영에서는 켜지 않는다) */
@@ -82,6 +90,10 @@ const envSchema = z
     }
     if (Boolean(env.GITHUB_CLIENT_ID) !== Boolean(env.GITHUB_CLIENT_SECRET)) {
       missing('GITHUB_CLIENT_SECRET', 'GITHUB_CLIENT_ID 와 GITHUB_CLIENT_SECRET 은 함께 지정해야 합니다');
+    }
+    // 키는 한 계정의 권한으로 동작하므로 누구인지 분명해야 한다
+    if (env.API_KEY_SHA256 && env.ALLOWED_GITHUB_IDS.length !== 1) {
+      missing('API_KEY_SHA256', 'API 키를 쓰려면 ALLOWED_GITHUB_IDS 가 정확히 하나여야 합니다');
     }
     if (env.TEST_LOGIN_ENABLED && (env.APP_PROFILE === 'local' || env.APP_PROFILE === 'dev')) {
       if (!env.TEST_LOGIN_USERNAME) missing('TEST_LOGIN_USERNAME', '테스트 로그인을 켜려면 필요합니다');

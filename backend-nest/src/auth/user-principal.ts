@@ -7,7 +7,7 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
-      /** AuthGuard 가 세션으로 인증한 사용자 */
+      /** AuthGuard 가 세션이나 API 키로 인증한 사용자 */
       principal?: UserPrincipal;
     }
   }

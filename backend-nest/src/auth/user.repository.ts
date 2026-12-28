@@ -16,6 +16,11 @@ export class UserRepository extends BaseRepository {
     return user;
   }
 
+  async findByGithubId(githubId: number): Promise<UserRow | undefined> {
+    const [user] = await this.db.select().from(users).where(eq(users.githubId, githubId));
+    return user;
+  }
+
   /** 사용자 행을 잠그고 조회한다 (SELECT ... FOR UPDATE). 같은 계정의 쓰기를 한 줄로 세울 때 쓴다 */
   async findByIdForUpdate(id: number): Promise<UserRow | undefined> {
     const [user] = await this.db.select().from(users).where(eq(users.id, id)).for('update');

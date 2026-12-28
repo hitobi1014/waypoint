@@ -111,11 +111,12 @@ jobs:
         env:
           FRONTEND_URL: ${{ vars.FRONTEND_URL }}
           ALLOWED_GITHUB_IDS: ${{ vars.ALLOWED_GITHUB_IDS }}
+          API_KEY_SHA256: ${{ vars.API_KEY_SHA256 }}
           OAUTH_CLIENT_ID: ${{ vars.OAUTH_CLIENT_ID }}
           OAUTH_REDIRECT_URI: ${{ vars.OAUTH_REDIRECT_URI }}
           TEST_LOGIN_USERNAME: ${{ vars.TEST_LOGIN_USERNAME }}
         run: |
-          common="DB_SSL=require,DB_POOL_SIZE=5,TRUST_PROXY=1,LOG_LEVEL=info,SESSION_COOKIE_SECURE=true,FRONTEND_URL=${FRONTEND_URL},ALLOWED_GITHUB_IDS=${ALLOWED_GITHUB_IDS}"
+          common="DB_SSL=require,DB_POOL_SIZE=5,TRUST_PROXY=1,LOG_LEVEL=info,SESSION_COOKIE_SECURE=true,FRONTEND_URL=${FRONTEND_URL},ALLOWED_GITHUB_IDS=${ALLOWED_GITHUB_IDS},API_KEY_SHA256=${API_KEY_SHA256}"
           if [ "$TARGET" = "production" ]; then
             env_vars="APP_PROFILE=prod,${common},GITHUB_CLIENT_ID=${OAUTH_CLIENT_ID},GITHUB_REDIRECT_URI=${OAUTH_REDIRECT_URI}"
             secrets="DATABASE_URL=pms-database-url:latest,GITHUB_CLIENT_SECRET=pms-github-client-secret:latest"
