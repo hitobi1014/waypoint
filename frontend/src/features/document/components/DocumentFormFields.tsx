@@ -10,19 +10,20 @@ import {
 import { useLabels } from '@/features/label/api/useLabels.ts';
 import { LabelField } from '@/features/ticket/components/fields/LabelField.tsx';
 import { MilestoneIdField } from '@/features/ticket/components/fields/MilestoneIdField.tsx';
-import { useIsMobile } from '@/hooks/useMediaQuery.ts';
 
 interface DocumentFormFieldsProps {
   form: UseFormReturn<DocumentFormValues>;
   projectId: number;
+  /** 저장 중이거나 임시 저장을 고르기 전 */
+  disabled: boolean;
 }
 
 export const DocumentFormFields = ({
   form,
   projectId,
+  disabled,
 }: DocumentFormFieldsProps) => {
   const { data: labels = [] } = useLabels();
-  const isMobile = useIsMobile();
   const { errors } = form.formState;
 
   return (
@@ -76,12 +77,13 @@ export const DocumentFormFields = ({
           render={({ field }) => (
             <MarkdownEditor
               id="document-content"
+              aria-label="본문"
               value={field.value}
               onChange={field.onChange}
-              defaultMode={isMobile ? 'edit' : 'split'}
               maxLength={DOCUMENT_CONTENT_MAX_LENGTH}
+              disabled={disabled}
               aria-invalid={!!errors.content}
-              className="[&_textarea]:min-h-96"
+              className="[&_.tiptap]:min-h-96 [&_textarea]:min-h-96"
             />
           )}
         />

@@ -1,12 +1,11 @@
-import { Columns2, Eye, Pencil, type LucideIcon } from 'lucide-react';
+import { Code, Pencil, type LucideIcon } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
-export type MarkdownMode = 'edit' | 'split' | 'preview';
+export type MarkdownMode = 'rich' | 'source';
 
 const MODES: { value: MarkdownMode; label: string; Icon: LucideIcon }[] = [
-  { value: 'edit', label: '편집', Icon: Pencil },
-  { value: 'split', label: '편집과 미리보기', Icon: Columns2 },
-  { value: 'preview', label: '미리보기', Icon: Eye },
+  { value: 'rich', label: '서식 편집', Icon: Pencil },
+  { value: 'source', label: '마크다운 원문', Icon: Code },
 ];
 
 interface MarkdownModeToggleProps {
@@ -14,7 +13,7 @@ interface MarkdownModeToggleProps {
   onChange: (mode: MarkdownMode) => void;
 }
 
-/** 편집 / 분할 / 미리보기 중 하나를 고르는 아이콘 토글 */
+/** 서식 편집 / 마크다운 원문 중 하나를 고르는 아이콘 토글 */
 export function MarkdownModeToggle({
   value,
   onChange,

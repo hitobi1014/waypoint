@@ -266,6 +266,7 @@ export function ProjectForm({ mode, initialData }: ProjectFormProps) {
                 render={({ field, fieldState }) => (
                   <MarkdownEditor
                     id="project-description"
+                    aria-label="설명"
                     placeholder="프로젝트에 대한 간단한 설명을 입력하세요"
                     value={field.value ?? ''}
                     onChange={field.onChange}

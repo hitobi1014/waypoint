@@ -64,6 +64,9 @@ export const DocumentForm = ({
   });
   const { blocker, allowLeave } = useLeaveWarning(isDirty);
 
+  // 임시 저장을 되살릴지 고르기 전이나 저장 중에는 입력을 막는다
+  const isLocked = !!draft.pending || isSubmitting;
+
   const restoreDraft = () => {
     if (!draft.pending) return;
     form.reset(draft.pending.values, { keepDefaultValues: true });
@@ -114,7 +117,7 @@ export const DocumentForm = ({
       <Button
         type="submit"
         className="flex-[2] md:flex-none"
-        disabled={isSubmitting || !!draft.pending}
+        disabled={isLocked}
       >
         저장
       </Button>
@@ -151,12 +154,12 @@ export const DocumentForm = ({
             </span>
           }
         >
-          {/* 고르기 전이나 저장 중에는 입력을 막는다 */}
-          <fieldset
-            disabled={!!draft.pending || isSubmitting}
-            className="min-w-0"
-          >
-            <DocumentFormFields form={form} projectId={projectId} />
+          <fieldset disabled={isLocked} className="min-w-0">
+            <DocumentFormFields
+              form={form}
+              projectId={projectId}
+              disabled={isLocked}
+            />
           </fieldset>
         </PixelPanel>
       </main>
