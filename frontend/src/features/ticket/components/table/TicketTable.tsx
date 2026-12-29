@@ -12,6 +12,7 @@ import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMen
 import { formatDisplayDate, formatDisplayDateTime } from '@/utils/dateUtils.ts';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
+import { TicketIdBadges } from '@/features/ticket/components/TicketIdBadges.tsx';
 import { TicketLabelCell } from '@/features/ticket/components/table/TicketLabelCell.tsx';
 import { EmptyTicketTable } from '@/features/ticket/components/table/EmptyTicketTable.tsx';
 import { TicketTableSkeleton } from '@/features/ticket/components/table/TicketTableSkeleton.tsx';
@@ -31,13 +32,14 @@ export const TicketTable = ({
 }: TicketTableProps) => {
   const projectId = useProjectIdParam();
   // 헤더 컬럼 수와 맞출 것 (프로젝트 컬럼은 프로젝트 필터 선택 시 숨김)
-  const columnCount = projectId === undefined ? 10 : 9;
+  const columnCount = projectId === undefined ? 11 : 10;
 
   return (
     // 스크롤 컨테이너가 남은 높이를 채우고, 헤더는 sticky로 고정한다
     <Table containerClassName="min-h-0 flex-1 scrollbar-subtle">
       <TableHeader className="bg-card sticky top-0 z-10">
         <TableRow>
+          <TableHead>ID</TableHead>
           <TableHead>제목</TableHead>
           <TableHead>상태</TableHead>
           <TableHead>우선순위</TableHead>
@@ -70,6 +72,12 @@ export const TicketTable = ({
                 }
               }}
             >
+              <TableCell>
+                <TicketIdBadges
+                  projectId={ticket.projectId}
+                  ticketId={ticket.id}
+                />
+              </TableCell>
               <TableCell className="max-w-64">
                 <div className="flex items-center gap-2">
                   <span className="truncate" title={ticket.title}>

@@ -17,9 +17,9 @@ export const TicketTableSkeleton = ({
         <TableRow key={rowIndex} className="hover:bg-transparent">
           {Array.from({ length: columnCount }).map((_, columnIndex) => (
             <TableCell key={columnIndex}>
-              {/* 첫 컬럼(제목)은 넓게, 나머지는 짧게 */}
+              {/* 둘째 컬럼(제목)은 넓게, 나머지는 짧게 */}
               <Skeleton
-                className={columnIndex === 0 ? 'h-4 w-40' : 'h-4 w-16'}
+                className={columnIndex === 1 ? 'h-4 w-40' : 'h-4 w-16'}
               />
             </TableCell>
           ))}

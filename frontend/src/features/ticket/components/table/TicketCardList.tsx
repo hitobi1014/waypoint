@@ -5,6 +5,7 @@ import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LabelDotBadge } from '@/features/label/components/LabelDotBadge.tsx';
 import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
+import { TicketIdBadges } from '@/features/ticket/components/TicketIdBadges.tsx';
 import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMenu.tsx';
 import { formatDisplayDate } from '@/utils/dateUtils.ts';
 
@@ -53,7 +54,13 @@ export const TicketCardList = ({
           className="bg-card pixel-border flex cursor-pointer flex-col gap-2 p-3"
         >
           <div className="flex items-start justify-between gap-2">
-            <h4 className="line-clamp-2 min-w-0">{ticket.title}</h4>
+            <div className="flex min-w-0 flex-col gap-2">
+              <TicketIdBadges
+                projectId={ticket.projectId}
+                ticketId={ticket.id}
+              />
+              <h4 className="line-clamp-2">{ticket.title}</h4>
+            </div>
             <TicketActionsMenu onDelete={() => onDelete(ticket)} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
