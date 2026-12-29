@@ -19,6 +19,7 @@ import { useCalendarMilestones } from '@/features/calendar/api/useCalendarMilest
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/toast.tsx';
 import { CalendarEvent } from '@/features/calendar/components/CalendarEvent.tsx';
+import { useCalendarAutoSize } from '@/features/calendar/hooks/useCalendarAutoSize.ts';
 import { useCalendarUIStore } from '@/features/calendar/store.ts';
 import '@/features/calendar/calendar.css';
 import type { EventDropArg } from '@fullcalendar/core';
@@ -42,6 +43,7 @@ export const CalendarView = () => {
   const setIncludeSubtasks = useCalendarUIStore((s) => s.setIncludeSubtasks);
 
   const ref = useRef<FullCalendar>(null);
+  const containerRef = useCalendarAutoSize(ref);
   const navigate = useNavigate();
 
   // 기본값(= [])을 구조분해에서 주면 data가 없을 때 렌더링마다 새 배열이 생긴다.
@@ -125,7 +127,10 @@ export const CalendarView = () => {
         onToday={() => ref.current?.getApi().today()}
       />
       {/*  컨텐츠*/}
-      <div className="calendar min-h-0 flex-1 md:min-h-[28rem]">
+      <div
+        ref={containerRef}
+        className="calendar min-h-0 flex-1 md:min-h-[28rem]"
+      >
         <FullCalendar
           ref={ref}
           plugins={[dayGridPlugin, listPlugin, interactionPlugin]}

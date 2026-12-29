@@ -30,6 +30,8 @@ import { Circle } from 'pixelarticons/react/Circle.js';
 import { Square } from 'pixelarticons/react/Square.js';
 import { Play } from 'pixelarticons/react/Play.js';
 import { Eye } from 'pixelarticons/react/Eye.js';
+import { ArrowBarLeft } from 'pixelarticons/react/ArrowBarLeft.js';
+import { ArrowBarRight } from 'pixelarticons/react/ArrowBarRight.js';
 import { ArrowsHorizontal } from 'pixelarticons/react/ArrowsHorizontal.js';
 import { Zap } from 'pixelarticons/react/Zap.js';
 import { Clock } from 'pixelarticons/react/Clock.js';
@@ -69,6 +71,8 @@ export const ICONS = {
   'arrow-down': ArrowDown,
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,
+  'panel-close': ArrowBarLeft,
+  'panel-open': ArrowBarRight,
   'external-link': ExternalLink,
   layout: Layout,
   tag: Label,
