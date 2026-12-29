@@ -5,6 +5,7 @@ import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
 import ProjectProgressBar from '@/features/project/components/ProjectProgressBar.tsx';
 import CustomBadge from '@/components/CustomBadge.tsx';
+import { IdBadge } from '@/components/IdBadge.tsx';
 
 interface ProjectCardProps {
   project: ProjectListItem;
@@ -29,8 +30,11 @@ export function ProjectCard({ project, onClick }: ProjectCardProps) {
       }}
     >
       <CardHeader>
-        <div className="flex items-start justify-between">
-          <h3 className="text-foreground">{project.name}</h3>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
+            <IdBadge type="project" id={project.id} />
+            <h3 className="text-foreground">{project.name}</h3>
+          </div>
           <CustomBadge
             label={statusInfo.label}
             className={statusInfo.badgeClassName}

@@ -7,6 +7,7 @@ import {
   TableRow,
 } from '@/components/ui/table.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
+import { IdBadge } from '@/components/IdBadge.tsx';
 import type { ProjectListItem } from '@/features/project/types.ts';
 import { PixelBar } from '@/components/pixel/PixelBar.tsx';
 import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
@@ -22,6 +23,7 @@ export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
     <Table>
       <TableHeader>
         <TableRow>
+          <TableHead>ID</TableHead>
           <TableHead className="text-center">프로젝트명</TableHead>
           <TableHead className="text-center">상태</TableHead>
           <TableHead className="text-center">진행률</TableHead>
@@ -52,6 +54,9 @@ export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
                 if (e.key === 'Enter') onProjectClick?.(project);
               }}
             >
+              <TableCell>
+                <IdBadge type="project" id={project.id} />
+              </TableCell>
               <TableCell>{project.name}</TableCell>
               <TableCell className="text-center">
                 <Badge className={statusInfo.badgeClassName}>
