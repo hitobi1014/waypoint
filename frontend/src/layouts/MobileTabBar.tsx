@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { PlayerMascot } from '@/features/player/components/PlayerMascot.tsx';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import type { PixelIconName } from '@/components/pixel/pixelIcons.ts';
-import { isPathActive } from '@/layouts/navigation.ts';
+import { isFormPath, isPathActive } from '@/layouts/navigation.ts';
 import { cn } from '@/lib/utils.ts';
 
 interface TabItem {
@@ -20,14 +20,12 @@ const TABS: TabItem[] = [
   { path: '/my', label: 'MY', icon: 'mascot' },
 ];
 
-// 생성/수정 화면은 하단 버튼이 이미 있어서 탭바를 숨긴다
-const HIDDEN_PATH = /\/(new|edit)$/;
-
 // 모바일(md 미만) 하단 내비게이션. 데스크톱은 Sidebar 를 쓴다
 export const MobileTabBar = () => {
   const { pathname } = useLocation();
 
-  if (HIDDEN_PATH.test(pathname)) return null;
+  // 생성/수정 화면은 하단 버튼이 이미 있어서 탭바를 숨긴다
+  if (isFormPath(pathname)) return null;
 
   return (
     <nav

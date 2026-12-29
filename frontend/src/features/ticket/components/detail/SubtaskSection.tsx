@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
 import { PixelBar } from '@/components/pixel/PixelBar.tsx';
@@ -9,6 +9,7 @@ import { SubtaskItem } from '@/features/ticket/components/detail/SubtaskItem.tsx
 import { useStatusUpdateTicket } from '@/features/ticket/api/useTickets.ts';
 import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 import type { Ticket } from '@/features/ticket/types.ts';
+import { usePageShortcuts } from '@/hooks/usePageShortcuts.ts';
 import { toast } from '@/components/ui/toast.tsx';
 import { TICKET_STATUS_UPDATE_FAILURE_MESSAGE } from '@/features/ticket/constants/apiMessage.ts';
 
@@ -20,6 +21,16 @@ interface SubtaskSectionProps {
 export const SubtaskSection = ({ ticket }: SubtaskSectionProps) => {
   const queryClient = useQueryClient();
   const updateStatus = useStatusUpdateTicket();
+  const navigate = useNavigate();
+  const createPath = `/tickets/${ticket.id}/subtasks/new`;
+  usePageShortcuts([
+    {
+      code: 'KeyS',
+      keyText: 'S',
+      label: '서브태스크 추가',
+      action: () => navigate(createPath),
+    },
+  ]);
 
   const handleToggle = (subtaskId: number, status: TicketStatus) => {
     updateStatus.mutate(
@@ -62,7 +73,7 @@ export const SubtaskSection = ({ ticket }: SubtaskSectionProps) => {
           variant="outline"
           size="sm"
           nativeButton={false}
-          render={<Link to={`/tickets/${ticket.id}/subtasks/new`} />}
+          render={<Link to={createPath} />}
         >
           <PixelIcon name="plus" />
           서브태스크 추가
