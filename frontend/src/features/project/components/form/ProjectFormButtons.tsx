@@ -1,4 +1,6 @@
+import { SubmitShortcutHint } from '@/components/SubmitShortcutHint.tsx';
 import { Button } from '@/components/ui/button';
+import { SUBMIT_KEYS } from '@/lib/platform.ts';
 import { cn } from '@/lib/utils.ts';
 import type { FormMode } from '@/types/form.ts';
 
@@ -41,6 +43,7 @@ export const ProjectFormButtons = ({
           type="submit"
           className={cn(stretch && 'flex-[2]')}
           disabled={isSubmitting}
+          aria-keyshortcuts={SUBMIT_KEYS}
         >
           {isSubmitting
             ? mode === 'create'
@@ -49,6 +52,7 @@ export const ProjectFormButtons = ({
             : mode === 'create'
               ? '생성'
               : '저장'}
+          <SubmitShortcutHint />
         </Button>
       </div>
     </div>

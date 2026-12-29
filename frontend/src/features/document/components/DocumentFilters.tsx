@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Input } from '@/components/ui/input';
+import { usePageShortcuts } from '@/hooks/usePageShortcuts.ts';
 import type { Label } from '@/features/label/types.ts';
 import { cn } from '@/lib/utils.ts';
 
@@ -17,6 +19,16 @@ export const DocumentFilters = ({
   labelId,
   onLabelChange,
 }: DocumentFiltersProps) => {
+  const searchRef = useRef<HTMLInputElement>(null);
+  usePageShortcuts([
+    {
+      code: 'Slash',
+      keyText: '/',
+      label: '문서 제목 검색',
+      action: () => searchRef.current?.focus(),
+    },
+  ]);
+
   const chip = (id: number | null, name: string) => (
     <button
       key={id ?? 'all'}
@@ -37,6 +49,7 @@ export const DocumentFilters = ({
   return (
     <div className="flex flex-col gap-3">
       <Input
+        ref={searchRef}
         aria-label="문서 제목 검색"
         placeholder="제목 검색"
         value={query}

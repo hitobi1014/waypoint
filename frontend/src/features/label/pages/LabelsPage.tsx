@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { Mascot } from '@/components/pixel/Mascot.tsx';
 import type { MascotState } from '@/components/pixel/mascot/sprites.ts';
@@ -15,6 +15,7 @@ import { toast } from '@/components/ui/toast.tsx';
 import { LabelFormDialog } from '@/features/label/components/LabelFormDialog.tsx';
 import { LabelRow } from '@/features/label/components/LabelRow.tsx';
 import { useDeleteLabel, useLabels } from '@/features/label/api/useLabels.ts';
+import { usePageShortcuts } from '@/hooks/usePageShortcuts.ts';
 import type { Label } from '@/features/label/types.ts';
 import { matchesKoreanSearch } from '@/lib/searchUtils.ts';
 
@@ -25,6 +26,21 @@ export const LabelsPage = () => {
   const deleteLabel = useDeleteLabel();
   const [query, setQuery] = useState('');
   const [modal, setModal] = useState<ModalState>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  usePageShortcuts([
+    {
+      code: 'Slash',
+      keyText: '/',
+      label: '라벨 검색',
+      action: () => searchRef.current?.focus(),
+    },
+    {
+      code: 'KeyL',
+      keyText: 'L',
+      label: '새 라벨',
+      action: () => setModal({ mode: 'create' }),
+    },
+  ]);
 
   const filteredLabels = useMemo(
     () => labels.filter((label) => matchesKoreanSearch(label.name, query)),
@@ -105,6 +121,7 @@ export const LabelsPage = () => {
             className="text-muted-foreground absolute top-3 left-2 size-4"
           />
           <Input
+            ref={searchRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="라벨 검색"

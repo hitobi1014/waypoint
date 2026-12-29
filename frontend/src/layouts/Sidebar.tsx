@@ -2,36 +2,14 @@ import { Fragment } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { IconTooltip } from '@/components/pixel/IconTooltip.tsx';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
-import type { PixelIconName } from '@/components/pixel/pixelIcons.ts';
 import { Button } from '@/components/ui/button.tsx';
 import { TooltipProvider } from '@/components/ui/tooltip.tsx';
 import { UserMenu } from '@/features/auth/components/UserMenu.tsx';
 import { SidebarPlayerStatus } from '@/features/player/components/SidebarPlayerStatus.tsx';
+import { MENU_GROUPS } from '@/layouts/menus.ts';
 import { isPathActive } from '@/layouts/navigation.ts';
 import { useLayoutUIStore } from '@/layouts/store.ts';
 import { cn } from '@/lib/utils.ts';
-
-interface MenuItem {
-  path: string;
-  icon: PixelIconName;
-  label: string;
-}
-
-// 그룹 사이에는 점선 구분선이 표시된다
-const menuGroups: MenuItem[][] = [
-  [
-    { path: '/', icon: 'layout', label: '대시보드' },
-    { path: '/projects', icon: 'folder', label: '프로젝트' },
-    { path: '/tickets', icon: 'list', label: '티켓' },
-    { path: '/calendar', icon: 'calendar', label: '캘린더' },
-  ],
-  [
-    { path: '/my', icon: 'home', label: '내 캐릭터' },
-    { path: '/quests', icon: 'flag', label: '퀘스트' },
-    { path: '/achievements', icon: 'book', label: '도감' },
-    { path: '/labels', icon: 'tag', label: '라벨' },
-  ],
-];
 
 export default function Sidebar() {
   const location = useLocation();
@@ -85,7 +63,7 @@ export default function Sidebar() {
           aria-label="주 메뉴"
           className={cn('flex flex-col gap-1', collapsed ? 'px-2 py-4' : 'p-4')}
         >
-          {menuGroups.map((group, groupIndex) => (
+          {MENU_GROUPS.map((group, groupIndex) => (
             <Fragment key={groupIndex}>
               {groupIndex > 0 && (
                 <div

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { CustomFieldLabel } from '@/components/CustomFieldLabel.tsx';
@@ -11,6 +12,8 @@ import {
   mascotNameSchema,
 } from '@/features/player/schemas/mascotName.ts';
 
+import { useSubmitShortcut } from '@/hooks/useSubmitShortcut.ts';
+
 export const MascotNameForm = ({ mascotName }: { mascotName: string }) => {
   const updateSettings = useUpdatePlayerSettings();
   const form = useForm<MascotNameFormValues>({
@@ -20,6 +23,9 @@ export const MascotNameForm = ({ mascotName }: { mascotName: string }) => {
     resetOptions: { keepDirtyValues: true },
   });
   const { errors, isDirty } = form.formState;
+
+  const formRef = useRef<HTMLFormElement>(null);
+  useSubmitShortcut(formRef, !isDirty || updateSettings.isPending);
 
   const submit = form.handleSubmit((values) =>
     updateSettings.mutate(values, {
@@ -42,7 +48,7 @@ export const MascotNameForm = ({ mascotName }: { mascotName: string }) => {
   );
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form ref={formRef} onSubmit={submit} noValidate>
       <Field>
         <CustomFieldLabel htmlFor="mascot-name">이름</CustomFieldLabel>
         <div className="flex gap-3">

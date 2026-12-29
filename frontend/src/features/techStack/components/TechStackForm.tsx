@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { CustomFieldLabel } from '@/components/CustomFieldLabel.tsx';
+import { SubmitShortcutHint } from '@/components/SubmitShortcutHint.tsx';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError } from '@/components/ui/field.tsx';
 import { Input } from '@/components/ui/input';
@@ -19,7 +20,9 @@ import {
   type TechStackFormValues,
 } from '@/features/techStack/schemas/techStackSchema.ts';
 import type { TechStack } from '@/features/techStack/types.ts';
+import { useSubmitShortcut } from '@/hooks/useSubmitShortcut.ts';
 import { ApiError } from '@/lib/api.ts';
+import { SUBMIT_KEYS } from '@/lib/platform.ts';
 
 interface TechStackFormProps {
   projectId: number;
@@ -49,6 +52,8 @@ export const TechStackForm = ({
     },
   });
   const { errors, isSubmitting } = form.formState;
+  const formRef = useRef<HTMLFormElement>(null);
+  useSubmitShortcut(formRef, isSubmitting);
 
   const save = async (values: TechStackFormValues, keepOpen: boolean) => {
     const data = {
@@ -89,6 +94,7 @@ export const TechStackForm = ({
 
   return (
     <form
+      ref={formRef}
       onSubmit={form.handleSubmit((values) => save(values, false))}
       className="flex flex-col gap-4"
     >
@@ -176,8 +182,10 @@ export const TechStackForm = ({
           type="submit"
           className="flex-1 md:flex-none"
           disabled={isSubmitting}
+          aria-keyshortcuts={SUBMIT_KEYS}
         >
           저장
+          <SubmitShortcutHint />
         </Button>
       </div>
     </form>

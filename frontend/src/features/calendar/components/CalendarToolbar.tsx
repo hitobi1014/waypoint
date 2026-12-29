@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { usePageShortcuts } from '@/hooks/usePageShortcuts.ts';
 
 interface CalendarToolbarProps {
   title: string; // 년월 표기, ex. 2026년 11월
@@ -48,6 +49,12 @@ export const CalendarToolbar = ({
   onNext,
   onToday,
 }: CalendarToolbarProps) => {
+  usePageShortcuts([
+    { code: 'ArrowLeft', keyText: '←', label: '이전 기간', action: onPrev },
+    { code: 'ArrowRight', keyText: '→', label: '다음 기간', action: onNext },
+    { code: 'KeyT', keyText: 'T', label: '오늘로 이동', action: onToday },
+  ]);
+
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div className="flex flex-wrap items-center gap-2">

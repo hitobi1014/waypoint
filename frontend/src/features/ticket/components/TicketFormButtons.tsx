@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { SubmitShortcutHint } from '@/components/SubmitShortcutHint.tsx';
-import { isMac } from '@/lib/platform.ts';
+import { SUBMIT_KEYS } from '@/lib/platform.ts';
 import { cn } from '@/lib/utils.ts';
 
 interface TicketFormButtonsProps {
@@ -30,7 +30,7 @@ export const TicketFormButtons = ({
       type="submit"
       className={cn(stretch && 'flex-[2]')}
       disabled={isSubmitting}
-      aria-keyshortcuts={isMac ? 'Meta+Enter' : 'Control+Enter'}
+      aria-keyshortcuts={SUBMIT_KEYS}
     >
       {submitLabel}
       <SubmitShortcutHint />

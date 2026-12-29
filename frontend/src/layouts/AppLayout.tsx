@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { AchievementAnnouncer } from '@/features/achievement/components/AchievementAnnouncer.tsx';
 import { QuestAnnouncer } from '@/features/quest/components/QuestAnnouncer.tsx';
 import { LevelUpAnnouncer } from '@/features/player/components/LevelUpAnnouncer.tsx';
+import { Shortcuts } from '@/features/shortcut/components/Shortcuts.tsx';
 import { MobileTabBar } from '@/layouts/MobileTabBar.tsx';
 import Sidebar from '@/layouts/Sidebar.tsx';
 
@@ -23,6 +24,7 @@ export function AppLayout() {
         <Outlet />
       </main>
       <MobileTabBar />
+      <Shortcuts />
       <LevelUpAnnouncer />
       <AchievementAnnouncer />
       <QuestAnnouncer />

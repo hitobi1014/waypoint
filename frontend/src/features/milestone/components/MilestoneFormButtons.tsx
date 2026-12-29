@@ -1,5 +1,7 @@
+import { SubmitShortcutHint } from '@/components/SubmitShortcutHint.tsx';
 import { Button } from '@/components/ui/button';
 import { MILESTONE_STATUS_CONFIG } from '@/features/milestone/constants/milestoneStatus.ts';
+import { SUBMIT_KEYS } from '@/lib/platform.ts';
 import { cn } from '@/lib/utils.ts';
 import type { FormMode } from '@/types/form.ts';
 
@@ -48,8 +50,10 @@ export const MilestoneFormButtons = ({
           type="submit"
           className={cn(stretch && 'flex-[2]')}
           disabled={isSubmitting}
+          aria-keyshortcuts={SUBMIT_KEYS}
         >
           {mode === 'create' ? '생성' : '수정'}
+          <SubmitShortcutHint />
         </Button>
       </div>
     </div>
