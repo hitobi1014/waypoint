@@ -2,8 +2,12 @@
   "name": "waypoint",
   "private": true,
   "scripts": {
-    "dev": "docker start pms-postgres && pnpm run \"/^dev:/\"",
+    "install:all": "pnpm --dir backend-nest install && pnpm --dir frontend install",
+    "dev": "pnpm run \"/^dev:/\"",
     "dev:be": "cd backend-nest && node --env-file=.env node_modules/@nestjs/cli/bin/nest.js start --watch",
-    "dev:fe": "pnpm --dir frontend dev"
+    "dev:fe": "pnpm --dir frontend dev",
+    "build": "pnpm --dir backend-nest build && pnpm --dir frontend build",
+    "db:check": "cd backend-nest && node --env-file=.env scripts/check-db.mjs",
+    "db:start": "docker start pms-postgres"
   }
 }
