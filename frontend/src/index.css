@@ -479,3 +479,53 @@ p {
         padding: 0 0.15em;
     }
 }
+
+/*
+ * 서식 편집기(RichMarkdownEditor). 본문 모양은 위의 prose 를 읽기 화면과 함께 쓰고,
+ * 여기서는 편집기의 HTML 구조가 달라 어긋나는 곳만 맞춘다
+ */
+@layer utilities {
+    .markdown-rich-editor .tiptap p.is-editor-empty:first-child::before {
+        content: attr(data-placeholder);
+        float: left;
+        height: 0;
+        color: var(--muted-foreground);
+        pointer-events: none;
+    }
+    /* 체크리스트: <li><label>체크박스</label><div>내용</div></li> 구조라 나란히 놓는다 */
+    .markdown-rich-editor ul[data-type='taskList'] {
+        list-style: none;
+        padding-inline-start: 0.2em;
+    }
+    .markdown-rich-editor ul[data-type='taskList'] > li {
+        display: flex;
+        gap: 0.5em;
+        padding-inline-start: 0;
+    }
+    .markdown-rich-editor ul[data-type='taskList'] > li > div {
+        flex: 1;
+        min-width: 0;
+    }
+    /* 편집기는 항목 내용을 항상 문단으로 감싼다. 읽기 화면처럼 간격 없이 보여준다 */
+    .markdown-rich-editor .tiptap li > p,
+    .markdown-rich-editor .tiptap li > div > p,
+    .markdown-rich-editor .tiptap :is(th, td) > p {
+        margin-block: 0;
+    }
+    /* 표: 좁은 화면에서는 칸을 찌그러뜨리지 않고 옆으로 넘겨 본다 */
+    .markdown-rich-editor .tableWrapper {
+        overflow-x: auto;
+        margin-block: 1.75em;
+    }
+    .markdown-rich-editor .tableWrapper > table {
+        margin-block: 0;
+    }
+    .markdown-rich-editor .tableWrapper :is(th, td) {
+        min-width: 7rem;
+        padding: 0.571em;
+        text-align: start;
+    }
+    .markdown-rich-editor .tableWrapper :is(th, td):first-child {
+        padding-inline-start: 0;
+    }
+}

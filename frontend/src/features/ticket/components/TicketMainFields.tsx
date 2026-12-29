@@ -38,6 +38,7 @@ export const TicketMainFields = () => {
           render={({ field, fieldState }) => (
             <MarkdownEditor
               id="ticket-description"
+              aria-label="설명"
               value={field.value ?? ''}
               onChange={field.onChange}
               maxLength={TICKET_DESCRIPTION_MAX_LENGTH}

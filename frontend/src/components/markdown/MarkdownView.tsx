@@ -2,6 +2,7 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkFlexibleMarkers from 'remark-flexible-markers';
 import { cn } from '@/lib/utils.ts';
+import { PROSE_CLASS } from './proseClass';
 
 // 렌더링마다 새 배열을 만들지 않도록 바깥에 둔다
 // gfm: 표, 체크리스트, 취소선 / flexible-markers: ==형광펜==
@@ -34,14 +35,7 @@ interface MarkdownViewProps {
  */
 export function MarkdownView({ children, className }: MarkdownViewProps) {
   return (
-    <div
-      className={cn(
-        'prose prose-pixel max-w-none break-words',
-        // 마지막 문단 아래, 첫 요소 위의 여백은 바깥 레이아웃이 정한다
-        'prose-headings:mt-4 prose-headings:mb-2 [&>:first-child]:mt-0 [&>:last-child]:mb-0',
-        className,
-      )}
-    >
+    <div className={cn(PROSE_CLASS, className)}>
       <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
         {children}
       </ReactMarkdown>

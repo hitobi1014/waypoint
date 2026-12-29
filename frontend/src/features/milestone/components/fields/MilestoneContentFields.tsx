@@ -57,6 +57,7 @@ export const MilestoneDescriptionField = ({ form }: MilestoneFieldProps) => {
           render={({ field, fieldState }) => (
             <MarkdownEditor
               id="milestone-description"
+              aria-label="설명"
               placeholder="목표, 범위, 완료 기준을 적어두세요"
               value={field.value ?? ''}
               onChange={field.onChange}
