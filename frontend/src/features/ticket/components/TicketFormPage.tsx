@@ -3,10 +3,8 @@ import { FormProvider } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
-import { Button } from '@/components/ui/button';
-import { SubmitShortcutHint } from '@/components/SubmitShortcutHint.tsx';
 import { useSubmitShortcut } from '@/hooks/useSubmitShortcut.ts';
-import { isMac } from '@/lib/platform.ts';
+import { TicketFormButtons } from '@/features/ticket/components/TicketFormButtons.tsx';
 import { TicketMainFields } from '@/features/ticket/components/TicketMainFields.tsx';
 import { TicketMetaFields } from '@/features/ticket/components/TicketMetaFields.tsx';
 import { useTicketForm } from '@/features/ticket/hooks/useTicketForm.ts';
@@ -46,72 +44,73 @@ export const TicketFormPage = ({
   const formRef = useRef<HTMLFormElement>(null);
   useSubmitShortcut(formRef, form.formState.isSubmitting);
 
+  const buttonProps = {
+    submitLabel: isEdit
+      ? '저장'
+      : parentTicket
+        ? '서브태스크 만들기'
+        : '티켓 만들기',
+    isSubmitting: form.formState.isSubmitting,
+    onCancel: () => navigate(backTo),
+  };
+
   return (
     <FormProvider {...form}>
       <form
         ref={formRef}
         onSubmit={onSubmit}
-        className="flex flex-col gap-6 px-4 py-5 md:px-10 md:py-7"
+        className="flex flex-col max-md:h-full"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav
-            aria-label="경로"
-            className="text-muted-foreground flex items-center gap-2"
-          >
-            <Link
-              to={backTo}
-              className="hover:text-foreground flex items-center gap-1"
+        {/* 모바일은 이 영역만 스크롤한다. 하단 바가 스크롤 영역 밖에 있어야 입력 중인 줄이 바에 가려지지 않는다 */}
+        <div className="flex flex-col gap-6 px-4 py-5 max-md:min-h-0 max-md:flex-1 max-md:scroll-pb-6 max-md:overflow-auto max-md:overscroll-contain md:px-10 md:py-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <nav
+              aria-label="경로"
+              className="text-muted-foreground flex items-center gap-2"
             >
-              <PixelIcon name="chevron-left" />
-              {backLabel}
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="text-foreground">
-              {isEdit && initialData
-                ? `#${initialData.id} 수정`
-                : parentTicket
-                  ? '새 서브태스크'
-                  : '새 티켓'}
-            </span>
-          </nav>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate(backTo)}
-            >
-              취소
-            </Button>
-            <Button
-              type="submit"
-              disabled={form.formState.isSubmitting}
-              aria-keyshortcuts={isMac ? 'Meta+Enter' : 'Control+Enter'}
-            >
-              {isEdit
-                ? '저장'
-                : parentTicket
-                  ? '서브태스크 만들기'
-                  : '티켓 만들기'}
-              <SubmitShortcutHint />
-            </Button>
+              <Link
+                to={backTo}
+                className="hover:text-foreground flex items-center gap-1"
+              >
+                <PixelIcon name="chevron-left" />
+                {backLabel}
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span className="text-foreground">
+                {isEdit && initialData
+                  ? `#${initialData.id} 수정`
+                  : parentTicket
+                    ? '새 서브태스크'
+                    : '새 티켓'}
+              </span>
+            </nav>
+            {/* 모바일에서는 하단 고정 바에 버튼을 둔다 */}
+            <div className="hidden md:block">
+              <TicketFormButtons {...buttonProps} />
+            </div>
+          </div>
+
+          <h1 className="text-xl">
+            {isEdit
+              ? '티켓 수정'
+              : parentTicket
+                ? '새 서브태스크 만들기'
+                : '새 티켓 만들기'}
+          </h1>
+
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <PixelPanel title="내용">
+              <TicketMainFields />
+            </PixelPanel>
+            <PixelPanel title="속성">
+              <TicketMetaFields isProjectDisabled={isEdit || !!parentTicket} />
+            </PixelPanel>
           </div>
         </div>
 
-        <h1 className="text-xl">
-          {isEdit
-            ? '티켓 수정'
-            : parentTicket
-              ? '새 서브태스크 만들기'
-              : '새 티켓 만들기'}
-        </h1>
-
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-          <PixelPanel title="내용">
-            <TicketMainFields />
-          </PixelPanel>
-          <PixelPanel title="속성">
-            <TicketMetaFields isProjectDisabled={isEdit || !!parentTicket} />
-          </PixelPanel>
+        {/* 키보드가 열리면 화면 높이가 줄어(index.html 의 interactive-widget) 바도 키보드 위로 따라 올라온다 */}
+        <div className="bg-card border-px-line shrink-0 border-t-2 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
+          <TicketFormButtons {...buttonProps} stretch />
         </div>
       </form>
     </FormProvider>
