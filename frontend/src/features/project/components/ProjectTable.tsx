@@ -70,6 +70,8 @@ export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
                     label={`${project.name} 진행률`}
                     fillClassName={getProgressColor(project.progress)}
                     segments={10}
+                    // 좁은 화면에서도 칸이 보이는 폭. 넘치면 표가 가로로 스크롤된다
+                    className="min-w-28"
                   />
                   <span className="tabular-nums">{project.progress}%</span>
                 </div>
