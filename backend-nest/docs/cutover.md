@@ -45,10 +45,10 @@ Render(Kotlin) → Cloud Run(NestJS) 전환 절차. 사용자가 실행하는 �
      gcloud secrets add-iam-policy-binding $s --member=serviceAccount:$RUNTIME --role=roles/secretmanager.secretAccessor
    done
    ```
-2. GitHub Environment `production`을 만들고 `cloud-run.md` 7단계 표의 production 열을 채운다. Required reviewers에 본인을 지정하면 배포 전에 승인 단계가 생긴다.
+2. GitHub Environment `production`을 만들고 `cloud-run.md` 7단계 표의 production 열을 채운다. Required reviewers는 지정하지 않는다 (지정하면 자동 배포가 승인을 기다린다).
    - `FRONTEND_URL`, `OAUTH_REDIRECT_URI`는 **현재 Render 서비스에 설정된 값과 같아야** 한다 (`FRONTEND_URL`, `GITHUB_REDIRECT_URI`).
    - `ALLOWED_GITHUB_IDS`도 Render와 같은 값.
-3. Actions → backend-nest → Run workflow, **target: production**. 순서: 검사 → 이미지 → **Flyway(운영 DB에 V16 적용)** → Cloud Run(`pms-backend`) → 헬스체크.
+3. Actions → backend-nest → Run workflow, **target: production**. 순서: 검사 → 이미지 → **Flyway(운영 DB에 V16 적용)** → Cloud Run(`pms-backend`) 새 리비전 → 헬스체크 → 트래픽 전환.
 4. 프록시를 바꾸기 전에 Cloud Run 주소로 직접 확인한다.
    ```bash
    URL=$(gcloud run services describe pms-backend --region $REGION --format='value(status.url)')
@@ -112,6 +112,6 @@ Render(Kotlin) → Cloud Run(NestJS) 전환 절차. 사용자가 실행하는 �
 1. Kotlin 마지막 상태에 태그 `kotlin-final` 을 달고 `backend/`(Kotlin 소스, Gradle, Dockerfile)를 삭제한다.
 2. Flyway V1~V15를 `backend-nest/db/migration` 으로 옮겨 폴더를 하나로 합친다 (내용 변경 없음, 위치만).
 3. `backend-nest/` 를 `backend/` 로 `git mv`하고 경로 참조를 고친다 (워크플로 `paths`와 `working-directory`, Dockerfile 컨텍스트, Flyway 마운트, `test/support/migrations.ts`, `compare/`, README, 문서).
-4. `backend.yml`(Render 배포)을 지우고, 운영 배포를 main push 자동으로 바꾼다 (`production` 환경 승인 여부는 그때 정한다).
+4. `backend.yml`(Render 배포)을 지운다. 운영 배포의 main push 자동 전환과 승인 해제는 Waypoint 티켓 #99에서 먼저 했다.
 5. `backend/docker-compose.yml`(로컬 DB)을 새 `backend/` 로 옮긴다.
 6. `backend/CLAUDE.md` 를 새 스택 기준으로 재작성한다 (Kotlin/학습 모드 규칙 제거, 구조 먼저 제안 한 줄 유지, soft delete·인증·마이그레이션 규칙 유지). 루트 README와 배포 문서를 갱신한다. 프론트 문서의 백엔드 실행 방법은 프론트 세션에서 고친다.
