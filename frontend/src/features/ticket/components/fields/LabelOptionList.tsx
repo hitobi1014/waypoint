@@ -56,7 +56,7 @@ export const LabelOptionList = ({
     ));
 
   return (
-    <Command shouldFilter={false}>
+    <Command shouldFilter={false} className="min-h-0">
       <CommandInput
         autoFocus
         placeholder="Filter labels"
@@ -64,8 +64,9 @@ export const LabelOptionList = ({
         value={search}
         onValueChange={onSearchChange}
       />
-      {/* 검색 결과 수와 무관하게 높이를 거의 일정하게 유지: 높이가 변하면 팝오버가 위/아래로 뒤집힌다 */}
-      <CommandList className="max-h-[220px] min-h-[200px]">
+      {/* 검색 결과 수와 무관하게 높이를 거의 일정하게 유지: 높이가 변하면 팝오버가 위/아래로 뒤집힌다.
+          모바일은 뒤집지 않는 대신 키보드 위 공간에 맞춰 줄어들 수 있어야 한다 */}
+      <CommandList className="max-h-[220px] min-h-[200px] max-md:h-[220px] max-md:min-h-0">
         {isSearching ? (
           // 검색 중: 헤더 없이 결과(또는 생성 항목)만
           visible.length > 0 ? (

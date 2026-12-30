@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Popover,
@@ -8,6 +8,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import type { Label } from '@/features/label/types';
+import { useIsMobile } from '@/hooks/useMediaQuery.ts';
 import { LabelFormDialog } from '@/features/label/components/LabelFormDialog.tsx';
 import { LABEL_NAME_MAX_LENGTH } from '@/features/label/schemas/labelSchema.ts';
 import { LabelOptionList } from '@/features/ticket/components/fields/LabelOptionList.tsx';
@@ -25,6 +26,19 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
   const [open, setOpen] = useState(false);
   // 라벨 생성 모달에 넘길 이름 (null이면 모달 닫힘). 팝오버 밖에서 렌더링해야 팝오버가 닫혀도 유지된다
   const [createName, setCreateName] = useState<string | null>(null);
+  const isMobile = useIsMobile();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  // 모바일: 버튼을 스크롤 영역 맨 아래(하단 바 바로 위)에 두어 위로 펼칠 공간을 확보한다.
+  // 키보드가 열리고 닫히면 화면 높이가 바뀌므로(index.html 의 interactive-widget) 그때마다 다시 맞춘다
+  useEffect(() => {
+    if (!open || !isMobile) return;
+    const alignTrigger = () =>
+      triggerRef.current?.scrollIntoView({ block: 'end' });
+    alignTrigger();
+    window.addEventListener('resize', alignTrigger);
+    return () => window.removeEventListener('resize', alignTrigger);
+  }, [open, isMobile]);
 
   const handleOpenChange = (newOpen: boolean) => {
     setOpen(newOpen);
@@ -51,6 +65,7 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
     <div className="space-y-2">
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger
+          ref={triggerRef}
           render={
             <Button variant="outline" className="w-full justify-start">
               <PixelIcon name="search" className="mr-2 size-4" />
@@ -58,7 +73,13 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
             </Button>
           }
         />
-        <PopoverContent className="w-80 p-0" align="start" side="bottom">
+        {/* 모바일은 항상 위로 펼치고, 공간이 모자라면 뒤집는 대신 목록 높이를 줄인다 */}
+        <PopoverContent
+          className="w-80 p-0 max-md:max-h-(--available-height)"
+          align="start"
+          side={isMobile ? 'top' : 'bottom'}
+          collisionAvoidance={isMobile ? { side: 'none' } : undefined}
+        >
           <LabelOptionList
             options={options}
             value={value}
