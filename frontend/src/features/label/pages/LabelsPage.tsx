@@ -51,7 +51,7 @@ export const LabelsPage = () => {
     try {
       await deleteLabel.mutateAsync(label.id);
       // TODO API 연동 후 서버 응답 기준으로 성공 처리 (현재는 mutation이 껍데기라 삭제되지 않음)
-      toast.add({ type: 'success', description: '🗑️ 라벨 삭제 성공' });
+      toast.add({ type: 'success', description: '라벨 삭제 성공' });
     } catch (error: unknown) {
       toast.add({
         type: 'error',
