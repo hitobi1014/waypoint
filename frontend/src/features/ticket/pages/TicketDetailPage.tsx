@@ -32,7 +32,7 @@ const TicketDetailPage = () => {
         projectName={projectName}
         onDelete={() => setDeleteOpen(true)}
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">
           <TicketDetailBody ticket={ticket} />
           {/* 서브태스크는 1 depth까지만: 서브태스크 상세에서는 숨긴다 */}
