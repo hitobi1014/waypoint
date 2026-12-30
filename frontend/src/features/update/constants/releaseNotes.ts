@@ -13,6 +13,20 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.3.0',
+    date: '2026-12-30',
+    changes: [
+      {
+        type: 'added',
+        text: '사이드 패널을 접고 펴는 단축키 ] 를 추가했습니다.',
+      },
+      {
+        type: 'improved',
+        text: '모바일에서 글을 입력할 때 커서가 있는 줄이 키보드 바로 위에 오도록 했습니다.',
+      },
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-30',
     changes: [
