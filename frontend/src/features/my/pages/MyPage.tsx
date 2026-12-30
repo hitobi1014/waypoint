@@ -1,5 +1,6 @@
-import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
 import { MobileMyView } from '@/features/my/components/MobileMyView.tsx';
+import { MyMenuGroup } from '@/features/my/components/MyMenuGroup.tsx';
+import { MyMenuLink } from '@/features/my/components/MyMenuLink.tsx';
 import { ActivityHeatmap } from '@/features/player/components/ActivityHeatmap.tsx';
 import { CharacterPanel } from '@/features/player/components/CharacterPanel.tsx';
 import { EquipmentPanel } from '@/features/player/components/EquipmentPanel.tsx';
@@ -33,9 +34,14 @@ const MyPage = () => {
         </div>
         <div className="flex flex-col gap-6">
           <PlayerStatsPanel />
-          <PixelPanel title="설정">
-            <EffectsToggle />
-          </PixelPanel>
+          <MyMenuGroup title="설정">
+            <EffectsToggle className="min-h-14 px-4" />
+            <MyMenuLink
+              to="/my/updates"
+              icon="download"
+              label="업데이트 소식"
+            />
+          </MyMenuGroup>
         </div>
       </div>
     </div>

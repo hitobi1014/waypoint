@@ -1,0 +1,35 @@
+export type ReleaseChangeType = 'added' | 'improved' | 'fixed';
+
+export interface ReleaseNote {
+  version: string;
+  /** yyyy-MM-dd */
+  date: string;
+  changes: { type: ReleaseChangeType; text: string }[];
+}
+
+/**
+ * 설정 > 업데이트 소식에 나오는 내용. 최신 버전을 맨 앞에 추가한다 (맨 앞이 앱의 현재 버전이 된다).
+ * 사용자가 화면에서 알아챌 수 있는 변경만 적는다.
+ */
+export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
+  {
+    version: '1.1.0',
+    date: '2026-12-30',
+    changes: [
+      {
+        type: 'added',
+        text: '새 버전이 나오면 자동으로 업데이트합니다. 글을 쓰는 중이면 마칠 때까지 기다립니다.',
+      },
+      {
+        type: 'added',
+        text: '설정에 업데이트 소식을 추가했습니다. 최신 버전이 아니면 여기서 직접 업데이트할 수 있습니다.',
+      },
+      {
+        type: 'improved',
+        text: '라벨과 마일스톤 알림 문구에서 이모지를 없앴습니다.',
+      },
+    ],
+  },
+];
+
+export const APP_VERSION = RELEASE_NOTES[0].version;

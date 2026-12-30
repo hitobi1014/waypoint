@@ -4,13 +4,14 @@
 
 ## 왜 필요한가
 서비스 워커(`sw.js`)와 `index.html`이 브라우저나 CDN에 오래 캐시되면, 새로 배포해도 **새 버전을 감지하지 못한다.**
-(앱의 업데이트 안내는 브라우저가 `sw.js`를 새로 받아 비교해서 달라진 걸 발견해야 뜬다.)
+(앱의 자동 업데이트는 브라우저가 `sw.js`를 새로 받아 비교해서 달라진 걸 발견해야 시작된다.)
 
 ## 파일별 규칙
 | 파일 | 헤더 | 이유 |
 |---|---|---|
 | `/index.html` (및 SPA 폴백으로 내려가는 모든 라우트) | `Cache-Control: no-cache` | 새 JS/CSS 해시 파일을 가리키는 진입점이라 항상 최신이어야 함 |
 | `/sw.js` | `Cache-Control: no-cache` | 서비스 워커 갱신 감지의 기준 파일 |
+| `/version.json` | `Cache-Control: no-cache` | 최신 버전인지 비교하는 기준 파일 |
 | `/workbox-*.js` | 해시 포함 파일명이라 장기 캐시 가능 | `public, max-age=31536000, immutable` 권장 |
 | `/manifest.webmanifest` | `Cache-Control: no-cache` | 아이콘·이름 변경이 바로 반영되게 |
 | `/assets/*` (해시 파일명) | `public, max-age=31536000, immutable` | 파일명이 바뀌면 새 파일이라 안전 |
@@ -39,7 +40,7 @@ location /                        { try_files $uri /index.html; add_header Cache
 curl -sI https://<배포 주소>/sw.js | grep -i cache-control
 curl -sI https://<배포 주소>/index.html | grep -i cache-control
 ```
-둘 다 `no-cache`여야 한다. 배포 후 앱을 열어둔 상태에서 최대 1시간(자동 확인 주기) 안에 "새로운 버전이 있습니다" 안내가 떠야 정상이다.
+둘 다 `no-cache`여야 한다. 배포 후 앱을 열어둔 상태에서 최대 1시간(자동 확인 주기) 안에, 또는 다른 앱에 갔다가 돌아왔을 때 "새 버전으로 업데이트하는 중" 토스트가 뜨고 새로고침되어야 정상이다. (글을 쓰는 중이면 마칠 때까지 미룬다)
 
 ## HTTPS
 Android Chrome에서 설치 가능한 PWA가 되려면 **HTTPS**(또는 `localhost`)가 필수다. 배포 주소가 HTTPS인지 확인한다.

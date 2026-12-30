@@ -102,6 +102,13 @@ export const MenuSearchDialog = ({
                 <PixelIcon name="clock" />,
                 () => onMove('/my/activity'),
               )}
+              {renderItem(
+                '업데이트 소식',
+                ['설정', '버전', '새 기능', 'update'],
+                undefined,
+                <PixelIcon name="download" />,
+                () => onMove('/my/updates'),
+              )}
             </CommandGroup>
             <CommandGroup heading="새로 만들기">
               {createShortcuts.map((shortcut) =>
