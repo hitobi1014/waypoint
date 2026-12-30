@@ -13,6 +13,20 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.2.0',
+    date: '2026-12-30',
+    changes: [
+      {
+        type: 'added',
+        text: '티켓 상세의 서브태스크 제목 앞에 티켓 ID를 표시합니다.',
+      },
+      {
+        type: 'fixed',
+        text: '모바일에서 서브태스크 제목이 길면 티켓 상세 화면이 가로로 밀리던 문제를 고쳤습니다.',
+      },
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-30',
     changes: [
