@@ -123,6 +123,7 @@
 | `Mascot` | 마스코트 "몽이"(가칭). `state`: `idle` / `working` / `done` / `empty` / `error`, `scale` 정수 배율 |
 
 - 마스코트 스프라이트 데이터는 `mascot/sprites.ts` (16x16 문자열 격자)다. 도트를 고치려면 이 파일의 문자열만 수정한다.
+- 토스트, 알림, 라벨 등 화면 문구에 이모지를 쓰지 않는다. 그림이 필요하면 아이콘을 쓴다.
 - 아이콘은 `lucide-react` 대신 `PixelIcon`을 쓴다. 새 아이콘이 필요하면 `pixelIcons.ts`의 `ICONS`에 `pixelarticons/react/이름.js`를 추가한다.
 
 ### shadcn `components/ui/` (테마만 덮어씀)

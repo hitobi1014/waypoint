@@ -48,7 +48,13 @@ export const MascotNameForm = ({ mascotName }: { mascotName: string }) => {
   );
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate>
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      noValidate
+      // 저장하지 않은 이름이 있으면 자동 업데이트(새로고침)를 미룬다
+      data-unsaved={isDirty || undefined}
+    >
       <Field>
         <CustomFieldLabel htmlFor="mascot-name">이름</CustomFieldLabel>
         <div className="flex gap-3">

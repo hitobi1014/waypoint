@@ -38,8 +38,8 @@ interface MilestoneFormProps {
 }
 
 const SUCCESS_MESSAGE: Record<FormMode, string> = {
-  create: '😎 마일스톤 생성 성공',
-  edit: '✅ 마일스톤 수정 성공',
+  create: '마일스톤 생성 성공',
+  edit: '마일스톤 수정 성공',
 };
 
 export const MilestoneForm = ({

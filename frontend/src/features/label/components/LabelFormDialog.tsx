@@ -40,8 +40,8 @@ interface LabelFormDialogProps {
 }
 
 const SUCCESS_MESSAGE: Record<FormMode, string> = {
-  create: '😎 라벨 생성 성공',
-  edit: '✅ 라벨 수정 성공',
+  create: '라벨 생성 성공',
+  edit: '라벨 수정 성공',
 };
 
 const FAILURE_MESSAGE: Record<FormMode, string> = {

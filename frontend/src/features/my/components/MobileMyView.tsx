@@ -45,6 +45,7 @@ export const MobileMyView = () => {
       </MyMenuGroup>
 
       <MyMenuGroup title="앱">
+        <MyMenuLink to="/my/updates" icon="download" label="업데이트 소식" />
         <EffectsToggle className="min-h-14 px-4" />
         <InstallAppButton className="min-h-14 w-full px-4" />
         {/* 버튼이 안 보이는 이유를 알 수 있게 안내한다 */}
