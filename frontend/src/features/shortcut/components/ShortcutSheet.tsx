@@ -15,6 +15,7 @@ interface ShortcutSheetProps {
   pageShortcuts: Shortcut[];
   createShortcuts: Shortcut[];
   menuShortcuts: Shortcut[];
+  layoutShortcuts: Shortcut[];
   onClose: () => void;
 }
 
@@ -29,6 +30,7 @@ export const ShortcutSheet = ({
   pageShortcuts,
   createShortcuts,
   menuShortcuts,
+  layoutShortcuts,
   onClose,
 }: ShortcutSheetProps) => {
   const groups = [
@@ -38,6 +40,7 @@ export const ShortcutSheet = ({
       rows: [
         { label: '단축키 보기', keys: ['Shift', '?'] },
         { label: '메뉴 검색', keys: [MOD_KEY, 'K'] },
+        ...toRows(layoutShortcuts),
       ],
     },
     { title: '새로 만들기', rows: toRows(createShortcuts) },

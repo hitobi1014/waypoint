@@ -8,15 +8,19 @@ import {
   isTypingTarget,
 } from '@/features/shortcut/keyboard.ts';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
+import { useIsMobile } from '@/hooks/useMediaQuery.ts';
 import { getPageShortcuts, type Shortcut } from '@/hooks/usePageShortcuts.ts';
 import { MENU_GROUPS } from '@/layouts/menus.ts';
 import { isFormPath } from '@/layouts/navigation.ts';
+import { useLayoutUIStore } from '@/layouts/store.ts';
 import { parseId } from '@/utils/parseId.ts';
 
 /** 어디서나 쓰는 단축키를 듣고, 단축키로 여는 창(메뉴 검색, 단축키 안내)을 띄운다 */
 export const Shortcuts = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const isMobile = useIsMobile();
+  const toggleSidebar = useLayoutUIStore((state) => state.toggleSidebar);
   const [opened, setOpened] = useState<'menu' | 'guide' | null>(null);
   // 안내를 여는 순간의 화면 단축키
   const [pageShortcuts, setPageShortcuts] = useState<Shortcut[]>([]);
@@ -58,6 +62,18 @@ export const Shortcuts = () => {
     digit ? [goTo(`Digit${digit}`, label, path)] : [],
   );
 
+  // 모바일에는 사이드 패널이 없다
+  const layoutShortcuts: Shortcut[] = isMobile
+    ? []
+    : [
+        {
+          code: 'BracketRight',
+          keyText: ']',
+          label: '사이드 패널 접기/펼치기',
+          action: toggleSidebar,
+        },
+      ];
+
   const openGuide = () => {
     setPageShortcuts(getPageShortcuts());
     setOpened('guide');
@@ -94,6 +110,7 @@ export const Shortcuts = () => {
       ...getPageShortcuts(),
       ...createShortcuts,
       ...menuShortcuts,
+      ...layoutShortcuts,
     ].find(({ code }) => code === event.code);
     if (!shortcut) return;
     // 옮겨 간 입력란에 누른 글자가 들어가지 않게 한다
@@ -123,6 +140,7 @@ export const Shortcuts = () => {
         pageShortcuts={pageShortcuts}
         createShortcuts={createShortcuts}
         menuShortcuts={menuShortcuts}
+        layoutShortcuts={layoutShortcuts}
         onClose={close}
       />
     </>

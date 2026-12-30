@@ -42,12 +42,13 @@ export default function Sidebar() {
             Waypoint
           </h1>
           <IconTooltip
-            label={toggleLabel}
+            label={`${toggleLabel} (])`}
             render={
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label={toggleLabel}
+                aria-keyshortcuts="]"
                 onClick={toggleSidebar}
               />
             }
