@@ -12,7 +12,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="input-group"
       role="group"
       className={cn(
-        "group/input-group bg-px-inset pixel-border pixel-border-strong relative flex h-10 max-md:h-11 w-full min-w-0 items-center border-0 transition-colors outline-none has-disabled:opacity-50 has-[[data-slot=input-group-control]:focus-visible]:[--pxb-color:var(--px-mint)] has-[[data-slot][aria-invalid=true]]:[--pxb-color:var(--destructive)] has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto dark:bg-input/30 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5",
+        "group/input-group bg-px-inset pixel-border pixel-border-strong relative flex h-10 max-md:h-11 w-full min-w-0 items-center border-0 transition-colors outline-none has-disabled:opacity-50 has-[[data-slot=input-group-control]:focus-visible]:[--pxb-color:var(--px-mint)] has-[[data-slot][aria-invalid=true]]:[--pxb-color:var(--destructive)] has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5",
         className
       )}
       {...props}

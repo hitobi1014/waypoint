@@ -22,6 +22,13 @@ interface TicketFormPageProps {
   backLabel: string;
 }
 
+// 모바일: 패널의 바깥 상자를 없애고 제목 줄만 남겨 입력란을 넓게 쓴다
+const FLAT_ON_MOBILE = {
+  className:
+    'max-md:bg-transparent max-md:shadow-none max-md:[&>header]:bg-transparent max-md:[&>header]:px-0',
+  bodyClassName: 'max-md:px-0 max-md:pb-0',
+};
+
 // 티켓 생성/수정 공용 페이지 레이아웃: 좌측 본문(제목·설명), 우측 속성
 export const TicketFormPage = ({
   mode,
@@ -65,7 +72,7 @@ export const TicketFormPage = ({
           className="flex flex-col max-md:h-full"
         >
           {/* 모바일은 이 영역만 스크롤한다. 하단 바가 스크롤 영역 밖에 있어야 입력 중인 줄이 바에 가려지지 않는다 */}
-          <div className="flex flex-col gap-6 px-4 py-5 max-md:min-h-0 max-md:flex-1 max-md:scroll-pb-6 max-md:overflow-auto max-md:overscroll-contain md:px-10 md:py-7">
+          <div className="flex flex-col gap-6 px-4 py-4 max-md:min-h-0 max-md:flex-1 max-md:scroll-pb-6 max-md:overflow-auto max-md:overscroll-contain md:px-10 md:py-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <nav
                 aria-label="경로"
@@ -93,7 +100,8 @@ export const TicketFormPage = ({
               </div>
             </div>
 
-            <h1 className="text-xl">
+            {/* 모바일은 바로 위 경로와 겹쳐 화면에서만 감춘다 */}
+            <h1 className="text-xl max-md:sr-only">
               {isEdit
                 ? '티켓 수정'
                 : parentTicket
@@ -102,10 +110,10 @@ export const TicketFormPage = ({
             </h1>
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-              <PixelPanel title="내용">
+              <PixelPanel title="내용" {...FLAT_ON_MOBILE}>
                 <TicketMainFields />
               </PixelPanel>
-              <PixelPanel title="속성">
+              <PixelPanel title="속성" {...FLAT_ON_MOBILE}>
                 <TicketMetaFields
                   isProjectDisabled={isEdit || !!parentTicket}
                 />

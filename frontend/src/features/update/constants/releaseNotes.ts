@@ -13,6 +13,20 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.4.1',
+    date: '2026-12-31',
+    changes: [
+      {
+        type: 'improved',
+        text: '티켓 작성, 수정 화면에서 상태와 우선순위를 앞에 두고, 모바일에서는 입력란을 더 넓게 했습니다.',
+      },
+      {
+        type: 'improved',
+        text: '선택란과 날짜 입력란의 배경색을 다른 입력란과 맞췄습니다.',
+      },
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-31',
     changes: [
