@@ -1,5 +1,13 @@
-import type { ComponentProps, KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  type ComponentProps,
+  type FocusEvent,
+  type KeyboardEvent,
+} from 'react';
 import { Textarea } from '@/components/ui/textarea';
+import { useAssist, type AssistTarget } from './assist/assistTarget';
+import { createSourceTarget } from './assist/sourceTarget';
 import { getListAction } from './listContinuation';
 
 // 목록 항목에서 Enter 를 누르면 다음 기호를 이어쓰고, 빈 항목이면 목록을 끝낸다
@@ -29,9 +37,30 @@ function handleListEnter(e: KeyboardEvent<HTMLTextAreaElement>) {
 
 /** 마크다운 원문을 그대로 고치는 입력란 */
 export function MarkdownSourceInput(props: ComponentProps<typeof Textarea>) {
+  const assist = useAssist();
+  const targetRef = useRef<AssistTarget | null>(null);
+  const clearTarget = assist?.clearTarget;
+
+  const handleFocus = (e: FocusEvent<HTMLTextAreaElement>) => {
+    targetRef.current ??= createSourceTarget(e.currentTarget);
+    assist?.setTarget(targetRef.current);
+  };
+  const handleBlur = (e: FocusEvent<HTMLTextAreaElement>) => {
+    if (targetRef.current) clearTarget?.(targetRef.current, e.relatedTarget);
+  };
+  // 보기 방식을 바꿔 사라질 때는 blur 가 오지 않을 수 있다
+  useEffect(
+    () => () => {
+      if (targetRef.current) clearTarget?.(targetRef.current);
+    },
+    [clearTarget],
+  );
+
   return (
     <Textarea
       {...props}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
       onKeyDown={handleListEnter}
       className="font-prose min-h-48"
     />

@@ -65,6 +65,7 @@ const ProjectLayout = () => {
             backLabel="Projects"
             backTo="/projects"
             title={project.name}
+            mobileActionsOnTop
             titleAddon={
               <CustomBadge
                 label={PROJECT_STATUS_CONFIG[project.status].label}

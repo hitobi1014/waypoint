@@ -13,6 +13,28 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.4.0',
+    date: '2026-12-31',
+    changes: [
+      {
+        type: 'added',
+        text: '모바일에서 마크다운을 입력할 때 키보드 위에 들여쓰기, 목록, 체크리스트, 링크 같은 서식 버튼이 나옵니다.',
+      },
+      {
+        type: 'improved',
+        text: '티켓을 만들거나 수정할 때 상태를 한 줄 버튼으로 바로 고릅니다.',
+      },
+      {
+        type: 'improved',
+        text: '모바일 상세 화면의 수정, 삭제 버튼을 모두 오른쪽 위로 모았습니다.',
+      },
+      {
+        type: 'fixed',
+        text: '모바일에서 우선순위의 긴급 버튼이 상자 밖으로 나가던 문제를 고쳤습니다.',
+      },
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-30',
     changes: [

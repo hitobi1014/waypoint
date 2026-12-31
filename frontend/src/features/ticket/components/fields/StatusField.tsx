@@ -1,37 +1,48 @@
-import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
-import { TICKET_STATUS_OPTIONS } from '@/features/ticket/constants/ticketStatus.ts';
+import { TICKET_STATUS_ICON } from '@/components/pixel/ticketIcons.ts';
 import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectGroup,
-  SelectItem,
-  SelectContent,
-} from '@/components/ui/select';
+  PixelSegment,
+  type SegmentOption,
+} from '@/components/pixel/PixelSegment.tsx';
+import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 
 interface StatusFieldProps {
   value: TicketStatus | null;
-  onValueChange: (value: TicketStatus | null) => void;
+  onValueChange: (value: TicketStatus) => void;
 }
-export const StatusField = ({ value, onValueChange }: StatusFieldProps) => {
-  // 선택된 상태 찾기
-  const selectedStatus = TICKET_STATUS_OPTIONS.find((s) => s.value === value);
-  const displayValue = selectedStatus?.label;
 
-  return (
-    <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger id="ticket-status">
-        <SelectValue>{displayValue}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        <SelectGroup>
-          {TICKET_STATUS_OPTIONS.map((status) => (
-            <SelectItem key={status.value} value={status.value}>
-              {status.label}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
-  );
-};
+const OPTIONS: SegmentOption<TicketStatus>[] = [
+  {
+    value: 'BACKLOG',
+    label: 'Backlog',
+    icon: TICKET_STATUS_ICON.BACKLOG,
+    tone: 'neutral',
+  },
+  { value: 'TODO', label: 'Todo', icon: TICKET_STATUS_ICON.TODO, tone: 'navy' },
+  {
+    value: 'IN_PROGRESS',
+    // 폰 폭에서는 In 을 빼야 다섯 칸이 한 줄에 들어간다 (화면 낭독기는 그대로 읽는다)
+    label: (
+      <>
+        <span className="max-md:sr-only">In </span>Progress
+      </>
+    ),
+    icon: TICKET_STATUS_ICON.IN_PROGRESS,
+    tone: 'khaki',
+  },
+  {
+    value: 'REVIEW',
+    label: 'Review',
+    icon: TICKET_STATUS_ICON.REVIEW,
+    tone: 'slate',
+  },
+  {
+    value: 'DONE',
+    label: 'Done',
+    icon: TICKET_STATUS_ICON.DONE,
+    tone: 'olive',
+  },
+];
+
+export const StatusField = (props: StatusFieldProps) => (
+  <PixelSegment aria-label="상태" options={OPTIONS} {...props} />
+);

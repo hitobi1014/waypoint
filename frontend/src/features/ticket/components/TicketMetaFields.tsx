@@ -82,39 +82,35 @@ export const TicketMetaFields = ({
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field>
-          <CustomFieldLabel htmlFor="ticket-status" required={true}>
-            상태
-          </CustomFieldLabel>
-          <Controller
-            name="status"
-            control={control}
-            render={({ field }) => (
-              <StatusField value={field.value} onValueChange={field.onChange} />
-            )}
-          />
-        </Field>
+      <Field>
+        <CustomFieldLabel required={true}>상태</CustomFieldLabel>
+        <Controller
+          name="status"
+          control={control}
+          render={({ field }) => (
+            <StatusField value={field.value} onValueChange={field.onChange} />
+          )}
+        />
+      </Field>
 
-        <Field>
-          <CustomFieldLabel>마감일</CustomFieldLabel>
-          <Controller
-            name="dueDate"
-            control={control}
-            render={({ field }) => (
-              <CustomDatePicker
-                // 마일스톤이 바뀌면 달력 초기 월을 새 범위 기준으로 다시 계산
-                key={milestoneId ?? 'none'}
-                value={field.value ?? undefined}
-                onChange={field.onChange}
-                minDate={minDate}
-                maxDate={maxDate}
-              />
-            )}
-          />
-          <FieldError errors={[errors.dueDate]} />
-        </Field>
-      </div>
+      <Field>
+        <CustomFieldLabel>마감일</CustomFieldLabel>
+        <Controller
+          name="dueDate"
+          control={control}
+          render={({ field }) => (
+            <CustomDatePicker
+              // 마일스톤이 바뀌면 달력 초기 월을 새 범위 기준으로 다시 계산
+              key={milestoneId ?? 'none'}
+              value={field.value ?? undefined}
+              onChange={field.onChange}
+              minDate={minDate}
+              maxDate={maxDate}
+            />
+          )}
+        />
+        <FieldError errors={[errors.dueDate]} />
+      </Field>
 
       <Field>
         <CustomFieldLabel required={true}>우선순위</CustomFieldLabel>

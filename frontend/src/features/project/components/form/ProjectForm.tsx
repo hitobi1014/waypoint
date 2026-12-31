@@ -3,6 +3,8 @@ import { addDays, parseISO } from 'date-fns';
 import { useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
+import { FormBottomBar } from '@/components/FormBottomBar.tsx';
+import { MarkdownAssistProvider } from '@/components/markdown/assist/MarkdownAssistProvider.tsx';
 import { CustomDatePicker } from '@/components/CustomDatePicker.tsx';
 import { CustomFieldLabel } from '@/components/CustomFieldLabel.tsx';
 import { MarkdownEditor } from '@/components/markdown/MarkdownEditor.tsx';
@@ -145,156 +147,158 @@ export function ProjectForm({ mode, initialData }: ProjectFormProps) {
 
   return (
     // 컨테이너 쿼리(@4xl)는 자손에만 적용되므로 패딩은 안쪽 form 에 둔다
-    <div className="@container h-full">
-      <form
-        ref={formRef}
-        onSubmit={handleSubmit(onSubmit)}
-        className="flex h-full flex-col @4xl:block @4xl:h-auto"
-      >
-        {/* 이 영역만 스크롤한다. 하단 바가 스크롤 영역 밖에 있어야 입력 중인 줄이 바에 가려지지 않는다 */}
-        <div className="min-h-0 flex-1 scroll-pb-6 overflow-auto overscroll-contain p-4 @4xl:overflow-visible @4xl:p-8">
-          <ProjectHeader
-            backLabel={
-              mode === 'edit'
-                ? (initialData?.name ?? '프로젝트')
-                : '프로젝트 목록'
-            }
-            backTo={backPath}
-            title={text.title}
-            actions={<div className="hidden @4xl:flex">{buttons(false)}</div>}
-          />
-          {/* 모바일: 이름 → 설정 → 설명 한 열 / PC: 왼쪽 이름·설명, 오른쪽 설정 */}
-          <main className="mt-6 grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_400px] @4xl:items-start">
-            <PixelPanel
-              title="이름"
-              className="@4xl:col-start-1 @4xl:row-start-1"
-            >
-              <Field>
-                <CustomFieldLabel htmlFor="project-name" required>
-                  프로젝트 이름
-                </CustomFieldLabel>
-                <Input
-                  id="project-name"
-                  placeholder="예: Foundry Core"
-                  type="text"
-                  {...register('name')}
-                />
-                <FieldError errors={[errors.name]} />
-              </Field>
-            </PixelPanel>
-
-            <PixelPanel
-              title="설정"
-              className="@4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1"
-            >
-              <FieldGroup>
+    <MarkdownAssistProvider>
+      <div className="@container h-full">
+        <form
+          ref={formRef}
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex h-full flex-col @4xl:block @4xl:h-auto"
+        >
+          {/* 이 영역만 스크롤한다. 하단 바가 스크롤 영역 밖에 있어야 입력 중인 줄이 바에 가려지지 않는다 */}
+          <div className="min-h-0 flex-1 scroll-pb-6 overflow-auto overscroll-contain p-4 @4xl:overflow-visible @4xl:p-8">
+            <ProjectHeader
+              backLabel={
+                mode === 'edit'
+                  ? (initialData?.name ?? '프로젝트')
+                  : '프로젝트 목록'
+              }
+              backTo={backPath}
+              title={text.title}
+              actions={<div className="hidden @4xl:flex">{buttons(false)}</div>}
+            />
+            {/* 모바일: 이름 → 설정 → 설명 한 열 / PC: 왼쪽 이름·설명, 오른쪽 설정 */}
+            <main className="mt-6 grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_400px] @4xl:items-start">
+              <PixelPanel
+                title="이름"
+                className="@4xl:col-start-1 @4xl:row-start-1"
+              >
                 <Field>
-                  <CustomFieldLabel htmlFor="project-status">
-                    상태
+                  <CustomFieldLabel htmlFor="project-name" required>
+                    프로젝트 이름
+                  </CustomFieldLabel>
+                  <Input
+                    id="project-name"
+                    placeholder="예: Foundry Core"
+                    type="text"
+                    {...register('name')}
+                  />
+                  <FieldError errors={[errors.name]} />
+                </Field>
+              </PixelPanel>
+
+              <PixelPanel
+                title="설정"
+                className="@4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1"
+              >
+                <FieldGroup>
+                  <Field>
+                    <CustomFieldLabel htmlFor="project-status">
+                      상태
+                    </CustomFieldLabel>
+                    <Controller
+                      name="status"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          items={PROJECT_STATUS_OPTIONS}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger id="project-status" className="w-full">
+                            <SelectValue placeholder="계획 중" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              <SelectLabel>프로젝트 상태</SelectLabel>
+                              {PROJECT_STATUS_OPTIONS.map((item) => (
+                                <SelectItem key={item.value} value={item.value}>
+                                  {item.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <FieldError errors={[errors.status]} />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-4 @4xl:grid-cols-1">
+                    <Field>
+                      <CustomFieldLabel required>시작일</CustomFieldLabel>
+                      <Controller
+                        name="startDate"
+                        control={control}
+                        render={({ field }) => (
+                          <CustomDatePicker
+                            value={field.value}
+                            onChange={(date) => {
+                              field.onChange(date);
+                              handleStartDateChange(date);
+                            }}
+                          />
+                        )}
+                      />
+                      <FieldError errors={[errors.startDate]} />
+                    </Field>
+                    <Field>
+                      <CustomFieldLabel required>종료일</CustomFieldLabel>
+                      <Controller
+                        name="dueDate"
+                        control={control}
+                        render={({ field }) => (
+                          <CustomDatePicker
+                            key={dueResetKey}
+                            value={field.value}
+                            onChange={field.onChange}
+                            minDate={minDueDate}
+                            disabled={!startDate}
+                          />
+                        )}
+                      />
+                      <FieldError errors={[errors.dueDate]} />
+                    </Field>
+                  </div>
+                  <p className="text-muted-foreground">
+                    시작일과 종료일은 모두 필수예요. 종료일은 시작일보다 뒤여야
+                    해요.
+                  </p>
+                </FieldGroup>
+              </PixelPanel>
+
+              <PixelPanel
+                title="설명"
+                className="@4xl:col-start-1 @4xl:row-start-2"
+              >
+                <Field>
+                  <CustomFieldLabel htmlFor="project-description">
+                    설명
                   </CustomFieldLabel>
                   <Controller
-                    name="status"
+                    name="description"
                     control={control}
-                    render={({ field }) => (
-                      <Select
-                        items={PROJECT_STATUS_OPTIONS}
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger id="project-status" className="w-full">
-                          <SelectValue placeholder="계획 중" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            <SelectLabel>프로젝트 상태</SelectLabel>
-                            {PROJECT_STATUS_OPTIONS.map((item) => (
-                              <SelectItem key={item.value} value={item.value}>
-                                {item.label}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
+                    render={({ field, fieldState }) => (
+                      <MarkdownEditor
+                        id="project-description"
+                        aria-label="설명"
+                        placeholder="프로젝트에 대한 간단한 설명을 입력하세요"
+                        value={field.value ?? ''}
+                        onChange={field.onChange}
+                        maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
+                        aria-invalid={fieldState.invalid}
+                      />
                     )}
                   />
-                  <FieldError errors={[errors.status]} />
+                  <FieldError errors={[errors.description]} />
                 </Field>
-                <div className="grid grid-cols-2 gap-4 @4xl:grid-cols-1">
-                  <Field>
-                    <CustomFieldLabel required>시작일</CustomFieldLabel>
-                    <Controller
-                      name="startDate"
-                      control={control}
-                      render={({ field }) => (
-                        <CustomDatePicker
-                          value={field.value}
-                          onChange={(date) => {
-                            field.onChange(date);
-                            handleStartDateChange(date);
-                          }}
-                        />
-                      )}
-                    />
-                    <FieldError errors={[errors.startDate]} />
-                  </Field>
-                  <Field>
-                    <CustomFieldLabel required>종료일</CustomFieldLabel>
-                    <Controller
-                      name="dueDate"
-                      control={control}
-                      render={({ field }) => (
-                        <CustomDatePicker
-                          key={dueResetKey}
-                          value={field.value}
-                          onChange={field.onChange}
-                          minDate={minDueDate}
-                          disabled={!startDate}
-                        />
-                      )}
-                    />
-                    <FieldError errors={[errors.dueDate]} />
-                  </Field>
-                </div>
-                <p className="text-muted-foreground">
-                  시작일과 종료일은 모두 필수예요. 종료일은 시작일보다 뒤여야
-                  해요.
-                </p>
-              </FieldGroup>
-            </PixelPanel>
+              </PixelPanel>
+            </main>
+          </div>
 
-            <PixelPanel
-              title="설명"
-              className="@4xl:col-start-1 @4xl:row-start-2"
-            >
-              <Field>
-                <CustomFieldLabel htmlFor="project-description">
-                  설명
-                </CustomFieldLabel>
-                <Controller
-                  name="description"
-                  control={control}
-                  render={({ field, fieldState }) => (
-                    <MarkdownEditor
-                      id="project-description"
-                      aria-label="설명"
-                      placeholder="프로젝트에 대한 간단한 설명을 입력하세요"
-                      value={field.value ?? ''}
-                      onChange={field.onChange}
-                      maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
-                      aria-invalid={fieldState.invalid}
-                    />
-                  )}
-                />
-                <FieldError errors={[errors.description]} />
-              </Field>
-            </PixelPanel>
-          </main>
-        </div>
-
-        <div className="bg-card border-px-line shrink-0 border-t-2 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] @4xl:hidden">
-          {buttons(true)}
-        </div>
-      </form>
-    </div>
+          <FormBottomBar isSubmitting={isSubmitting} className="@4xl:hidden">
+            {buttons(true)}
+          </FormBottomBar>
+        </form>
+      </div>
+    </MarkdownAssistProvider>
   );
 }
