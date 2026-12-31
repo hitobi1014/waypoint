@@ -1,5 +1,6 @@
 import type { ComponentType, SVGProps } from 'react';
 import { Bookmark } from 'pixelarticons/react/Bookmark.js';
+import { Cloud } from 'pixelarticons/react/Cloud.js';
 import { Download } from 'pixelarticons/react/Download.js';
 import { Filter } from 'pixelarticons/react/Filter.js';
 import { Plus } from 'pixelarticons/react/Plus.js';
@@ -85,6 +86,7 @@ export const ICONS = {
   play: Play,
   eye: Eye,
   level: ArrowsHorizontal,
+  cloud: Cloud,
   zap: Zap,
   clock: Clock,
   home: Home,

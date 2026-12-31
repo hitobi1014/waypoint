@@ -42,3 +42,16 @@ export type FeedbackType = (typeof FEEDBACK_TYPES)[number];
 /** NEW: 아직 보지 않음, CHECKED: 확인함(티켓으로 만든 것 포함), ON_HOLD: 보류 */
 export const FEEDBACK_STATUSES = ['NEW', 'CHECKED', 'ON_HOLD'] as const;
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+
+/** 프로젝트에서 맡은 역할. 화면의 열 순서와 같다 */
+export const CLOUD_ROLES = ['FE', 'BE', 'DB', 'STORAGE', 'DOMAIN', 'ETC'] as const;
+export type CloudRole = (typeof CLOUD_ROLES)[number];
+
+export const CLOUD_ENVIRONMENTS = ['PRODUCTION', 'DEVELOPMENT'] as const;
+export type CloudEnvironment = (typeof CLOUD_ENVIRONMENTS)[number];
+
+export const CURRENCIES = ['USD', 'KRW'] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
+export const BILLING_CYCLES = ['MONTHLY', 'YEARLY'] as const;
+export type BillingCycle = (typeof BILLING_CYCLES)[number];

@@ -49,6 +49,12 @@ export class EntityNotFoundException extends BusinessException {
   static feedback(id: number) {
     return new EntityNotFoundException(ErrorCode.FEEDBACK_NOT_FOUND, `의견 ID: ${id} 를 찾을 수 없습니다`);
   }
+  static cloudAccount(id: number) {
+    return new EntityNotFoundException(ErrorCode.CLOUD_ACCOUNT_NOT_FOUND, `계정 ID: ${id} 를 찾을 수 없습니다`);
+  }
+  static cloudUsage(id: number) {
+    return new EntityNotFoundException(ErrorCode.CLOUD_USAGE_NOT_FOUND, `클라우드 항목 ID: ${id} 를 찾을 수 없습니다`);
+  }
   static label(id: number) {
     return new EntityNotFoundException(ErrorCode.LABEL_NOT_FOUND, `라벨 ID: ${id} 를 찾을 수 없습니다`);
   }
@@ -62,6 +68,12 @@ export class DuplicateResourceException extends BusinessException {
 
   static techStackName(name: string) {
     return new DuplicateResourceException(ErrorCode.TECH_STACK_DUPLICATE, `이미 등록된 기술입니다: ${name}`);
+  }
+  static cloudAccount(platform: string, login: string) {
+    return new DuplicateResourceException(
+      ErrorCode.CLOUD_ACCOUNT_DUPLICATE,
+      `${platform}에 이미 등록된 계정입니다: ${login}`,
+    );
   }
   static labelName(name: string) {
     return new DuplicateResourceException(ErrorCode.LABEL_NAME_DUPLICATE, `라벨 이름 '${name}'은 이미 존재합니다`);
