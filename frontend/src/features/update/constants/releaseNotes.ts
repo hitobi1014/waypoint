@@ -13,6 +13,16 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.6.0',
+    date: '2026-12-31',
+    changes: [
+      {
+        type: 'added',
+        text: '클라우드 메뉴가 생겼습니다. 프로젝트마다 어느 플랫폼의 어느 계정과 플랜을 쓰는지 한눈에 보고, 콘솔과 로그 화면으로 바로 갈 수 있습니다.',
+      },
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-31',
     changes: [

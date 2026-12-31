@@ -41,6 +41,7 @@ export const MobileMyView = () => {
       </MyMenuGroup>
 
       <MyMenuGroup title="관리">
+        <MyMenuLink to="/cloud" icon="cloud" label="클라우드" />
         <MyMenuLink to="/labels" icon="tag" label="라벨" />
       </MyMenuGroup>
 

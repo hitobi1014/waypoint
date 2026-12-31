@@ -29,6 +29,7 @@ import DocumentsPage from '@/features/document/pages/DocumentsPage.tsx';
 import DocumentCreatePage from '@/features/document/pages/DocumentCreatePage.tsx';
 import DocumentEditPage from '@/features/document/pages/DocumentEditPage.tsx';
 import FeedbackPage from '@/features/feedback/pages/FeedbackPage.tsx';
+import CloudPage from '@/features/cloud/pages/CloudPage.tsx';
 import TechStacksPage from '@/features/techStack/pages/TechStacksPage.tsx';
 
 export const router = createBrowserRouter([
@@ -142,6 +143,10 @@ export const router = createBrowserRouter([
           {
             path: 'calendar',
             element: <Calendar />,
+          },
+          {
+            path: 'cloud',
+            element: <CloudPage />,
           },
           {
             path: 'labels',

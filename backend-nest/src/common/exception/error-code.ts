@@ -37,6 +37,8 @@ export const ErrorCode = {
   LABEL_NOT_FOUND: def(404, 'LABEL_NOT_FOUND', '라벨을 찾을 수 없습니다'),
   DOCUMENT_NOT_FOUND: def(404, 'DOCUMENT_NOT_FOUND', '문서를 찾을 수 없습니다'),
   TECH_STACK_NOT_FOUND: def(404, 'TECH_STACK_NOT_FOUND', '기술스택을 찾을 수 없습니다'),
+  CLOUD_ACCOUNT_NOT_FOUND: def(404, 'CLOUD_ACCOUNT_NOT_FOUND', '클라우드 계정을 찾을 수 없습니다'),
+  CLOUD_USAGE_NOT_FOUND: def(404, 'CLOUD_USAGE_NOT_FOUND', '클라우드 항목을 찾을 수 없습니다'),
   FEEDBACK_NOT_FOUND: def(404, 'FEEDBACK_NOT_FOUND', '의견을 찾을 수 없습니다'),
   FEEDBACK_PHOTO_NOT_FOUND: def(404, 'FEEDBACK_PHOTO_NOT_FOUND', '사진을 찾을 수 없습니다'),
   FEEDBACK_CHANNEL_NOT_FOUND: def(404, 'FEEDBACK_CHANNEL_NOT_FOUND', '의견 받기를 먼저 켜 주세요'),
@@ -53,6 +55,8 @@ export const ErrorCode = {
     'DOCUMENT_VERSION_CONFLICT',
     '다른 곳에서 먼저 수정된 문서입니다. 새로고침한 뒤 다시 저장해주세요',
   ),
+  CLOUD_ACCOUNT_DUPLICATE: def(409, 'CLOUD_ACCOUNT_DUPLICATE', '이미 등록된 계정입니다'),
+  CLOUD_ACCOUNT_IN_USE: def(409, 'CLOUD_ACCOUNT_IN_USE', '프로젝트에서 쓰는 계정은 삭제할 수 없습니다'),
   FEEDBACK_TICKET_EXISTS: def(409, 'FEEDBACK_TICKET_EXISTS', '이미 티켓으로 만든 의견입니다'),
 
   // 413 Payload Too Large

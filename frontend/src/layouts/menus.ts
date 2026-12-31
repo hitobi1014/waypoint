@@ -41,6 +41,12 @@ export const MENU_GROUPS: MenuItem[][] = [
       keywords: ['달력', '일정', '마감일', 'calendar'],
       digit: '4',
     },
+    {
+      path: '/cloud',
+      icon: 'cloud',
+      label: '클라우드',
+      keywords: ['계정', '플랜', '요금', '서버', '콘솔', '로그', 'cloud'],
+    },
   ],
   [
     {

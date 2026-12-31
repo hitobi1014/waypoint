@@ -22,6 +22,8 @@ describe('마이그레이션', () => {
     );
     expect(rows.map((row) => row.table_name)).toEqual([
       'activity_logs',
+      'cloud_accounts',
+      'cloud_usages',
       'document_labels',
       'documents',
       'exp_events',
