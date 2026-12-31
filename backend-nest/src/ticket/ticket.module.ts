@@ -12,5 +12,6 @@ import { TicketService } from './ticket.service.js';
   imports: [ProjectRepositoryModule, MilestoneModule, LabelModule, ExpModule],
   controllers: [TicketController],
   providers: [TicketService, TicketRepository],
+  exports: [TicketService],
 })
 export class TicketModule {}

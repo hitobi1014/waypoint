@@ -124,6 +124,9 @@ jobs:
           OAUTH_CLIENT_ID: ${{ vars.OAUTH_CLIENT_ID }}
           OAUTH_REDIRECT_URI: ${{ vars.OAUTH_REDIRECT_URI }}
           TEST_LOGIN_USERNAME: ${{ vars.TEST_LOGIN_USERNAME }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ vars.R2_ACCESS_KEY_ID }}
         run: |
           common="DB_SSL=require,DB_POOL_SIZE=5,TRUST_PROXY=1,LOG_LEVEL=info,SESSION_COOKIE_SECURE=true,FRONTEND_URL=${FRONTEND_URL},ALLOWED_GITHUB_IDS=${ALLOWED_GITHUB_IDS},API_KEY_SHA256=${API_KEY_SHA256}"
           if [ "$TARGET" = "production" ]; then
@@ -132,6 +135,13 @@ jobs:
           else
             env_vars="APP_PROFILE=dev,${common},TEST_LOGIN_ENABLED=true,TEST_LOGIN_USERNAME=${TEST_LOGIN_USERNAME}"
             secrets="DATABASE_URL=pms-staging-database-url:latest,TEST_LOGIN_PASSWORD=pms-staging-test-login-password:latest"
+          fi
+          # 의견 사진 저장소(R2)는 선택이다. 버킷을 정한 환경에서만 켠다 (없으면 의견만 받는다)
+          if [ -n "$R2_BUCKET" ]; then
+            r2_secret="pms-r2-secret-access-key"
+            if [ "$TARGET" != "production" ]; then r2_secret="pms-staging-r2-secret-access-key"; fi
+            env_vars="${env_vars},R2_ENDPOINT=${R2_ENDPOINT},R2_BUCKET=${R2_BUCKET},R2_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID}"
+            secrets="${secrets},R2_SECRET_ACCESS_KEY=${r2_secret}:latest"
           fi
           # 서비스를 처음 만들 때는 --no-traffic 을 쓸 수 없다 (넘겨받을 이전 리비전도 없다)
           existing=$(gcloud run services list --region "$REGION" --filter="metadata.name=${SERVICE}" --format='value(metadata.name)')

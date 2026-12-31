@@ -6,3 +6,4 @@ export * from './tickets.js';
 export * from './documents.js';
 export * from './player.js';
 export * from './sessions.js';
+export * from './feedback.js';

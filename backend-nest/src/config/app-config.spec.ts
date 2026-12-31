@@ -31,6 +31,18 @@ describe('loadConfig', () => {
     expect(config.TEST_LOGIN_ENABLED).toBe(false);
   });
 
+  it('R2 는 비워 두거나 네 값을 모두 지정한다', () => {
+    expect(loadConfig({ ...BASE, R2_ENDPOINT: '', R2_BUCKET: '' }).R2_BUCKET).toBeUndefined();
+    const r2 = {
+      R2_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+      R2_BUCKET: 'bucket',
+      R2_ACCESS_KEY_ID: 'id',
+      R2_SECRET_ACCESS_KEY: 'secret',
+    };
+    expect(loadConfig({ ...BASE, ...r2 })).toMatchObject(r2);
+    expect(() => loadConfig({ ...BASE, ...r2, R2_SECRET_ACCESS_KEY: '' })).toThrow(/R2_SECRET_ACCESS_KEY/);
+  });
+
   it('prod 에서는 프론트 주소, GitHub OAuth 앱, 허용 ID 가 필수', () => {
     for (const key of ['FRONTEND_URL', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'ALLOWED_GITHUB_IDS'] as const) {
       const { [key]: _removed, ...rest } = BASE;

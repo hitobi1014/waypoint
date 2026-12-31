@@ -8,9 +8,9 @@ type Issue = { message: string; path?: ReadonlyArray<PropertyKey | { key: Proper
 const toKey = (segment: PropertyKey | { key: PropertyKey }): string =>
   String(typeof segment === 'object' ? segment.key : segment);
 
-/** 비밀번호와 문서 본문(최대 10만 자 초과분)은 응답에 되돌려 보내지 않는다 */
+/** 비밀번호, 문서 본문(최대 10만 자 초과분), 의견 사진(base64)은 응답에 되돌려 보내지 않는다 */
 function isRedacted(field: string): boolean {
-  return field.toLowerCase().includes('password') || field === 'content';
+  return field.toLowerCase().includes('password') || field === 'content' || field === 'photo';
 }
 
 function valueAt(root: unknown, path: string[]): unknown {

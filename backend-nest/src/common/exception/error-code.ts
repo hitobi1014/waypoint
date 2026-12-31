@@ -26,6 +26,7 @@ export const ErrorCode = {
   // 403 Forbidden
   FORBIDDEN: def(403, 'FORBIDDEN', '접근 권한이 없습니다'),
   CSRF_TOKEN_INVALID: def(403, 'CSRF_TOKEN_INVALID', 'CSRF 토큰이 없거나 올바르지 않습니다'),
+  FEEDBACK_NOT_ACCEPTED: def(403, 'FEEDBACK_NOT_ACCEPTED', '지금은 의견을 받지 않습니다'),
 
   // 404 Not Found
   NOT_FOUND: def(404, 'NOT_FOUND', '요청한 경로를 찾을 수 없습니다'),
@@ -36,6 +37,9 @@ export const ErrorCode = {
   LABEL_NOT_FOUND: def(404, 'LABEL_NOT_FOUND', '라벨을 찾을 수 없습니다'),
   DOCUMENT_NOT_FOUND: def(404, 'DOCUMENT_NOT_FOUND', '문서를 찾을 수 없습니다'),
   TECH_STACK_NOT_FOUND: def(404, 'TECH_STACK_NOT_FOUND', '기술스택을 찾을 수 없습니다'),
+  FEEDBACK_NOT_FOUND: def(404, 'FEEDBACK_NOT_FOUND', '의견을 찾을 수 없습니다'),
+  FEEDBACK_PHOTO_NOT_FOUND: def(404, 'FEEDBACK_PHOTO_NOT_FOUND', '사진을 찾을 수 없습니다'),
+  FEEDBACK_CHANNEL_NOT_FOUND: def(404, 'FEEDBACK_CHANNEL_NOT_FOUND', '의견 받기를 먼저 켜 주세요'),
 
   // 405 Method Not Allowed
   METHOD_NOT_ALLOWED: def(405, 'METHOD_NOT_ALLOWED', '지원하지 않는 HTTP 메서드입니다'),
@@ -49,6 +53,7 @@ export const ErrorCode = {
     'DOCUMENT_VERSION_CONFLICT',
     '다른 곳에서 먼저 수정된 문서입니다. 새로고침한 뒤 다시 저장해주세요',
   ),
+  FEEDBACK_TICKET_EXISTS: def(409, 'FEEDBACK_TICKET_EXISTS', '이미 티켓으로 만든 의견입니다'),
 
   // 413 Payload Too Large
   PAYLOAD_TOO_LARGE: def(413, 'PAYLOAD_TOO_LARGE', '요청 본문이 너무 큽니다'),
@@ -62,7 +67,15 @@ export const ErrorCode = {
     'TOO_MANY_LOGIN_ATTEMPTS',
     '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요',
   ),
+  TOO_MANY_FEEDBACKS: def(429, 'TOO_MANY_FEEDBACKS', '의견을 너무 많이 보냈습니다. 잠시 후 다시 시도해주세요'),
 
   // 500 Internal Server Error
   INTERNAL_SERVER_ERROR: def(500, 'INTERNAL_ERROR', '서버 내부 오류가 발생했습니다'),
+
+  // 502 Bad Gateway
+  PHOTO_STORAGE_FAILED: def(
+    502,
+    'PHOTO_STORAGE_FAILED',
+    '사진 저장소에 연결하지 못했습니다. 잠시 후 다시 시도해주세요',
+  ),
 } as const satisfies Record<string, ErrorCodeDefinition>;
