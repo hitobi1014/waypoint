@@ -13,6 +13,16 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.5.0',
+    date: '2026-12-31',
+    changes: [
+      {
+        type: 'added',
+        text: '프로젝트에 의견 탭이 생겼습니다. 앱 사용자가 보낸 버그와 개선 의견을 모아 보고, 바로 티켓으로 만들 수 있습니다.',
+      },
+    ],
+  },
+  {
     version: '1.4.1',
     date: '2026-12-31',
     changes: [

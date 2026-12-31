@@ -28,6 +28,7 @@ import ProjectLayout from '@/features/project/pages/ProjectLayout.tsx';
 import DocumentsPage from '@/features/document/pages/DocumentsPage.tsx';
 import DocumentCreatePage from '@/features/document/pages/DocumentCreatePage.tsx';
 import DocumentEditPage from '@/features/document/pages/DocumentEditPage.tsx';
+import FeedbackPage from '@/features/feedback/pages/FeedbackPage.tsx';
 import TechStacksPage from '@/features/techStack/pages/TechStacksPage.tsx';
 
 export const router = createBrowserRouter([
@@ -53,7 +54,7 @@ export const router = createBrowserRouter([
             element: <ProjectCreatePage />,
           },
           {
-            // 개요 / 문서 탭은 프로젝트 헤더를 함께 쓴다
+            // 개요 / 문서 / 기술스택 / 의견 탭은 프로젝트 헤더를 함께 쓴다
             path: 'projects/:projectId',
             element: <ProjectLayout />,
             children: [
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
                 element: <DocumentsPage />,
               },
               { path: 'tech-stacks', element: <TechStacksPage /> },
+              { path: 'feedback', element: <FeedbackPage /> },
             ],
           },
           {

@@ -12,9 +12,15 @@ export const ValidationLimits = {
   TECH_STACK_VERSION_MAX_LENGTH: 50,
   TECH_STACK_DESCRIPTION_MAX_LENGTH: 200,
   MASCOT_NAME_MAX_LENGTH: 20,
+  FEEDBACK_CONTENT_MAX_LENGTH: 1000,
+  /** 화면 이름, 앱 버전, OS, 기기 */
+  FEEDBACK_META_MAX_LENGTH: 100,
+  /** 사진(JPEG) 원본 크기 */
+  FEEDBACK_PHOTO_MAX_BYTES: 2 * 1024 * 1024,
 } as const;
 
 export const ValidationMessages = {
   TICKET_ID_POSITIVE: '티켓ID는 1 이상이어야 합니다.',
   PROJECT_ID_POSITIVE: '프로젝트ID는 1 이상이어야 합니다.',
+  FEEDBACK_ID_POSITIVE: '의견ID는 1 이상이어야 합니다.',
 } as const;

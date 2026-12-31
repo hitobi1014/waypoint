@@ -46,6 +46,9 @@ export class EntityNotFoundException extends BusinessException {
   static techStack(id: number) {
     return new EntityNotFoundException(ErrorCode.TECH_STACK_NOT_FOUND, `기술스택 ID: ${id} 를 찾을 수 없습니다`);
   }
+  static feedback(id: number) {
+    return new EntityNotFoundException(ErrorCode.FEEDBACK_NOT_FOUND, `의견 ID: ${id} 를 찾을 수 없습니다`);
+  }
   static label(id: number) {
     return new EntityNotFoundException(ErrorCode.LABEL_NOT_FOUND, `라벨 ID: ${id} 를 찾을 수 없습니다`);
   }

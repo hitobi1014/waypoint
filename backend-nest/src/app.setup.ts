@@ -3,11 +3,14 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { Logger } from 'nestjs-pino';
+import { isFeedbackIntake } from './common/http/feedback-intake.js';
 import { AppSchemaValidationPipe } from './common/validation/schema-validation.pipe.js';
 import { isLocalOrDev, type AppConfig } from './config/app-config.js';
 
 /** 문서 본문 최대 10만 자(UTF-8 로 최대 약 300KB) + 여유. express 기본값(100KB)으로는 모자란다 */
 const JSON_BODY_LIMIT = '1mb';
+/** 의견 접수만 사진(JPEG 2MB, base64 로 약 2.7MB)을 함께 받는다 */
+const FEEDBACK_BODY_LIMIT = '4mb';
 
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 
@@ -32,6 +35,11 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   app.set('trust proxy', config.TRUST_PROXY);
 
   app.use(requireJsonBody);
+  // 먼저 맞는 파서가 본문을 읽으면 다음 파서는 건너뛴다
+  app.useBodyParser('json', {
+    limit: FEEDBACK_BODY_LIMIT,
+    type: (req) => isFeedbackIntake(req as Request) && Boolean((req as Request).is('json')),
+  });
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
   app.useGlobalPipes(new AppSchemaValidationPipe());
 

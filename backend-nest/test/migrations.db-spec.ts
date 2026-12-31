@@ -26,6 +26,8 @@ describe('마이그레이션', () => {
       'documents',
       'exp_events',
       'feature_launches',
+      'feedback_channels',
+      'feedbacks',
       'labels',
       'milestones',
       'player_profiles',

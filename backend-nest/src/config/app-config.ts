@@ -78,6 +78,15 @@ const envSchema = z
     TEST_LOGIN_ENABLED: booleanEnv(false),
     TEST_LOGIN_USERNAME: z.string().default(''),
     TEST_LOGIN_PASSWORD: z.string().default(''),
+
+    /**
+     * 의견 사진을 두는 Cloudflare R2 (S3 호환). 네 값을 모두 지정해야 켜진다.
+     * 비워 두면 의견은 그대로 받고 사진만 저장하지 않는다.
+     */
+    R2_ENDPOINT: z.preprocess(emptyAsUndefined, z.url({ protocol: /^https?$/ }).optional()),
+    R2_BUCKET: z.preprocess(emptyAsUndefined, z.string().optional()),
+    R2_ACCESS_KEY_ID: z.preprocess(emptyAsUndefined, z.string().optional()),
+    R2_SECRET_ACCESS_KEY: z.preprocess(emptyAsUndefined, z.string().optional()),
   })
   .superRefine((env, ctx) => {
     const missing = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
@@ -90,6 +99,10 @@ const envSchema = z
     }
     if (Boolean(env.GITHUB_CLIENT_ID) !== Boolean(env.GITHUB_CLIENT_SECRET)) {
       missing('GITHUB_CLIENT_SECRET', 'GITHUB_CLIENT_ID 와 GITHUB_CLIENT_SECRET 은 함께 지정해야 합니다');
+    }
+    const r2 = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const;
+    if (r2.some((key) => env[key])) {
+      for (const key of r2) if (!env[key]) missing(key, 'R2 설정은 네 값을 모두 지정해야 합니다');
     }
     // 키는 한 계정의 권한으로 동작하므로 누구인지 분명해야 한다
     if (env.API_KEY_SHA256 && env.ALLOWED_GITHUB_IDS.length !== 1) {

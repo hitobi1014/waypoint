@@ -24,6 +24,7 @@ Node 24(LTS, `.nvmrc`) 와 pnpm 이 필요하다. 로컬도 배포 환경(Cloud 
 | `DB_SSL` | `require` | `off`(로컬) / `require`(암호화, 인증서 미검증) / `verify`(인증서 검증) |
 | `DB_STATEMENT_TIMEOUT_MS` | `30000` | 쿼리 하나의 제한 시간. 넘으면 DB 가 중단시킨다 |
 | `LOG_LEVEL` | `info` | pino 로그 레벨. `debug` 이면 실행한 SQL(파라미터 제외)도 남긴다 |
+| `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | (없음) | 의견 사진을 두는 Cloudflare R2. 모두 지정하거나 모두 비운다 |
 
 잘못된 값이면 서버가 뜨기 전에 어떤 값이 문제인지 알려주며 종료한다. 새 설정은 `src/config/app-config.ts` 스키마에 추가한다.
 
@@ -76,6 +77,18 @@ pnpm typecheck:compare          # 비교 스크립트 타입 검사
 - API 키: 브라우저가 아닌 프로그램은 `Authorization: Bearer <키>`로 호출한다. 허용된 GitHub 계정과 같은 권한이고 CSRF 토큰이 필요 없다. 서버 설정 `API_KEY_SHA256`에는 해시만 두며, 비우면 꺼진다. `ALLOWED_GITHUB_IDS`가 정확히 하나일 때만 켤 수 있다. 계정이 한 번은 로그인한 상태여야 한다.
   - 만들기: `KEY=$(openssl rand -hex 32); printf %s "$KEY" | shasum -a 256` 의 해시를 설정에 넣고, `$KEY`는 호출하는 쪽에만 저장한다. 해시를 바꾸거나 비우고 다시 배포하면 이전 키는 막힌다.
 - 새 공개 경로를 추가하면 `@Public()`을 붙이고, 이유를 테스트에 남긴다.
+
+## 의견함 (`src/feedback/`)
+
+앱 사용자가 보낸 의견(버그, 개선)을 프로젝트별로 모은다. 테이블은 `feedback_channels`, `feedbacks` (V17).
+
+- 접수 `POST /api/feedback`: 로그인과 CSRF 토큰이 없는 유일한 쓰기 경로다 (`common/http/feedback-intake.ts`). 본문의 `accessKey`(프로젝트 접수 키)로 프로젝트를 찾고 저장만 한다. 키는 앱에 들어가므로 비밀이 아니며, 끄거나 다시 발급하면 403 `FEEDBACK_NOT_ACCEPTED`.
+  - 본문: `accessKey`, `id`(앱이 만든 UUID), `type`(`BUG`/`IMPROVEMENT`), `content`(1000자)는 필수. `screen`, `appVersion`, `osVersion`, `device`(각 100자), `replyEmail`, `photo`(JPEG base64, 원본 2MB)는 선택. 이 경로만 본문 4MB 까지 받는다.
+  - 같은 `id` 로 다시 보내면 한 건만 남는다. 응답의 `photoSaved` 가 false 면 의견은 저장됐고 사진만 실패한 것이다 (같은 `id` 로 다시 보내면 사진을 저장한다).
+  - 제한: 보낸 곳(IP)마다 1시간 10건, 프로젝트마다 하루 200건. 넘으면 429 `TOO_MANY_FEEDBACKS`. IP 는 날짜별 HMAC 으로만 저장한다.
+- 관리(로그인): `GET|PUT /api/projects/{id}/feedback-channel`, `POST …/feedback-channel/key`(재발급), `GET /api/feedback?projectId=&status=&before=`, `GET /api/feedback/counts?projectId=`, `GET /api/feedback/{id}`, `GET /api/feedback/{id}/photo`, `PATCH /api/feedback/{id}/status`, `POST /api/feedback/{id}/ticket`, `DELETE /api/feedback/{id}`.
+- 사진은 비공개 R2 버킷의 `feedback/{프로젝트 id}/{의견 id}.jpg`. `R2_*` 를 비우면 의견만 받는다.
+- 보관 1년: 의견은 새 의견을 받을 때 지난 것을 지우고, 사진은 R2 수명 규칙이 지운다.
 
 ## 공통 규약 (기존 서버와 같다)
 

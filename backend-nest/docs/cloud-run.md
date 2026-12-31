@@ -130,10 +130,23 @@ gcloud iam workload-identity-pools providers describe waypoint --location=global
 | Variable | `API_KEY_SHA256` | (선택) API 키의 SHA-256 해시 | (선택) 같은 형식. 비우면 API 키 인증이 꺼진다 |
 | Variable | `TEST_LOGIN_USERNAME` | 테스트 계정 ID | (넣지 않는다) |
 | Variable | `OAUTH_CLIENT_ID`, `OAUTH_REDIRECT_URI` | (넣지 않는다) | GitHub OAuth 앱의 Client ID, `<운영 프론트 주소>/api/auth/github/callback` |
+| Variable | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` | (선택, 비우면 의견 사진을 저장하지 않는다) | R2 주소(`https://<계정 ID>.r2.cloudflarestorage.com`), 버킷 이름, API 토큰의 Access Key ID |
 | Secret | `FLYWAY_URL` | `jdbc:postgresql://<Session pooler 호스트>:5432/postgres?sslmode=require` (스테이징 프로젝트) | 같은 형식 (운영 프로젝트) |
 | Secret | `DB_USER`, `DB_PASSWORD` | Session pooler의 사용자(`postgres.<ref>`), 비밀번호 | 운영 프로젝트의 것 |
 
 시크릿 값은 로그에 마스킹되고, Flyway에는 환경변수로만 전달한다. Secret Manager 쪽 이름은 스테이징 `pms-staging-database-url`, `pms-staging-test-login-password`, 운영 `pms-database-url`, `pms-github-client-secret`이다 (운영 것은 컷오버 런북에서 만든다).
+
+### 의견 사진 저장소 (Cloudflare R2, 선택)
+
+1. R2에서 비공개 버킷을 만들고(운영 `waypoint-feedback`), Settings → Object lifecycle rules에 접두사 `feedback/`, 365일 뒤 삭제 규칙을 넣는다.
+2. 그 버킷만 허용하는 **Object Read & Write** API 토큰을 만든다.
+3. Secret Access Key를 Secret Manager에 넣는다. 이름은 운영 `pms-r2-secret-access-key`, 스테이징 `pms-staging-r2-secret-access-key`.
+
+   ```bash
+   read -s V; printf %s "$V" | gcloud secrets create pms-r2-secret-access-key --data-file=-; unset V
+   gcloud secrets add-iam-policy-binding pms-r2-secret-access-key --member=serviceAccount:$RUNTIME --role=roles/secretmanager.secretAccessor
+   ```
+4. **시크릿을 만든 다음에** 위 표의 `R2_*` Variable 세 개를 넣는다. `R2_BUCKET`이 비어 있으면 배포는 R2 설정을 모두 건너뛴다.
 
 ## 8. 배포와 확인
 
