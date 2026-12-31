@@ -34,7 +34,7 @@ export const ProjectIdField = ({
       <SelectTrigger id="ticket-project">
         <SelectValue placeholder="프로젝트 선택">{displayValue}</SelectValue>
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
+      <SelectContent>
         <SelectGroup>
           {projects.map((project) => (
             <SelectItem key={project.id} value={String(project.id)}>

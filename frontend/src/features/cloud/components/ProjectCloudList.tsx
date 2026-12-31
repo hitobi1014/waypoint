@@ -1,6 +1,11 @@
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
+import { Button } from '@/components/ui/button.tsx';
 import { UsageEntry } from '@/features/cloud/components/UsageEntry.tsx';
 import type { ProjectCloudProps } from '@/features/cloud/components/ProjectCloudTable.tsx';
-import { CLOUD_ROLE_LABEL } from '@/features/cloud/constants/cloud.ts';
+import {
+  CLOUD_ROLE_LABEL,
+  CLOUD_ROLES,
+} from '@/features/cloud/constants/cloud.ts';
 
 /** 모바일: 프로젝트마다 등록한 항목만 세로로 */
 export const ProjectCloudList = ({
@@ -10,18 +15,24 @@ export const ProjectCloudList = ({
 }: ProjectCloudProps) => (
   <div>
     {view.rows.map(({ project, groups }) => {
-      const entries = view.roles.flatMap((role) => groups[role] ?? []);
+      const entries = CLOUD_ROLES.flatMap((role) => groups[role] ?? []);
       return (
         <section key={project.id} className="border-px-line border-t-2 py-4">
-          <h2 className="text-primary mb-3 break-keep">{project.name}</h2>
-          {entries.length === 0 ? (
-            <button
-              type="button"
-              className="text-muted-foreground min-h-11"
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="text-primary break-keep">{project.name}</h2>
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-md:min-h-11"
+              aria-label={`${project.name} 등록`}
               onClick={() => onAdd(project.id)}
             >
-              등록한 항목 없음
-            </button>
+              <PixelIcon name="plus" className="size-4" />
+              등록
+            </Button>
+          </div>
+          {entries.length === 0 ? (
+            <p className="text-muted-foreground">등록한 항목 없음</p>
           ) : (
             <div className="flex flex-col gap-3">
               {entries.map((group) => (

@@ -13,7 +13,7 @@ FROM (SELECT k.key, MIN(x.id) AS id
                    ('DOD', '%도돌이표%'),
                    ('TOB', '%또바기%'),
                    ('SET', '%한세트%'),
-                   ('BUD', '%가계부%')) AS k (key, pattern)
+                   ('TIK', '%티끌%')) AS k (key, pattern)
                JOIN projects x ON x.name ILIKE k.pattern AND x.deleted_at IS NULL
       GROUP BY k.key) matched
 WHERE p.id = matched.id;

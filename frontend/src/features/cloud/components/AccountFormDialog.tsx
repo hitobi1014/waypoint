@@ -9,8 +9,8 @@ import {
 import { BillingFields } from '@/features/cloud/components/BillingFields.tsx';
 import { CloudDialog } from '@/features/cloud/components/CloudDialog.tsx';
 import { CloudFormFooter } from '@/features/cloud/components/CloudFormFooter.tsx';
+import { PlatformField } from '@/features/cloud/components/PlatformField.tsx';
 import { TextField } from '@/features/cloud/components/TextField.tsx';
-import { PLATFORM_SUGGESTIONS } from '@/features/cloud/constants/cloud.ts';
 import {
   cloudAccountSchema,
   toAccountForm,
@@ -82,20 +82,7 @@ export const AccountFormDialog = ({
           }}
           className="flex flex-col gap-4"
         >
-          <TextField
-            id="cloud-account-platform"
-            name="platform"
-            label="플랫폼"
-            required
-            placeholder="예: Vercel"
-            list="cloud-platforms"
-            autoComplete="off"
-          />
-          <datalist id="cloud-platforms">
-            {PLATFORM_SUGGESTIONS.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
+          <PlatformField />
           <TextField
             id="cloud-account-login"
             name="login"

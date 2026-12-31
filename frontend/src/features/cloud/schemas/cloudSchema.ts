@@ -58,18 +58,25 @@ export const cloudAccountSchema = z.object({
   ...billing,
 });
 
-export const cloudUsageSchema = z.object({
-  projectId: z.number({ message: '프로젝트를 선택해주세요' }),
-  accountId: z.number({ message: '계정을 선택해주세요' }),
-  role: z.enum(CLOUD_ROLES, { message: '역할을 선택해주세요' }),
-  service: text(50),
-  environment: z.enum(CLOUD_ENVIRONMENTS),
-  serviceUrl: url,
-  consoleUrl: url,
-  logUrl: url,
-  memo: text(500),
-  ...billing,
-});
+export const cloudUsageSchema = z
+  .object({
+    projectId: z.number({ message: '프로젝트를 선택해주세요' }),
+    accountId: z.number({ message: '계정을 선택해주세요' }),
+    role: z.enum(CLOUD_ROLES, { message: '역할을 선택해주세요' }),
+    service: text(50),
+    environment: z.enum(CLOUD_ENVIRONMENTS),
+    serviceUrl: url,
+    consoleUrl: url,
+    logUrl: url,
+    memo: text(500),
+    ...billing,
+  })
+  // 기타는 OAuth, 외부 API 등 여러 가지라 이름이 없으면 서로 구분되지 않는다
+  .refine(({ role, service }) => role !== 'ETC' || service !== '', {
+    path: ['service'],
+    message: '기타 항목은 이름을 입력해주세요',
+    when: () => true,
+  });
 
 export type CloudAccountFormValues = z.infer<typeof cloudAccountSchema>;
 export type CloudUsageFormValues = z.infer<typeof cloudUsageSchema>;

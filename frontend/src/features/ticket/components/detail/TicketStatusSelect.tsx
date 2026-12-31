@@ -1,5 +1,4 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
-import { ChevronDownIcon } from 'lucide-react';
 import { PixelBadge } from '@/components/pixel/PixelBadge.tsx';
 import { Select, SelectContent, SelectItem } from '@/components/ui/select';
 import { toast } from '@/components/ui/toast.tsx';
@@ -9,6 +8,7 @@ import {
   TICKET_STATUS_OPTIONS,
   type TicketStatus,
 } from '@/features/ticket/constants/ticketStatus.ts';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { cn } from '@/lib/utils.ts';
 
 interface TicketStatusSelectProps {
@@ -50,14 +50,10 @@ export const TicketStatusSelect = ({
         className="flex w-fit cursor-pointer items-center outline-offset-2 outline-(--px-mint) focus-visible:outline-2 max-md:min-h-11"
       >
         <PixelBadge status={status} className="h-8 px-3">
-          <ChevronDownIcon aria-hidden="true" className="size-4" />
+          <PixelIcon name="chevron-down" className="size-4" />
         </PixelBadge>
       </SelectPrimitive.Trigger>
-      <SelectContent
-        align="start"
-        alignItemWithTrigger={false}
-        className="w-44"
-      >
+      <SelectContent className="w-44">
         {TICKET_STATUS_OPTIONS.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             <span

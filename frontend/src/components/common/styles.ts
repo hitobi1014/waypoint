@@ -17,3 +17,11 @@ export const getToggleButtonClass = (isActive: boolean) =>
       ? 'bg-primary text-primary-foreground'
       : 'text-muted-foreground hover:text-foreground',
   );
+
+/** 선택 목록 창 (Select, 추천 목록이 있는 입력란). 입력란 아래에 같은 폭으로 펼친다 */
+export const OPTION_POPUP_CLASS =
+  'bg-popover text-popover-foreground pixel-border pixel-border-strong pixel-drop data-open:animate-in data-open:fade-in-0 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 relative isolate z-50 max-h-[min(var(--available-height),20rem)] w-(--anchor-width) min-w-36 overflow-x-hidden overflow-y-auto scrollbar-subtle duration-100';
+
+/** 선택 목록의 한 줄. 왼쪽은 커서(▷), 오른쪽은 선택 표시 자리 */
+export const OPTION_ITEM_CLASS =
+  "group/option data-highlighted:bg-accent data-selected:text-primary relative flex min-h-9 w-full cursor-pointer items-center gap-2 py-1.5 pr-9 pl-7 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 max-md:min-h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";

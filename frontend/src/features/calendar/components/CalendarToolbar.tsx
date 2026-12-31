@@ -72,7 +72,7 @@ export const CalendarToolbar = ({
                 : '전체 프로젝트'}
             </SelectValue>
           </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false}>
+          <SelectContent>
             <SelectItem value={'all'}>전체 프로젝트</SelectItem>
             {projects.map((project) => (
               <SelectItem key={project.id} value={project.id}>
