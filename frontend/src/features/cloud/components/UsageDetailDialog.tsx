@@ -30,9 +30,9 @@ export const UsageDetailDialog = ({
       title={`${project.name} ${CLOUD_ROLE_LABEL[role]}`}
       onClose={onClose}
     >
-      <dl className="[&_dt]:text-muted-foreground grid grid-cols-[5rem_1fr] gap-y-3">
+      <dl className="[&_dt]:text-muted-foreground grid grid-cols-[5rem_minmax(0,1fr)] gap-y-3">
         <dt>플랫폼</dt>
-        <dd>
+        <dd className="break-words">
           {account.platform}
           {name !== account.platform && ` · ${name}`}
         </dd>

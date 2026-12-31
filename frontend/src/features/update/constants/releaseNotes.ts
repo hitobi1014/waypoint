@@ -13,6 +13,16 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.7.1',
+    date: '2027-01-01',
+    changes: [
+      {
+        type: 'fixed',
+        text: '클라우드 등록 창에서 계정 이름이 길면 오른쪽이 잘리고 가로 스크롤이 생기던 문제를 고치고, 창을 더 넓게 했습니다.',
+      },
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-31',
     changes: [

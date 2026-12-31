@@ -80,33 +80,38 @@ export const UsageTargetFields = ({
         <FieldError errors={[errors.role]} />
       </Field>
       <Field>
-        <CustomFieldLabel htmlFor="cloud-usage-account" required>
-          계정
-        </CustomFieldLabel>
-        <div className="flex gap-2">
-          <Controller
-            name="accountId"
-            control={control}
-            render={({ field }) => (
-              <OptionSelect
-                id="cloud-usage-account"
-                placeholder={
-                  accounts.length > 0 ? '계정 선택' : '새 계정을 추가해주세요'
-                }
-                options={accounts.map(({ id, platform, login }) => ({
-                  value: id,
-                  label: `${platform} · ${login}`,
-                }))}
-                value={field.value}
-                onValueChange={field.onChange}
-                disabled={accounts.length === 0}
-              />
-            )}
-          />
-          <Button type="button" variant="outline" onClick={onAddAccount}>
+        <div className="flex items-center justify-between gap-2">
+          <CustomFieldLabel htmlFor="cloud-usage-account" required>
+            계정
+          </CustomFieldLabel>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onAddAccount}
+          >
             <PixelIcon name="plus" className="size-4" />새 계정
           </Button>
         </div>
+        <Controller
+          name="accountId"
+          control={control}
+          render={({ field }) => (
+            <OptionSelect
+              id="cloud-usage-account"
+              placeholder={
+                accounts.length > 0 ? '계정 선택' : '새 계정을 추가해주세요'
+              }
+              options={accounts.map(({ id, platform, login }) => ({
+                value: id,
+                label: `${platform} · ${login}`,
+              }))}
+              value={field.value}
+              onValueChange={field.onChange}
+              disabled={accounts.length === 0}
+            />
+          )}
+        />
         <FieldError errors={[errors.accountId]} />
       </Field>
       <Field>
