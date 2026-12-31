@@ -122,6 +122,7 @@ describe('의견함 API', () => {
           replyEmail: 'user@example.com',
           hasPhoto: false,
           ticketId: null,
+          ticketKey: null,
           createdAt: new Date(START).toISOString(),
         },
       ]);
@@ -377,6 +378,8 @@ describe('의견함 API', () => {
       expect(updated.status).toBe('CHECKED');
       const ticket = (await browser.get(`/api/tickets/${updated.ticketId}`)).body.data;
       expect(ticket).toMatchObject({ projectId, title: '소리 끊김', status: 'BACKLOG', priority: 'MEDIUM' });
+      expect(updated.ticketKey).toBe(ticket.key);
+      expect((await list()).items[0].ticketKey).toBe(ticket.key);
       expect(ticket.description).toBe(
         [
           '> 소리가 끊겨요  ',

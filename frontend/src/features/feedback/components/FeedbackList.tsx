@@ -34,7 +34,7 @@ export const FeedbackList = ({ items, onSelect }: FeedbackListProps) => (
               {feedback.screen && <span>{feedback.screen}</span>}
               {feedback.appVersion && <span>v{feedback.appVersion}</span>}
               {feedback.hasPhoto && <span>사진 있음</span>}
-              {feedback.ticketId && <span>티켓 #{feedback.ticketId}</span>}
+              {feedback.ticketKey && <span>티켓 {feedback.ticketKey}</span>}
             </span>
           </button>
         </li>

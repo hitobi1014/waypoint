@@ -2,6 +2,8 @@ import type { MilestoneStatus, ProjectRow, ProjectStatus, TicketStatus } from '.
 
 export interface ProjectResponse {
   id: number;
+  /** 티켓 번호 앞에 붙는 영문 3글자 */
+  key: string;
   name: string;
   startDate: string | null;
   dueDate: string | null;
@@ -16,6 +18,7 @@ export interface ProjectResponse {
 
 export const toProjectResponse = (project: ProjectRow): ProjectResponse => ({
   id: project.id,
+  key: project.key,
   name: project.name,
   startDate: project.startDate,
   dueDate: project.dueDate,
@@ -30,6 +33,7 @@ export const toProjectResponse = (project: ProjectRow): ProjectResponse => ({
 
 export interface ProjectListResponse {
   id: number;
+  key: string;
   name: string;
   status: ProjectStatus;
   updatedAt: Date;

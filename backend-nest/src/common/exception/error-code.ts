@@ -48,6 +48,7 @@ export const ErrorCode = {
 
   // 409 Conflict
   DUPLICATE_RESOURCE: def(409, 'DUPLICATE_RESOURCE', '이미 존재하는 리소스입니다'),
+  PROJECT_KEY_DUPLICATE: def(409, 'PROJECT_KEY_DUPLICATE', '이미 사용 중인 프로젝트 키입니다'),
   LABEL_NAME_DUPLICATE: def(409, 'LABEL_NAME_DUPLICATE', '이미 존재하는 라벨 이름입니다'),
   TECH_STACK_DUPLICATE: def(409, 'TECH_STACK_DUPLICATE', '이미 등록된 기술입니다'),
   DOCUMENT_VERSION_CONFLICT: def(

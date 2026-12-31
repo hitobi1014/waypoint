@@ -5,7 +5,7 @@ import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LabelDotBadge } from '@/features/label/components/LabelDotBadge.tsx';
 import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
-import { TicketIdBadges } from '@/features/ticket/components/TicketIdBadges.tsx';
+import { IdBadge } from '@/components/IdBadge.tsx';
 import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMenu.tsx';
 import { formatDisplayDate } from '@/utils/dateUtils.ts';
 
@@ -55,10 +55,7 @@ export const TicketCardList = ({
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-col gap-2">
-              <TicketIdBadges
-                projectId={ticket.projectId}
-                ticketId={ticket.id}
-              />
+              <IdBadge value={ticket.key} />
               <h4 className="line-clamp-2">{ticket.title}</h4>
             </div>
             <TicketActionsMenu onDelete={() => onDelete(ticket)} />

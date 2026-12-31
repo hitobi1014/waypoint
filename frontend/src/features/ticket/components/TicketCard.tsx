@@ -15,7 +15,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip.tsx';
 import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
-import { TicketIdBadges } from '@/features/ticket/components/TicketIdBadges.tsx';
+import { IdBadge } from '@/components/IdBadge.tsx';
 import { useOverflowCount } from '@/features/ticket/hooks/useOverflowCount.ts';
 import { LabelDotBadge } from '@/features/label/components/LabelDotBadge.tsx';
 
@@ -85,7 +85,7 @@ export const TicketCard = ({
       <CardHeader className="p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-2">
-            <TicketIdBadges projectId={ticket.projectId} ticketId={ticket.id} />
+            <IdBadge value={ticket.key} />
             <h4 className="line-clamp-2">{ticket.title}</h4>
           </div>
           <TicketActionsMenu

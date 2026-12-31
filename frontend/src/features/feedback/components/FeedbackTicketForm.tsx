@@ -45,7 +45,7 @@ export const FeedbackTicketForm = ({
       });
       toast.add({
         type: 'success',
-        description: `티켓 #${updated.ticketId} 을 만들었습니다`,
+        description: `티켓을 만들었습니다: ${updated.ticketKey}`,
       });
       onCreated(updated);
     } catch (error) {

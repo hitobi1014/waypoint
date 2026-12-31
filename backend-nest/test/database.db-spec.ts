@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPool } from '../src/db/database.js';
 import { documents, projects, tickets } from '../src/db/schema/index.js';
+import { nextProjectKey } from './support/seed.js';
 import { createTestDb, type TestDb } from './support/test-db.js';
 
 describe('타입 매핑과 연결 설정', () => {
@@ -16,7 +17,7 @@ describe('타입 매핑과 연결 설정', () => {
   it('BIGINT 는 number, TIMESTAMPTZ 는 Date, DATE 는 yyyy-MM-dd 문자열', async () => {
     const [row] = await t.db
       .insert(projects)
-      .values({ name: 'types', startDate: '2026-10-23', dueDate: '2026-12-31' })
+      .values({ key: nextProjectKey(), name: 'types', startDate: '2026-10-23', dueDate: '2026-12-31' })
       .returning();
     expect(typeof row.id).toBe('number');
     expect(row.createdAt).toBeInstanceOf(Date);
@@ -27,7 +28,10 @@ describe('타입 매핑과 연결 설정', () => {
   });
 
   it('DATE 는 서버 시간대와 무관하게 같은 날짜 문자열로 돌아온다', async () => {
-    const [row] = await t.db.insert(projects).values({ name: 'date-roundtrip', dueDate: '2026-03-01' }).returning();
+    const [row] = await t.db
+      .insert(projects)
+      .values({ key: nextProjectKey(), name: 'date-roundtrip', dueDate: '2026-03-01' })
+      .returning();
     const [read] = await t.db.select({ dueDate: projects.dueDate }).from(projects).where(eq(projects.id, row.id));
     expect(read.dueDate).toBe('2026-03-01');
   });
@@ -40,7 +44,10 @@ describe('타입 매핑과 연결 설정', () => {
   });
 
   it('2^31 을 넘는 ID 도 number', async () => {
-    const [row] = await t.db.insert(projects).values({ id: 3_000_000_000, name: 'big id' }).returning();
+    const [row] = await t.db
+      .insert(projects)
+      .values({ key: nextProjectKey(), id: 3_000_000_000, name: 'big id' })
+      .returning();
     expect(row.id).toBe(3_000_000_000);
   });
 
@@ -49,7 +56,7 @@ describe('타입 매핑과 연결 설정', () => {
   });
 
   it('NUMERIC(10,2) 는 number', async () => {
-    const [project] = await t.db.insert(projects).values({ name: 'p' }).returning();
+    const [project] = await t.db.insert(projects).values({ key: nextProjectKey(), name: 'p' }).returning();
     const [ticket] = await t.db
       .insert(tickets)
       .values({ projectId: project.id, title: 't', estimatedHours: 3.5 })
@@ -58,7 +65,7 @@ describe('타입 매핑과 연결 설정', () => {
   });
 
   it('updated_at 은 UPDATE 때 자동으로 갱신되고, 현재 값을 지정하면 유지된다', async () => {
-    const [project] = await t.db.insert(projects).values({ name: 'audit' }).returning();
+    const [project] = await t.db.insert(projects).values({ key: nextProjectKey(), name: 'audit' }).returning();
     const [doc] = await t.db.insert(documents).values({ projectId: project.id, title: 'd', content: 'c' }).returning();
     await new Promise((resolve) => setTimeout(resolve, 15));
 
@@ -75,7 +82,7 @@ describe('타입 매핑과 연결 설정', () => {
   });
 
   it('부분 UPDATE 는 지정한 컬럼만 바꾼다 (@DynamicUpdate 대응)', async () => {
-    const [project] = await t.db.insert(projects).values({ name: 'partial' }).returning();
+    const [project] = await t.db.insert(projects).values({ key: nextProjectKey(), name: 'partial' }).returning();
     const [ticket] = await t.db
       .insert(tickets)
       .values({ projectId: project.id, title: '제목', description: '설명' })

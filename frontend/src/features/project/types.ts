@@ -11,6 +11,8 @@ import type { MilestoneDetail } from '@/features/milestone/types.ts';
 export interface ProjectListItem {
   /** 프로젝트 ID */
   id: number;
+  /** 티켓 번호 앞에 붙는 영문 3글자 (WAY) */
+  key: string;
   /** 프로젝트 이름 */
   name: string;
   /** 프로젝트 상태 (ACTIVE, ON_HOLD, COMPLETED, ARCHIVED, PLANNING) */
@@ -33,6 +35,8 @@ export interface ProjectListItem {
 export interface Project {
   /** 프로젝트 ID */
   id: number;
+  /** 티켓 번호 앞에 붙는 영문 3글자 (WAY) */
+  key: string;
   /** 프로젝트 이름 */
   name: string;
   /** 프로젝트 상태 */

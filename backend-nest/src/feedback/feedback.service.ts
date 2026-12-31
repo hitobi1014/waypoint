@@ -72,7 +72,7 @@ export class FeedbackService {
         const rows = await this.feedbacks.findPage({ projectId, status, before, limit: limit + 1 });
         const items = rows.slice(0, limit);
         return {
-          items: items.map(toFeedbackResponse),
+          items: await this.toResponses(items),
           nextBefore: rows.length > limit ? items[items.length - 1].id : null,
         };
       },
@@ -98,7 +98,7 @@ export class FeedbackService {
   }
 
   async getFeedback(id: number): Promise<FeedbackResponse> {
-    return toFeedbackResponse(await this.requireFeedback(id));
+    return this.toResponse(await this.requireFeedback(id));
   }
 
   async getPhoto(id: number): Promise<Buffer> {
@@ -113,7 +113,7 @@ export class FeedbackService {
     await this.requireFeedback(id);
     const updated = await this.feedbacks.update(id, { status });
     if (!updated) throw EntityNotFoundException.feedback(id);
-    return toFeedbackResponse(updated);
+    return this.toResponse(updated);
   }
 
   /** 의견 하나로 티켓은 하나만 만든다. 만든 티켓을 지우면 연결이 풀려 다시 만들 수 있다 */
@@ -140,7 +140,7 @@ export class FeedbackService {
         userId,
       );
       const updated = await this.feedbacks.update(id, { ticketId: ticket.id, status: 'CHECKED' });
-      return toFeedbackResponse(updated!);
+      return toFeedbackResponse(updated!, ticket.key);
     });
   }
 
@@ -149,6 +149,18 @@ export class FeedbackService {
     const { photoKey } = await this.requireFeedback(id);
     if (photoKey !== null) await this.fromStorage(() => this.photos.delete(photoKey));
     await this.feedbacks.delete(id);
+  }
+
+  private async toResponse(row: FeedbackRow): Promise<FeedbackResponse> {
+    const [response] = await this.toResponses([row]);
+    return response;
+  }
+
+  /** 티켓 번호는 한 번에 조회한다 */
+  private async toResponses(rows: FeedbackRow[]): Promise<FeedbackResponse[]> {
+    const ticketIds = rows.flatMap((row) => row.ticketId ?? []);
+    const keys = ticketIds.length === 0 ? new Map<number, string>() : await this.tickets.getTicketKeys(ticketIds);
+    return rows.map((row) => toFeedbackResponse(row, row.ticketId === null ? null : (keys.get(row.ticketId) ?? null)));
   }
 
   private async fromStorage<T>(call: () => Promise<T>): Promise<T> {

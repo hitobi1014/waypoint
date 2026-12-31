@@ -20,6 +20,8 @@ export interface FeedbackResponse {
   replyEmail: string | null;
   hasPhoto: boolean;
   ticketId: number | null;
+  /** 만든 티켓의 번호 (`WAY-12`) */
+  ticketKey: string | null;
   createdAt: Date;
 }
 
@@ -43,7 +45,7 @@ export interface FeedbackChannelResponse {
   accessKey: string | null;
 }
 
-export const toFeedbackResponse = (row: FeedbackRow): FeedbackResponse => ({
+export const toFeedbackResponse = (row: FeedbackRow, ticketKey: string | null): FeedbackResponse => ({
   id: row.id,
   projectId: row.projectId,
   type: row.type,
@@ -56,6 +58,7 @@ export const toFeedbackResponse = (row: FeedbackRow): FeedbackResponse => ({
   replyEmail: row.replyEmail,
   hasPhoto: row.photoKey !== null,
   ticketId: row.ticketId,
+  ticketKey,
   createdAt: row.createdAt,
 });
 

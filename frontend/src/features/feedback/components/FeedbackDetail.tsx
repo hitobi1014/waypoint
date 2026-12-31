@@ -123,7 +123,7 @@ export const FeedbackDetail = ({
               nativeButton={false}
               render={<Link to={`/tickets/${feedback.ticketId}`} />}
             >
-              티켓 #{feedback.ticketId} 보기
+              티켓 {feedback.ticketKey} 보기
             </Button>
           ) : (
             <Button onClick={() => setCreatingTicket(true)}>

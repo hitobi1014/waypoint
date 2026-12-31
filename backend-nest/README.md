@@ -127,6 +127,8 @@ pnpm typecheck:compare          # 비교 스크립트 타입 검사
   1. 이 세 테이블은 해당 도메인의 `*.repository.ts` 에서만 import 한다 (`src/db/architecture.spec.ts` 가 검사).
   2. 읽는 쿼리에는 `active(table)` 를, 프로젝트/마일스톤에 딸린 행에는 `inActiveProject(col)` / `inActiveMilestone(col)` 를 건다 (`src/db/active.ts`).
   3. 새 soft delete 테이블은 `SOFT_DELETE_TABLES` 에 추가한다 (`deleted_at` 이 있는 테이블과 목록이 다르면 테스트가 실패한다).
+- **티켓 번호**: 화면의 `WAY-12` 는 `projects.key` + `tickets.number` 다 (응답의 `key`). `number` 는 INSERT 트리거(V19)가 프로젝트별로 매기므로 앱에서 넣지 않는다.
+  지운 번호는 다시 쓰지 않고, 주소와 FK 는 `id` 를 쓴다. 프로젝트 키는 만들 때만 정한다.
 - 쓰지 않는 컬럼: `tickets.deleted_at`(V1 의 죽은 컬럼)은 매핑하지 않는다.
 
 ## 기존(Kotlin) 서버와 알려진 차이

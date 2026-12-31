@@ -66,6 +66,9 @@ export class DuplicateResourceException extends BusinessException {
     super(errorCode, { customMessage });
   }
 
+  static projectKey(key: string) {
+    return new DuplicateResourceException(ErrorCode.PROJECT_KEY_DUPLICATE, `이미 사용 중인 프로젝트 키입니다: ${key}`);
+  }
   static techStackName(name: string) {
     return new DuplicateResourceException(ErrorCode.TECH_STACK_DUPLICATE, `이미 등록된 기술입니다: ${name}`);
   }
