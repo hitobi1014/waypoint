@@ -89,6 +89,7 @@ const MilestoneDetailPage = () => {
         backLabel={'마일스톤 목록'}
         backTo={`/projects/${projectId}/milestones`}
         title={milestone?.title ?? '마일스톤'}
+        mobileActionsOnTop
         titleAddon={
           milestone?.status && (
             <MilestoneStatusBadge

@@ -21,21 +21,25 @@ export const TicketDetailHeader = ({
 }: TicketDetailHeaderProps) => {
   return (
     <header className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* 모바일: 경로가 길어도 버튼이 아랫줄로 밀리지 않고 오른쪽 위에 남는다 */}
+      <div className="flex items-start justify-between gap-3 md:flex-wrap md:items-center">
         <nav
           aria-label="경로"
-          className="text-muted-foreground flex items-center gap-2"
+          className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 max-md:flex-1"
         >
           <Link
             to="/tickets"
-            className="hover:text-foreground flex items-center gap-1"
+            className="hover:text-foreground flex items-center gap-1 max-md:min-h-11 max-md:w-full"
           >
             <PixelIcon name="chevron-left" />
             티켓 목록
           </Link>
           {projectName && (
             <>
-              <span aria-hidden="true">/</span>
+              {/* 모바일은 여기서 줄이 바뀌므로 구분 기호를 뺀다 */}
+              <span aria-hidden="true" className="max-md:hidden">
+                /
+              </span>
               <span>{projectName}</span>
             </>
           )}
@@ -54,7 +58,7 @@ export const TicketDetailHeader = ({
           <span aria-hidden="true">/</span>
           <span className="text-foreground font-medium">#{ticket.id}</span>
         </nav>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           <EditLinkButton to={`/tickets/${ticket.id}/edit`} />
           <DeleteIconButton aria-label="티켓 삭제" onClick={onDelete} />
         </div>

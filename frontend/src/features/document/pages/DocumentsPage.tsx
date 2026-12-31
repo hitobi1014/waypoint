@@ -25,16 +25,19 @@ const DocumentsPage = () => {
 
   if (isMobile && params.documentId) {
     return (
-      <div className="flex flex-col gap-4">
-        <Link
-          to={`/projects/${projectId}/documents`}
-          className="text-muted-foreground flex min-h-11 w-fit items-center gap-2"
-        >
-          <PixelIcon name="arrow-left" className="size-4" />
-          문서
-        </Link>
-        <DocumentViewer projectId={projectId} documentId={documentId ?? 0} />
-      </div>
+      <DocumentViewer
+        projectId={projectId}
+        documentId={documentId ?? 0}
+        backLink={
+          <Link
+            to={`/projects/${projectId}/documents`}
+            className="text-muted-foreground flex min-h-11 w-fit items-center gap-2"
+          >
+            <PixelIcon name="arrow-left" className="size-4" />
+            문서
+          </Link>
+        }
+      />
     );
   }
 
