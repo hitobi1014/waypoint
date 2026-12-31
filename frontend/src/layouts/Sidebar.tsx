@@ -5,6 +5,8 @@ import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { TooltipProvider } from '@/components/ui/tooltip.tsx';
 import { UserMenu } from '@/features/auth/components/UserMenu.tsx';
+import { useNewFeedbackCounts } from '@/features/feedback/api/useFeedback.ts';
+import { NewFeedbackCount } from '@/features/feedback/components/NewFeedbackCount.tsx';
 import { SidebarPlayerStatus } from '@/features/player/components/SidebarPlayerStatus.tsx';
 import { MENU_GROUPS } from '@/layouts/menus.ts';
 import { isPathActive } from '@/layouts/navigation.ts';
@@ -15,6 +17,7 @@ export default function Sidebar() {
   const location = useLocation();
   const collapsed = useLayoutUIStore((state) => state.sidebarCollapsed);
   const toggleSidebar = useLayoutUIStore((state) => state.toggleSidebar);
+  const { total: newFeedbackCount } = useNewFeedbackCounts();
   const toggleLabel = collapsed ? '사이드 패널 펼치기' : '사이드 패널 접기';
   const isActive = (path: string) => isPathActive(location.pathname, path);
 
@@ -84,7 +87,7 @@ export default function Sidebar() {
                         to={item.path}
                         aria-current={active ? 'page' : undefined}
                         className={cn(
-                          'group/menu flex h-10 items-center gap-2 px-2',
+                          'group/menu relative flex h-10 items-center gap-2 px-2',
                           collapsed && 'justify-center',
                           active
                             ? 'bg-sidebar-accent text-sidebar-accent-foreground'
@@ -112,6 +115,14 @@ export default function Sidebar() {
                     <span className={cn(collapsed && 'sr-only')}>
                       {item.label}
                     </span>
+                    {item.path === '/projects' && (
+                      <NewFeedbackCount
+                        count={newFeedbackCount}
+                        className={
+                          collapsed ? 'absolute -top-1 right-0' : 'ml-auto'
+                        }
+                      />
+                    )}
                   </IconTooltip>
                 );
               })}

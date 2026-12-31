@@ -14,11 +14,13 @@ import { TicketCardList } from '@/features/ticket/components/table/TicketCardLis
 import { useIsMobile } from '@/hooks/useMediaQuery.ts';
 import { TicketTable } from '@/features/ticket/components/table/TicketTable.tsx';
 import { TicketFilterBar } from '@/features/ticket/components/filter/TicketFilterBar.tsx';
+import { TicketSearchInput } from '@/features/ticket/components/filter/TicketSearchInput.tsx';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { TicketFilters } from '@/features/ticket/components/TicketFilters.tsx';
 import { filterTickets } from '@/features/ticket/utils/filterTickets.ts';
+import { searchTickets } from '@/features/ticket/utils/searchTickets.ts';
 
 const TicketList = () => {
   const navigate = useNavigate();
@@ -33,8 +35,9 @@ const TicketList = () => {
   const isMobile = useIsMobile();
   const { filters, setFilters } = useTicketFilterStore();
 
+  const searchedTickets = searchTickets(tickets, filters.search);
   const filterTicketList = filterTickets(
-    tickets,
+    searchedTickets,
     filters.status,
     filters.priority,
     filters.label,
@@ -66,6 +69,10 @@ const TicketList = () => {
           }
         />
       );
+
+    // 빈 칸반 열이나 빈 표 대신, 검색 때문에 비었다는 것을 알린다
+    if (!isLoading && filters.search.trim() && filterTicketList.length === 0)
+      return <PixelState state="empty" title="검색 결과가 없습니다." />;
 
     if (viewMode === 'board') {
       return (
@@ -104,11 +111,17 @@ const TicketList = () => {
         <h1 className="text-xl">티켓 관리</h1>
         <TicketFilters onCreate={openCreate} />
         <Separator className="my-2" />
-        <TicketFilterBar
-          tickets={tickets}
-          value={filters}
-          onChange={setFilters}
-        />
+        <div className="flex items-center gap-3">
+          <TicketSearchInput
+            value={filters.search}
+            onChange={(search) => setFilters({ ...filters, search })}
+          />
+          <TicketFilterBar
+            tickets={searchedTickets}
+            value={filters}
+            onChange={setFilters}
+          />
+        </div>
       </header>
       {/* 칸반/리스트 모두 헤더를 제외한 남은 높이 안에서 스크롤 */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">

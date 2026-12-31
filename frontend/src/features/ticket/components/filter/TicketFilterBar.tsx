@@ -21,7 +21,7 @@ import {
 import { countByFilterOption } from '@/features/ticket/utils/countByFilterOption.ts';
 
 interface TicketFilterBarProps {
-  tickets: TicketListResponse[]; // 필터 적용 전 원본 (옵션별 개수 계산용)
+  tickets: TicketListResponse[]; // 검색만 적용하고 필터는 적용하기 전 목록 (옵션별 개수 계산용)
   value: TicketFilters;
   onChange: (next: TicketFilters) => void;
 }

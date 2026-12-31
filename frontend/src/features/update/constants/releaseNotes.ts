@@ -13,6 +13,20 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.7.0',
+    date: '2026-12-31',
+    changes: [
+      {
+        type: 'added',
+        text: '새 의견이 들어오면 프로젝트 메뉴와 프로젝트 목록에 새 의견 수가 표시됩니다. 의견을 확인함이나 보류로 바꾸면 사라집니다.',
+      },
+      {
+        type: 'added',
+        text: '티켓 화면에 검색창이 생겼습니다. 제목 일부나 티켓 ID로 찾을 수 있고, / 키를 누르면 바로 입력할 수 있습니다.',
+      },
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-31',
     changes: [

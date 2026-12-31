@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useFeedbackCounts } from '@/features/feedback/api/useFeedback.ts';
+import { NewFeedbackCount } from '@/features/feedback/components/NewFeedbackCount.tsx';
 import { cn } from '@/lib/utils.ts';
 
 export const ProjectTabs = ({ projectId }: { projectId: number }) => {
@@ -40,12 +41,7 @@ export const ProjectTabs = ({ projectId }: { projectId: number }) => {
           }
         >
           {tab.label}
-          {!!tab.newCount && (
-            <span className="bg-primary text-primary-foreground px-1 leading-5">
-              <span className="sr-only">새 의견 </span>
-              {tab.newCount > 99 ? '99+' : tab.newCount}
-            </span>
-          )}
+          <NewFeedbackCount count={tab.newCount} />
         </NavLink>
       ))}
     </nav>

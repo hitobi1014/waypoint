@@ -5,14 +5,20 @@ import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PROJECT_STATUS_CONFIG } from '@/features/project/constants/projectStatus.ts';
 import ProjectProgressBar from '@/features/project/components/ProjectProgressBar.tsx';
 import CustomBadge from '@/components/CustomBadge.tsx';
+import { NewFeedbackCount } from '@/features/feedback/components/NewFeedbackCount.tsx';
 import { IdBadge } from '@/components/IdBadge.tsx';
 
 interface ProjectCardProps {
   project: ProjectListItem;
+  newFeedbackCount?: number;
   onClick?: () => void;
 }
 
-export function ProjectCard({ project, onClick }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  newFeedbackCount,
+  onClick,
+}: ProjectCardProps) {
   const statusInfo = PROJECT_STATUS_CONFIG[project.status];
   const updatedDate = formatDisplayDate(project.updatedAt);
 
@@ -32,7 +38,10 @@ export function ProjectCard({ project, onClick }: ProjectCardProps) {
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-2">
-            <IdBadge type="project" id={project.id} />
+            <div className="flex items-center gap-2">
+              <IdBadge type="project" id={project.id} />
+              <NewFeedbackCount count={newFeedbackCount} showLabel />
+            </div>
             <h3 className="text-foreground">{project.name}</h3>
           </div>
           <CustomBadge

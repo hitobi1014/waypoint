@@ -86,7 +86,7 @@ pnpm typecheck:compare          # 비교 스크립트 타입 검사
   - 본문: `accessKey`, `id`(앱이 만든 UUID), `type`(`BUG`/`IMPROVEMENT`), `content`(1000자)는 필수. `screen`, `appVersion`, `osVersion`, `device`(각 100자), `replyEmail`, `photo`(JPEG base64, 원본 2MB)는 선택. 이 경로만 본문 4MB 까지 받는다.
   - 같은 `id` 로 다시 보내면 한 건만 남는다. 응답의 `photoSaved` 가 false 면 의견은 저장됐고 사진만 실패한 것이다 (같은 `id` 로 다시 보내면 사진을 저장한다).
   - 제한: 보낸 곳(IP)마다 1시간 10건, 프로젝트마다 하루 200건. 넘으면 429 `TOO_MANY_FEEDBACKS`. IP 는 날짜별 HMAC 으로만 저장한다.
-- 관리(로그인): `GET|PUT /api/projects/{id}/feedback-channel`, `POST …/feedback-channel/key`(재발급), `GET /api/feedback?projectId=&status=&before=`, `GET /api/feedback/counts?projectId=`, `GET /api/feedback/{id}`, `GET /api/feedback/{id}/photo`, `PATCH /api/feedback/{id}/status`, `POST /api/feedback/{id}/ticket`, `DELETE /api/feedback/{id}`.
+- 관리(로그인): `GET|PUT /api/projects/{id}/feedback-channel`, `POST …/feedback-channel/key`(재발급), `GET /api/feedback?projectId=&status=&before=`, `GET /api/feedback/counts?projectId=`, `GET /api/feedback/new-counts`(프로젝트별 새 의견 수, 알림용), `GET /api/feedback/{id}`, `GET /api/feedback/{id}/photo`, `PATCH /api/feedback/{id}/status`, `POST /api/feedback/{id}/ticket`, `DELETE /api/feedback/{id}`.
 - 사진은 비공개 R2 버킷의 `feedback/{프로젝트 id}/{의견 id}.jpg`. `R2_*` 를 비우면 의견만 받는다.
 - 보관 1년: 의견은 새 의견을 받을 때 지난 것을 지우고, 사진은 R2 수명 규칙이 지운다.
 

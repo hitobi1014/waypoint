@@ -74,6 +74,16 @@ export class FeedbackRepository extends BaseRepository {
       .groupBy(feedbacks.status);
   }
 
+  /** 새 의견이 있는 프로젝트만. 삭제된 프로젝트는 빠진다 */
+  countNewByProject(): Promise<Array<{ projectId: number; total: number }>> {
+    return this.db
+      .select({ projectId: feedbacks.projectId, total: count() })
+      .from(feedbacks)
+      .where(and(eq(feedbacks.status, 'NEW'), inActiveProject(feedbacks.projectId)))
+      .groupBy(feedbacks.projectId)
+      .orderBy(feedbacks.projectId);
+  }
+
   async countByProjectSince(projectId: number, from: Date): Promise<number> {
     const [row] = await this.db
       .select({ total: count() })
