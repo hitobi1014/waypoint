@@ -31,6 +31,12 @@ export interface FeedbackPageResponse {
 
 export type FeedbackCountsResponse = Record<FeedbackStatus, number>;
 
+/** 새 의견이 있는 프로젝트와 그 수 */
+export interface NewFeedbackCountResponse {
+  projectId: number;
+  total: number;
+}
+
 export interface FeedbackChannelResponse {
   enabled: boolean;
   /** 한 번도 켜지 않았으면 null */

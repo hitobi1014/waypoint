@@ -3,6 +3,7 @@ import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
+import { useNewFeedbackCounts } from '@/features/feedback/api/useFeedback.ts';
 import { ProjectCard } from '@/features/project/components/ProjectCard.tsx';
 import { ProjectTable } from '@/features/project/components/ProjectTable.tsx';
 import type { ProjectListItem } from '@/features/project/types.ts';
@@ -14,6 +15,7 @@ import { getToggleButtonClass } from '@/components/common/styles.ts';
 
 export function ProjectList() {
   const { data: projects = [], isLoading, isError, refetch } = useProjects();
+  const { byProject: newFeedbackCounts } = useNewFeedbackCounts();
   const navigate = useNavigate();
   const { viewMode, setViewMode } = useProjectUIStore();
   const handleProjectClick = (project: ProjectListItem) => {
@@ -83,12 +85,17 @@ export function ProjectList() {
             <ProjectCard
               key={project.id}
               project={project}
+              newFeedbackCount={newFeedbackCounts.get(project.id)}
               onClick={() => handleProjectClick(project)}
             />
           ))}
         </section>
       ) : (
-        <ProjectTable projects={projects} onProjectClick={handleProjectClick} />
+        <ProjectTable
+          projects={projects}
+          newFeedbackCounts={newFeedbackCounts}
+          onProjectClick={handleProjectClick}
+        />
       )}
     </div>
   );

@@ -1,4 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useNewFeedbackCounts } from '@/features/feedback/api/useFeedback.ts';
+import { NewFeedbackCount } from '@/features/feedback/components/NewFeedbackCount.tsx';
 import { PlayerMascot } from '@/features/player/components/PlayerMascot.tsx';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import type { PixelIconName } from '@/components/pixel/pixelIcons.ts';
@@ -23,6 +25,7 @@ const TABS: TabItem[] = [
 // 모바일(md 미만) 하단 내비게이션. 데스크톱은 Sidebar 를 쓴다
 export const MobileTabBar = () => {
   const { pathname } = useLocation();
+  const { total: newFeedbackCount } = useNewFeedbackCounts();
 
   // 생성/수정 화면은 하단 버튼이 이미 있어서 탭바를 숨긴다
   if (isFormPath(pathname)) return null;
@@ -40,7 +43,7 @@ export const MobileTabBar = () => {
             to={tab.path}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5',
+              'relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5',
               active
                 ? 'bg-sidebar-accent text-sidebar-primary'
                 : 'text-sidebar-foreground',
@@ -57,6 +60,12 @@ export const MobileTabBar = () => {
               <PixelIcon name={tab.icon} />
             )}
             <span className="truncate">{tab.label}</span>
+            {tab.path === '/projects' && (
+              <NewFeedbackCount
+                count={newFeedbackCount}
+                className="absolute top-1 left-1/2 ml-2"
+              />
+            )}
           </Link>
         );
       })}

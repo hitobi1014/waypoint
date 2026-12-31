@@ -13,6 +13,7 @@ import {
   type FeedbackCountsResponse,
   type FeedbackPageResponse,
   type FeedbackResponse,
+  type NewFeedbackCountResponse,
 } from './dto/feedback.response.js';
 import type { CreateFeedbackTicketRequest } from './dto/feedback.schema.js';
 import { FeedbackChannelRepository } from './feedback-channel.repository.js';
@@ -77,6 +78,11 @@ export class FeedbackService {
       },
       { readOnly: true },
     );
+  }
+
+  /** 알림 표시용. 모든 프로젝트를 한 번에 센다 */
+  getNewCounts(): Promise<NewFeedbackCountResponse[]> {
+    return this.transactions.run(() => this.feedbacks.countNewByProject(), { readOnly: true });
   }
 
   getCounts(projectId: number): Promise<FeedbackCountsResponse> {

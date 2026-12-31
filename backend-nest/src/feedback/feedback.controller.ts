@@ -24,6 +24,7 @@ import type {
   FeedbackCountsResponse,
   FeedbackPageResponse,
   FeedbackResponse,
+  NewFeedbackCountResponse,
   SubmitFeedbackResponse,
 } from './dto/feedback.response.js';
 import {
@@ -77,6 +78,11 @@ export class FeedbackController {
   @Get('counts')
   counts(@Query('projectId', projectIdQuery()) projectId: number): Promise<FeedbackCountsResponse> {
     return this.feedback.getCounts(projectId);
+  }
+
+  @Get('new-counts')
+  newCounts(): Promise<NewFeedbackCountResponse[]> {
+    return this.feedback.getNewCounts();
   }
 
   @Get(':id')

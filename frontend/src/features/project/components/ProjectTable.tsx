@@ -7,6 +7,7 @@ import {
   TableRow,
 } from '@/components/ui/table.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
+import { NewFeedbackCount } from '@/features/feedback/components/NewFeedbackCount.tsx';
 import { IdBadge } from '@/components/IdBadge.tsx';
 import type { ProjectListItem } from '@/features/project/types.ts';
 import { PixelBar } from '@/components/pixel/PixelBar.tsx';
@@ -15,10 +16,16 @@ import { getProgressColor } from '@/features/project/utils/progressUtils.ts';
 
 interface ProjectTableProps {
   projects: ProjectListItem[];
+  /** 프로젝트 ID -> 새 의견 수 */
+  newFeedbackCounts: Map<number, number>;
   onProjectClick?: (project: ProjectListItem) => void;
 }
 
-export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
+export function ProjectTable({
+  projects,
+  newFeedbackCounts,
+  onProjectClick,
+}: ProjectTableProps) {
   return (
     <Table>
       <TableHeader>
@@ -57,7 +64,15 @@ export function ProjectTable({ projects, onProjectClick }: ProjectTableProps) {
               <TableCell>
                 <IdBadge type="project" id={project.id} />
               </TableCell>
-              <TableCell>{project.name}</TableCell>
+              <TableCell>
+                <div className="flex items-center gap-2">
+                  {project.name}
+                  <NewFeedbackCount
+                    count={newFeedbackCounts.get(project.id)}
+                    showLabel
+                  />
+                </div>
+              </TableCell>
               <TableCell className="text-center">
                 <Badge className={statusInfo.badgeClassName}>
                   {statusInfo.label}

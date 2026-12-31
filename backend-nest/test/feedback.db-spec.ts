@@ -131,6 +131,7 @@ describe('의견함 API', () => {
       const guest = app.browser();
       for (const path of [
         `/api/feedback?projectId=${projectId}`,
+        '/api/feedback/new-counts',
         '/api/feedback/1',
         '/api/feedback/1/photo',
         channelPath(),
@@ -329,6 +330,23 @@ describe('의견함 API', () => {
 
       const other = (await seed.project()).id;
       expect((await browser.get(`/api/feedback?projectId=${other}`)).body.data.items).toEqual([]);
+    });
+
+    it('새 의견 수를 프로젝트별로 센다. 새 의견이 없거나 삭제된 프로젝트는 빠진다', async () => {
+      const newCounts = async () => (await browser.get('/api/feedback/new-counts')).body.data;
+      await seed.project();
+      expect(await newCounts()).toEqual([]);
+
+      await submit();
+      await submit();
+      expect(await newCounts()).toEqual([{ projectId, total: 2 }]);
+
+      const [latest] = (await list()).items;
+      await browser.patch(`/api/feedback/${latest.id}/status`, { body: { status: 'CHECKED' } });
+      expect(await newCounts()).toEqual([{ projectId, total: 1 }]);
+
+      await t.pool.query('UPDATE projects SET deleted_at = NOW() WHERE id = $1', [projectId]);
+      expect(await newCounts()).toEqual([]);
     });
 
     it('30건씩 나눠 읽는다', async () => {

@@ -91,12 +91,15 @@ export interface KanbanColumn {
 }
 
 export interface TicketFilters {
+  /** 제목 일부 또는 티켓 ID */
+  search: string;
   status: TicketStatus[];
   priority: TicketPriority[];
   label: number[];
 }
 
 export const EMPTY_TICKET_FILTERS: TicketFilters = {
+  search: '',
   status: [],
   priority: [],
   label: [],
