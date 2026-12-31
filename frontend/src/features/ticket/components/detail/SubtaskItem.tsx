@@ -25,8 +25,8 @@ export const SubtaskItem = ({ subtask, onToggle }: SubtaskItemProps) => {
           onToggle(subtask.id, checked ? 'DONE' : 'TODO')
         }
       />
-      {/* 두 자리와 세 자리 번호가 섞여도 제목 시작 위치가 같도록 최소 폭을 둔다 */}
-      <IdBadge type="ticket" id={subtask.id} className="min-w-11" />
+      {/* 한 자리와 두 자리 번호가 섞여도 제목 시작 위치가 같도록 최소 폭을 둔다 */}
+      <IdBadge value={subtask.key} className="min-w-16" />
       <Link
         to={`/tickets/${subtask.id}`}
         className={cn(

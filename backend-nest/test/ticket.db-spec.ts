@@ -76,6 +76,7 @@ describe('티켓 API', () => {
       expect(res.status).toBe(201);
       expect(res.body.data).toEqual({
         id: expect.any(Number),
+        key: `${p.key}-1`,
         projectId: p.id,
         milestoneId: m.id,
         title: '티켓',
@@ -95,6 +96,31 @@ describe('티켓 API', () => {
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });
+    });
+
+    it('번호는 프로젝트마다 1번부터 이어지고, 지운 번호는 다시 쓰지 않는다', async () => {
+      const a = await seed.project();
+      const b = await seed.project();
+      const make = async (projectId: number, extra: object = {}) =>
+        (await create({ ...form, projectId, ...extra })).body.data;
+
+      const first = await make(a.id);
+      expect(first.key).toBe(`${a.key}-1`);
+      expect((await make(b.id)).key).toBe(`${b.key}-1`);
+      const sub = await make(a.id, { parentTicketId: first.id });
+      expect(sub.key).toBe(`${a.key}-2`);
+      await browser.delete(`/api/tickets/${sub.id}`);
+      expect((await make(a.id)).key).toBe(`${a.key}-3`);
+    });
+
+    it('동시에 만들어도 번호가 겹치거나 비지 않고, 프로젝트의 수정 시각은 그대로다', async () => {
+      const p = await seed.project();
+      const results = await Promise.all(Array.from({ length: 8 }, () => create({ ...form, projectId: p.id })));
+      expect(results.map((res) => res.status)).toEqual(Array(8).fill(201));
+      const numbers = results.map((res) => Number(res.body.data.key.split('-')[1]));
+      expect(numbers.sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+      const [saved] = (await browser.get('/api/projects')).body.data;
+      expect(saved.updatedAt).toBe(p.updatedAt.toISOString());
     });
 
     it('위치는 같은 프로젝트, 상태(칸반 컬럼)의 맨 끝: 비어 있으면 0, 있으면 최대값 + 1', async () => {
@@ -324,6 +350,7 @@ describe('티켓 API', () => {
       const [item] = (await browser.get(`/api/tickets?projectId=${p.id}`)).body.data;
       expect(item).toEqual({
         id: ticket.id,
+        key: `${p.key}-1`,
         projectId: p.id,
         projectName: '프로젝트',
         milestoneId: m.id,
@@ -455,8 +482,8 @@ describe('티켓 API', () => {
       const data = (await get(parent.id)).body.data;
       expect(data.labels.map((l: { name: string }) => l.name)).toEqual(['a', 'b']);
       expect(data.subtasks).toEqual([
-        { id: s0.id, title: 's0', status: 'TODO', priority: 'MEDIUM', dueDate: null, position: 0 },
-        { id: s1.id, title: 's1', status: 'DONE', priority: 'MEDIUM', dueDate: null, position: 1 },
+        { id: s0.id, key: `${p.key}-3`, title: 's0', status: 'TODO', priority: 'MEDIUM', dueDate: null, position: 0 },
+        { id: s1.id, key: `${p.key}-2`, title: 's1', status: 'DONE', priority: 'MEDIUM', dueDate: null, position: 1 },
       ]);
       expect(data).toMatchObject({
         subtaskCount: 2,

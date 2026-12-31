@@ -2,7 +2,11 @@ import * as React from 'react';
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 
 import { cn } from '@/lib/utils';
-import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from 'lucide-react';
+import {
+  OPTION_ITEM_CLASS,
+  OPTION_POPUP_CLASS,
+} from '@/components/common/styles.ts';
+import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 
 const Select = SelectPrimitive.Root;
 
@@ -10,7 +14,7 @@ function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (
     <SelectPrimitive.Group
       data-slot="select-group"
-      className={cn('scroll-my-1 p-1', className)}
+      className={cn('scroll-my-1', className)}
       {...props}
     />
   );
@@ -39,7 +43,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "bg-px-inset pixel-border pixel-border-strong data-placeholder:text-muted-foreground hover:bg-accent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 flex w-fit items-center justify-between gap-1.5 border-0 py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:[--pxb-color:var(--px-mint)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:[--pxb-color:var(--destructive)] data-[size=default]:h-10 data-[size=sm]:h-8 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 max-md:data-[size=default]:h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "bg-px-inset pixel-border pixel-border-strong data-placeholder:text-muted-foreground hover:bg-accent group/select flex w-fit cursor-pointer items-center justify-between gap-2 border-0 py-2 pr-2.5 pl-3 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:[--pxb-color:var(--px-mint)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:[--pxb-color:var(--destructive)] data-popup-open:[--pxb-color:var(--px-mint)] data-[size=default]:h-10 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 max-md:data-[size=default]:h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -47,7 +51,10 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon
         render={
-          <ChevronDownIcon className="text-muted-foreground pointer-events-none size-4" />
+          <PixelIcon
+            name="chevron-down"
+            className="text-muted-foreground group-data-popup-open/select:text-primary pointer-events-none size-4 group-data-popup-open/select:rotate-180"
+          />
         }
       />
     </SelectPrimitive.Trigger>
@@ -58,10 +65,11 @@ function SelectContent({
   className,
   children,
   side = 'bottom',
-  sideOffset = 4,
-  align = 'center',
+  sideOffset = 6,
+  align = 'start',
   alignOffset = 0,
-  alignItemWithTrigger = true,
+  // 운영체제 기본 select 처럼 입력란을 덮지 않고 아래에 펼친다
+  alignItemWithTrigger = false,
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
@@ -81,14 +89,13 @@ function SelectContent({
         <SelectPrimitive.Popup
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
-          className={cn(
-            'bg-popover text-popover-foreground pixel-border pixel-border-strong pixel-drop data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto duration-100 data-[align-trigger=true]:animate-none',
-            className,
-          )}
+          className={cn(OPTION_POPUP_CLASS, className)}
           {...props}
         >
           <SelectScrollUpButton />
-          <SelectPrimitive.List>{children}</SelectPrimitive.List>
+          <SelectPrimitive.List className="p-1">
+            {children}
+          </SelectPrimitive.List>
           <SelectScrollDownButton />
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>
@@ -103,7 +110,7 @@ function SelectLabel({
   return (
     <SelectPrimitive.GroupLabel
       data-slot="select-label"
-      className={cn('text-muted-foreground px-1.5 py-1 text-xs', className)}
+      className={cn('text-muted-foreground px-2 py-1.5 text-xs', className)}
       {...props}
     />
   );
@@ -117,21 +124,22 @@ function SelectItem({
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
-      className={cn(
-        "focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 max-md:min-h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-        className,
-      )}
+      className={cn(OPTION_ITEM_CLASS, className)}
       {...props}
     >
       <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
         {children}
       </SelectPrimitive.ItemText>
+      <PixelIcon
+        name="play"
+        className="text-primary invisible absolute left-1.5 size-4 group-data-highlighted/option:visible"
+      />
       <SelectPrimitive.ItemIndicator
         render={
-          <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
+          <span className="pointer-events-none absolute right-2.5 flex size-4 items-center justify-center" />
         }
       >
-        <CheckIcon className="pointer-events-none" />
+        <PixelIcon name="check" className="text-primary size-4" />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
   );
@@ -163,7 +171,7 @@ function SelectScrollUpButton({
       )}
       {...props}
     >
-      <ChevronUpIcon />
+      <PixelIcon name="chevron-up" />
     </SelectPrimitive.ScrollUpArrow>
   );
 }
@@ -181,7 +189,7 @@ function SelectScrollDownButton({
       )}
       {...props}
     >
-      <ChevronDownIcon />
+      <PixelIcon name="chevron-down" />
     </SelectPrimitive.ScrollDownArrow>
   );
 }

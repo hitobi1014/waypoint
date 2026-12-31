@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isUniqueViolation } from '../src/db/pg-errors.js';
 import { expEvents, playerProfiles, projects, users } from '../src/db/schema/index.js';
+import { nextProjectKey } from './support/seed.js';
 import { createTestDb, type TestDb } from './support/test-db.js';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -23,7 +24,7 @@ describe('TransactionManager', () => {
 
   it('정상 종료하면 커밋한다', async () => {
     await t.tx.run(async () => {
-      await t.tx.current.insert(projects).values({ name: 'commit' });
+      await t.tx.current.insert(projects).values({ key: nextProjectKey(), name: 'commit' });
     });
     expect(await projectCount()).toBe(1);
   });
@@ -32,7 +33,7 @@ describe('TransactionManager', () => {
     const before = await projectCount();
     await expect(
       t.tx.run(async () => {
-        await t.tx.current.insert(projects).values({ name: 'rollback' });
+        await t.tx.current.insert(projects).values({ key: nextProjectKey(), name: 'rollback' });
         throw new Error('boom');
       }),
     ).rejects.toThrow('boom');
@@ -43,9 +44,9 @@ describe('TransactionManager', () => {
     const before = await projectCount();
     await expect(
       t.tx.run(async () => {
-        await t.tx.current.insert(projects).values({ name: 'outer' });
+        await t.tx.current.insert(projects).values({ key: nextProjectKey(), name: 'outer' });
         await t.tx.run(async () => {
-          await t.tx.current.insert(projects).values({ name: 'inner' });
+          await t.tx.current.insert(projects).values({ key: nextProjectKey(), name: 'inner' });
         });
         throw new Error('outer failed');
       }),
@@ -82,7 +83,7 @@ describe('TransactionManager', () => {
         t.tx
           .run(async () => {
             await sleep((8 - i) * 3); // 끝나는 순서를 뒤섞는다
-            await t.tx.current.insert(projects).values({ name });
+            await t.tx.current.insert(projects).values({ key: nextProjectKey(), name });
             if (i % 2 === 1) throw new Error('odd rolls back');
           })
           .catch(() => undefined),
@@ -101,7 +102,7 @@ describe('TransactionManager', () => {
     await expect(
       t.tx.run(
         async () => {
-          await t.tx.current.insert(projects).values({ name: 'nope' });
+          await t.tx.current.insert(projects).values({ key: nextProjectKey(), name: 'nope' });
         },
         { readOnly: true },
       ),

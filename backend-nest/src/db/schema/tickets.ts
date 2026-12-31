@@ -9,6 +9,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  unique,
   varchar,
 } from 'drizzle-orm/pg-core';
 import { auditColumns, bigintColumn, pk, timestamptz } from './columns.js';
@@ -33,6 +34,8 @@ export const tickets = pgTable(
     projectId: bigintColumn('project_id')
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
+    /** 프로젝트 안의 순번. INSERT 때 DB 트리거(V19)가 매기므로 값을 넣지 않는다 */
+    number: integer('number').notNull().default(0),
     milestoneId: bigintColumn('milestone_id').references(() => milestones.id, { onDelete: 'set null' }),
     title: varchar('title', { length: 255 }).notNull(),
     description: text('description'),
@@ -49,6 +52,8 @@ export const tickets = pgTable(
   },
   (t) => [
     check('chk_tickets_not_self_parent', sql`${t.parentTicketId} IS NULL OR ${t.parentTicketId} <> ${t.id}`),
+    check('chk_tickets_number', sql`${t.number} > 0`),
+    unique('uk_tickets_project_number').on(t.projectId, t.number),
     index('idx_tickets_project_id').on(t.projectId),
     index('idx_tickets_milestone_id').on(t.milestoneId),
     index('idx_tickets_status').on(t.status),

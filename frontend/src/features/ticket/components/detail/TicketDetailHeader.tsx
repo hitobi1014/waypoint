@@ -51,12 +51,12 @@ export const TicketDetailHeader = ({
                 className="hover:text-foreground max-w-48 truncate"
                 title={ticket.parentTicketTitle ?? undefined}
               >
-                {ticket.parentTicketTitle ?? `#${ticket.parentTicketId}`}
+                {ticket.parentTicketTitle ?? '상위 티켓'}
               </Link>
             </>
           )}
           <span aria-hidden="true">/</span>
-          <span className="text-foreground font-medium">#{ticket.id}</span>
+          <span className="text-foreground font-medium">{ticket.key}</span>
         </nav>
         <div className="flex shrink-0 gap-2">
           <EditLinkButton to={`/tickets/${ticket.id}/edit`} />

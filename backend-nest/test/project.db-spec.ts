@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { milestones, projects, tickets } from '../src/db/schema/index.js';
 import { createAuthApp, loginAsTester, type AuthApp } from './support/auth-app.js';
 import type { Browser } from './support/browser.js';
-import { clearProjects, seeder } from './support/seed.js';
+import { clearProjects, nextProjectKey, seeder } from './support/seed.js';
 import { createTestDb, type TestDb } from './support/test-db.js';
 import { ProjectModule } from '../src/project/project.module.js';
 import { MilestoneModule } from '../src/milestone/milestone.module.js';
@@ -35,7 +35,7 @@ describe('프로젝트 API', () => {
     browser = await loginAsTester(app);
   }
 
-  const create = (body: object) => browser.post('/api/projects', { body });
+  const create = (body: object) => browser.post('/api/projects', { body: { key: nextProjectKey(), ...body } });
   const fieldErrors = (res: { body: { error: { fieldErrors: Array<{ field: string; message: string }> } } }) =>
     res.body.error.fieldErrors.map((e) => [e.field, e.message]);
 
@@ -46,6 +46,7 @@ describe('프로젝트 API', () => {
   describe('생성 POST /api/projects', () => {
     it('모든 필드를 저장하고 201 로 응답한다', async () => {
       const res = await create({
+        key: 'PMS',
         name: 'PMS',
         startDate: '2026-01-01',
         dueDate: '2026-12-31',
@@ -60,6 +61,7 @@ describe('프로젝트 API', () => {
       expect(res.body).toMatchObject({ success: true });
       expect(res.body.data).toEqual({
         id: expect.any(Number),
+        key: 'PMS',
         name: 'PMS',
         startDate: '2026-01-01',
         dueDate: '2026-12-31',
@@ -88,6 +90,36 @@ describe('프로젝트 API', () => {
         repoOwner: null,
         repoName: null,
       });
+    });
+
+    it('키는 필수이고 영문 3글자만 받으며 대문자로 저장한다', async () => {
+      expect((await create({ name: 'a', key: ' way ' })).body.data.key).toBe('WAY');
+      for (const key of ['', 'WA', 'WAYS', 'WA1', '웨이포', 'W-Y']) {
+        const res = await create({ name: 'a', key });
+        expect(res.status, key).toBe(400);
+        expect(fieldErrors(res)).toEqual([['key', '프로젝트 키는 영문 3글자여야 합니다']]);
+      }
+      const missing = await create({ name: 'a', key: undefined });
+      expect(fieldErrors(missing)).toEqual([['key', '프로젝트 키는 필수입니다']]);
+    });
+
+    it('쓰고 있는 키는 409, 삭제한 프로젝트의 키는 다시 쓸 수 있다', async () => {
+      const first = await create({ name: 'a', key: 'WAY' });
+      const duplicate = await create({ name: 'b', key: 'way' });
+      expect(duplicate.status).toBe(409);
+      expect(duplicate.body.error).toEqual({
+        code: 'PROJECT_KEY_DUPLICATE',
+        message: '이미 사용 중인 프로젝트 키입니다: WAY',
+      });
+      await browser.delete(`/api/projects/${first.body.data.id}`);
+      expect((await create({ name: 'b', key: 'WAY' })).status).toBe(201);
+    });
+
+    it('수정으로는 키가 바뀌지 않는다', async () => {
+      const { id } = (await create({ name: 'a', key: 'WAY' })).body.data;
+      const res = await browser.patch(`/api/projects/${id}`, { body: { name: 'b', status: 'ACTIVE', key: 'NEW' } });
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({ name: 'b', key: 'WAY' });
     });
 
     it('status 가 null 이어도 PLANNING', async () => {
@@ -173,6 +205,7 @@ describe('프로젝트 API', () => {
       expect(res.body.data).toEqual([
         {
           id: p.id,
+          key: p.key,
           name: 'A',
           status: 'ACTIVE',
           updatedAt: p.updatedAt.toISOString(),
@@ -248,6 +281,7 @@ describe('프로젝트 API', () => {
       expect(res.status).toBe(200);
       expect(res.body.data).toMatchObject({
         id: p.id,
+        key: p.key,
         name: 'PMS',
         description: '설명',
         status: 'ACTIVE',

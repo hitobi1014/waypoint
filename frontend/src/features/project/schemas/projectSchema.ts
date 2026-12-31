@@ -7,6 +7,12 @@ export const PROJECT_DESCRIPTION_MAX_LENGTH = 5000;
 
 export const createProjectSchema = z
   .object({
+    // 만들 때만 보낸다. 수정 화면에서는 기존 값을 보여주기만 한다
+    key: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{3}$/, '영문 3글자로 입력해주세요')
+      .toUpperCase(),
     name: z
       .string()
       .min(1, '프로젝트 이름은 필수입니다')

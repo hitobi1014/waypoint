@@ -78,6 +78,7 @@ describe('diffTicket', () => {
   const current = {
     id: 1,
     projectId: 1,
+    number: 4,
     milestoneId: 5,
     parentTicketId: null,
     title: '제목',

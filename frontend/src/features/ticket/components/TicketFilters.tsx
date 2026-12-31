@@ -48,7 +48,7 @@ export const TicketFilters = ({ onCreate }: TicketFiltersProps) => {
         <SelectTrigger className="w-full md:w-64">
           <SelectValue placeholder="프로젝트 선택">{displayValue}</SelectValue>
         </SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>
+        <SelectContent>
           <SelectItem value="all">전체 프로젝트</SelectItem>
           {projects.map((project) => (
             <SelectItem key={project.id} value={String(project.id)}>

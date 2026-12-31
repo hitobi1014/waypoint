@@ -12,7 +12,7 @@ import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMen
 import { formatDisplayDate, formatDisplayDateTime } from '@/utils/dateUtils.ts';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
-import { TicketIdBadges } from '@/features/ticket/components/TicketIdBadges.tsx';
+import { IdBadge } from '@/components/IdBadge.tsx';
 import { TicketLabelCell } from '@/features/ticket/components/table/TicketLabelCell.tsx';
 import { EmptyTicketTable } from '@/features/ticket/components/table/EmptyTicketTable.tsx';
 import { TicketTableSkeleton } from '@/features/ticket/components/table/TicketTableSkeleton.tsx';
@@ -39,7 +39,7 @@ export const TicketTable = ({
     <Table containerClassName="min-h-0 flex-1 scrollbar-subtle">
       <TableHeader className="bg-card sticky top-0 z-10">
         <TableRow>
-          <TableHead>ID</TableHead>
+          <TableHead>번호</TableHead>
           <TableHead>제목</TableHead>
           <TableHead>상태</TableHead>
           <TableHead>우선순위</TableHead>
@@ -73,10 +73,7 @@ export const TicketTable = ({
               }}
             >
               <TableCell>
-                <TicketIdBadges
-                  projectId={ticket.projectId}
-                  ticketId={ticket.id}
-                />
+                <IdBadge value={ticket.key} />
               </TableCell>
               <TableCell className="max-w-64">
                 <div className="flex items-center gap-2">

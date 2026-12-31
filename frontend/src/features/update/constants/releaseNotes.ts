@@ -13,6 +13,28 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.8.0',
+    date: '2027-01-01',
+    changes: [
+      {
+        type: 'added',
+        text: '티켓 번호가 프로젝트마다 1번부터 이어집니다. 프로젝트 키를 붙여 WAY-12처럼 표시하고, 새 프로젝트를 만들 때 영문 3글자 키를 정합니다.',
+      },
+      {
+        type: 'improved',
+        text: '티켓 검색이 새 번호를 찾습니다. 12는 번호에 12가 들어간 모든 티켓을, way12나 WAY-12는 그 프로젝트의 티켓을 찾습니다. 예전 ID로는 찾지 않습니다.',
+      },
+      {
+        type: 'improved',
+        text: '클라우드 표의 빈 칸 전체를 눌러 등록할 수 있고, 이미 등록한 칸에도 + 버튼으로 OAuth나 외부 API 같은 항목을 더 넣을 수 있습니다.',
+      },
+      {
+        type: 'improved',
+        text: '모든 선택 목록의 모양을 픽셀 스타일로 맞췄습니다.',
+      },
+    ],
+  },
+  {
     version: '1.7.2',
     date: '2027-01-01',
     changes: [

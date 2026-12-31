@@ -30,7 +30,7 @@ export function ProjectTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>ID</TableHead>
+          <TableHead>키</TableHead>
           <TableHead className="text-center">프로젝트명</TableHead>
           <TableHead className="text-center">상태</TableHead>
           <TableHead className="text-center">진행률</TableHead>
@@ -62,7 +62,7 @@ export function ProjectTable({
               }}
             >
               <TableCell>
-                <IdBadge type="project" id={project.id} />
+                <IdBadge value={project.key} />
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">

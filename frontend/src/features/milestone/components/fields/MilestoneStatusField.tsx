@@ -28,7 +28,7 @@ export const MilestoneStatusField = ({
       <SelectTrigger id="milestone-status" className="w-full">
         <SelectValue>{MILESTONE_STATUS_CONFIG[value].label}</SelectValue>
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
+      <SelectContent>
         {MILESTONE_STATUS_VALUES.map((status) => (
           <SelectItem key={status} value={status}>
             {MILESTONE_STATUS_CONFIG[status].label}

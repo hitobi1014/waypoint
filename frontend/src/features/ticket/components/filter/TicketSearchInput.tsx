@@ -37,7 +37,7 @@ export const TicketSearchInput = ({
         ref={inputRef}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="제목 또는 티켓 ID"
+        placeholder="제목 또는 번호 (WAY-12)"
         aria-label="티켓 검색"
         className="pr-10 pl-8"
       />

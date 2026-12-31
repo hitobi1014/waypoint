@@ -1,7 +1,4 @@
-import {
-  CLOUD_ROLES,
-  type CloudRole,
-} from '@/features/cloud/constants/cloud.ts';
+import type { CloudRole } from '@/features/cloud/constants/cloud.ts';
 import type {
   CloudAccount,
   CloudOverview,
@@ -43,8 +40,6 @@ export interface ProjectRow {
 
 export interface CloudView {
   rows: ProjectRow[];
-  /** 기타는 등록한 항목이 있을 때만 보여 준다 */
-  roles: CloudRole[];
   platforms: { name: string; accounts: AccountView[] }[];
 }
 
@@ -156,9 +151,6 @@ export const buildCloudView = (
 
   return {
     rows,
-    roles: CLOUD_ROLES.filter(
-      (role) => role !== 'ETC' || usages.some((u) => u.role === 'ETC'),
-    ),
     platforms: [...platforms.values()],
   };
 };

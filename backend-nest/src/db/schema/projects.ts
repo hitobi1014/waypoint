@@ -1,4 +1,4 @@
-import { index, jsonb, pgTable, text, varchar } from 'drizzle-orm/pg-core';
+import { check, index, integer, jsonb, pgTable, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { date } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { auditColumns, bigintColumn, deletedAtColumn, pk } from './columns.js';
@@ -9,6 +9,10 @@ export const projects = pgTable(
   'projects',
   {
     id: pk(),
+    /** 티켓 번호 앞에 붙는 영문 대문자 3글자 (`WAY-12`). 만든 뒤에는 바꾸지 않는다 */
+    key: varchar('key', { length: 3 }).notNull(),
+    /** 마지막으로 매긴 티켓 번호. DB 트리거만 바꾼다 */
+    lastTicketNumber: integer('last_ticket_number').notNull().default(0),
     name: varchar('name', { length: 255 }).notNull(),
     description: text('description'),
     status: varchar('status', { length: 50 }).$type<ProjectStatus>().notNull().default(PROJECT_STATUSES[0]),
@@ -21,6 +25,10 @@ export const projects = pgTable(
     deletedAt: deletedAtColumn(),
   },
   (t) => [
+    check('chk_projects_key', sql`${t.key} ~ '^[A-Z]{3}$'`),
+    uniqueIndex('uk_projects_key')
+      .on(t.key)
+      .where(sql`${t.deletedAt} IS NULL`),
     index('idx_projects_status').on(t.status),
     index('idx_projects_deleted_at').on(t.deletedAt),
     index('idx_projects_due_date')

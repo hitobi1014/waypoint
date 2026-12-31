@@ -34,6 +34,7 @@ export async function createProject(
   data: CreateProjectSchema,
 ): Promise<Project> {
   return api.post<Project>('/projects', {
+    key: data.key,
     name: data.name,
     startDate: toApiDate(data.startDate),
     dueDate: toApiDate(data.dueDate),
@@ -46,7 +47,7 @@ export async function createProject(
 }
 
 /**
- * 프로젝트 수정 API
+ * 프로젝트 수정 API. 키는 바꿀 수 없어 보내지 않는다
  */
 export async function updateProject(
   id: number,

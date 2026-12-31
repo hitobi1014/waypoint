@@ -1,8 +1,13 @@
 import type { LabelResponse } from '../../label/dto/label.response.js';
 import type { TicketPriority, TicketRow, TicketStatus } from '../../db/schema/index.js';
 
+/** 티켓 번호. 예: `WAY-12` */
+export const ticketKey = (projectKey: string, ticket: Pick<TicketRow, 'number'>): string =>
+  `${projectKey}-${ticket.number}`;
+
 export interface SubtaskSummaryResponse {
   id: number;
+  key: string;
   title: string;
   status: TicketStatus;
   priority: TicketPriority;
@@ -10,8 +15,9 @@ export interface SubtaskSummaryResponse {
   position: number;
 }
 
-export const toSubtaskSummary = (ticket: TicketRow): SubtaskSummaryResponse => ({
+export const toSubtaskSummary = (ticket: TicketRow, projectKey: string): SubtaskSummaryResponse => ({
   id: ticket.id,
+  key: ticketKey(projectKey, ticket),
   title: ticket.title,
   status: ticket.status,
   priority: ticket.priority,
@@ -21,6 +27,8 @@ export const toSubtaskSummary = (ticket: TicketRow): SubtaskSummaryResponse => (
 
 export interface TicketResponse {
   id: number;
+  /** 화면에 보여 주는 번호 (`WAY-12`). 주소와 요청에는 `id` 를 쓴다 */
+  key: string;
   projectId: number;
   milestoneId: number | null;
   title: string;
@@ -44,11 +52,13 @@ export interface TicketResponse {
 
 export const toTicketResponse = (
   ticket: TicketRow,
+  projectKey: string,
   labels: LabelResponse[],
   parentTicketTitle: string | null = null,
   subtasks: SubtaskSummaryResponse[] = [],
 ): TicketResponse => ({
   id: ticket.id,
+  key: ticketKey(projectKey, ticket),
   projectId: ticket.projectId,
   milestoneId: ticket.milestoneId,
   title: ticket.title,
@@ -71,6 +81,8 @@ export const toTicketResponse = (
 
 export interface TicketListResponse {
   id: number;
+  /** 화면에 보여 주는 번호 (`WAY-12`). 주소와 요청에는 `id` 를 쓴다 */
+  key: string;
   projectId: number;
   projectName: string;
   milestoneId: number | null;

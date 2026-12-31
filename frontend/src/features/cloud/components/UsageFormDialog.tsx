@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { toast } from '@/components/ui/toast.tsx';
 import {
   useDeleteCloudUsage,
@@ -52,6 +52,7 @@ export const UsageFormDialog = ({
     defaultValues: toUsageForm(initial),
   });
   const { isSubmitting } = form.formState;
+  const isEtc = useWatch({ control: form.control, name: 'role' }) === 'ETC';
   const formRef = useRef<HTMLFormElement>(null);
   useSubmitShortcut(formRef, isSubmitting || isAddingAccount);
 
@@ -100,7 +101,12 @@ export const UsageFormDialog = ({
             id="cloud-usage-service"
             name="service"
             label="서비스 이름"
-            placeholder="비우면 플랫폼 이름 (예: Cloud Run)"
+            required={isEtc}
+            placeholder={
+              isEtc
+                ? '예: Google OAuth, 카카오맵 API'
+                : '비우면 플랫폼 이름 (예: Cloud Run)'
+            }
           />
           {URL_FIELDS.map(({ name, label }) => (
             <TextField

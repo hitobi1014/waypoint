@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { active, inActiveMilestone, inActiveProject } from '../src/db/active.js';
 import { documents, milestones, projects, tickets } from '../src/db/schema/index.js';
+import { nextProjectKey } from './support/seed.js';
 import { createTestDb, type TestDb } from './support/test-db.js';
 
 describe('soft delete 조건 조각', () => {
@@ -10,7 +11,7 @@ describe('soft delete 조건 조각', () => {
   let removed: { project: number; milestone: number; document: number; ticket: number };
 
   async function seed(name: string) {
-    const [project] = await t.db.insert(projects).values({ name }).returning();
+    const [project] = await t.db.insert(projects).values({ key: nextProjectKey(), name }).returning();
     const [milestone] = await t.db.insert(milestones).values({ projectId: project.id, title: name }).returning();
     const [document] = await t.db
       .insert(documents)

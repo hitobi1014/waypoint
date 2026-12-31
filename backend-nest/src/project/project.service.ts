@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Clock } from '../common/clock/clock.js';
 import { todayInServiceZone } from '../common/constant/time-zones.js';
-import { EntityNotFoundException } from '../common/exception/business.exception.js';
+import { DuplicateResourceException, EntityNotFoundException } from '../common/exception/business.exception.js';
 import { ErrorCode } from '../common/exception/error-code.js';
 import { TICKET_STATUSES, type ProjectRow, type TicketStatus } from '../db/schema/index.js';
+import { isUniqueViolation } from '../db/pg-errors.js';
 import { TransactionManager } from '../db/transaction-manager.js';
 import { DocumentRepository } from '../document/document.repository.js';
 import { MilestoneRepository } from '../milestone/milestone.repository.js';
@@ -36,8 +37,13 @@ export class ProjectService {
     private readonly clock: Clock,
   ) {}
 
-  createProject(request: CreateProjectRequest): Promise<ProjectResponse> {
-    return this.transactions.run(async () => toProjectResponse(await this.projects.insert(request)));
+  async createProject(request: CreateProjectRequest): Promise<ProjectResponse> {
+    try {
+      return await this.transactions.run(async () => toProjectResponse(await this.projects.insert(request)));
+    } catch (error) {
+      if (isUniqueViolation(error, 'uk_projects_key')) throw DuplicateResourceException.projectKey(request.key);
+      throw error;
+    }
   }
 
   /**
@@ -57,6 +63,7 @@ export class ProjectService {
 
         return projects.map((project) => ({
           id: project.id,
+          key: project.key,
           name: project.name,
           status: project.status,
           updatedAt: project.updatedAt,
@@ -122,7 +129,7 @@ export class ProjectService {
     );
   }
 
-  /** 폼 전체 교체. 받은 값으로 모든 필드를 바꾼다 (생략한 선택 필드는 null) */
+  /** 폼 전체 교체. 받은 값으로 키를 뺀 모든 필드를 바꾼다 (생략한 선택 필드는 null) */
   updateProject(id: number, request: UpdateProjectRequest): Promise<ProjectResponse> {
     return this.transactions.run(async () => {
       assertDateRange(request);

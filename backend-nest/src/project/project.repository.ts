@@ -11,6 +11,9 @@ export type ProjectChanges = Pick<
   'name' | 'description' | 'status' | 'startDate' | 'dueDate' | 'repoUrl' | 'repoOwner' | 'repoName'
 >;
 
+/** 키는 만들 때만 정한다 */
+export type NewProject = ProjectChanges & Pick<NewProjectRow, 'key'>;
+
 /** `projects` 는 soft delete 대상이라 이 클래스에서만 조회한다 (`db/active.ts`) */
 @Injectable()
 export class ProjectRepository extends BaseRepository {
@@ -18,7 +21,7 @@ export class ProjectRepository extends BaseRepository {
     super(transactions);
   }
 
-  async insert(values: ProjectChanges): Promise<ProjectRow> {
+  async insert(values: NewProject): Promise<ProjectRow> {
     const [row] = await this.db.insert(projects).values(values).returning();
     return row;
   }

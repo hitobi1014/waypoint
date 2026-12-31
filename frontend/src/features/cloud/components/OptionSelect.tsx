@@ -38,11 +38,7 @@ export const OptionSelect = <T extends string | number>({
           {selected && <span className="truncate">{selected.label}</span>}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent
-        alignItemWithTrigger={false}
-        align="start"
-        className="w-auto max-w-[calc(100vw-2rem)] min-w-(--anchor-width)"
-      >
+      <SelectContent className="w-auto max-w-[calc(100vw-2rem)] min-w-(--anchor-width)">
         <SelectGroup>
           {options.map((option) => (
             <SelectItem

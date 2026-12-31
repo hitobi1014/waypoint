@@ -11,13 +11,20 @@ import {
 
 type Values<T extends { $inferInsert: unknown }> = T['$inferInsert'];
 
+let keySequence = 0;
+/** 겹치지 않는 프로젝트 키 (AAA, AAB, ...) */
+export function nextProjectKey(): string {
+  const n = keySequence++;
+  return [n / 676, n / 26, n].map((x) => String.fromCharCode(65 + (Math.floor(x) % 26))).join('');
+}
+
 /** 테스트 데이터를 DB 에 바로 넣는다 (서비스를 거치지 않으므로 검증 규칙을 우회할 수도 있다) */
 export function seeder(t: TestDb) {
   return {
     async project(values: Partial<Values<typeof projects>> = {}): Promise<ProjectRow> {
       const [row] = await t.db
         .insert(projects)
-        .values({ name: '프로젝트', ...values })
+        .values({ key: nextProjectKey(), name: '프로젝트', ...values })
         .returning();
       return row;
     },

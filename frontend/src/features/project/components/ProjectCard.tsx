@@ -39,7 +39,7 @@ export function ProjectCard({
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-2">
             <div className="flex items-center gap-2">
-              <IdBadge type="project" id={project.id} />
+              <IdBadge value={project.key} />
               <NewFeedbackCount count={newFeedbackCount} showLabel />
             </div>
             <h3 className="text-foreground">{project.name}</h3>

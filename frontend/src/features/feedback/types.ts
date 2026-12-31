@@ -17,6 +17,8 @@ export interface Feedback {
   hasPhoto: boolean;
   /** 이 의견으로 만든 티켓 */
   ticketId: number | null;
+  /** 만든 티켓의 번호 (WAY-12) */
+  ticketKey: string | null;
   createdAt: string;
 }
 

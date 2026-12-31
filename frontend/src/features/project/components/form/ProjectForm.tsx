@@ -10,7 +10,6 @@ import { CustomFieldLabel } from '@/components/CustomFieldLabel.tsx';
 import { MarkdownEditor } from '@/components/markdown/MarkdownEditor.tsx';
 import { PixelPanel } from '@/components/pixel/PixelPanel.tsx';
 import { Field, FieldError, FieldGroup } from '@/components/ui/field.tsx';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -25,6 +24,7 @@ import {
   useCreateProject,
   useUpdateProject,
 } from '@/features/project/api/useProjects.ts';
+import { ProjectNameFields } from '@/features/project/components/form/ProjectNameFields.tsx';
 import { ProjectFormButtons } from '@/features/project/components/form/ProjectFormButtons.tsx';
 import { ProjectHeader } from '@/features/project/components/detail/ProjectHeader.tsx';
 import { PROJECT_STATUS_OPTIONS } from '@/features/project/constants/projectStatus.ts';
@@ -83,6 +83,7 @@ export function ProjectForm({ mode, initialData }: ProjectFormProps) {
   } = useForm<CreateProjectSchema>({
     resolver: zodResolver(createProjectSchema),
     defaultValues: {
+      key: initialData?.key ?? '',
       name: initialData?.name ?? '',
       description: initialData?.description ?? '',
       status: initialData?.status ?? 'PLANNING',
@@ -172,18 +173,11 @@ export function ProjectForm({ mode, initialData }: ProjectFormProps) {
                 title="이름"
                 className="@4xl:col-start-1 @4xl:row-start-1"
               >
-                <Field>
-                  <CustomFieldLabel htmlFor="project-name" required>
-                    프로젝트 이름
-                  </CustomFieldLabel>
-                  <Input
-                    id="project-name"
-                    placeholder="예: Foundry Core"
-                    type="text"
-                    {...register('name')}
-                  />
-                  <FieldError errors={[errors.name]} />
-                </Field>
+                <ProjectNameFields
+                  register={register}
+                  errors={errors}
+                  lockedKey={initialData?.key}
+                />
               </PixelPanel>
 
               <PixelPanel

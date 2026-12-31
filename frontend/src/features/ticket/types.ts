@@ -4,6 +4,8 @@ import type { Label } from '@/features/label/types.ts';
 
 export interface Ticket {
   id: number;
+  /** 화면에 보여 주는 번호 (WAY-12). 주소와 요청에는 id 를 쓴다 */
+  key: string;
   title: string;
   description: string | null;
   status: TicketStatus;
@@ -28,6 +30,8 @@ export interface Ticket {
 // 부모 티켓 상세 응답에 포함되는 서브태스크 요약
 export interface SubtaskSummary {
   id: number;
+  /** 화면에 보여 주는 번호 (WAY-12). 주소와 요청에는 id 를 쓴다 */
+  key: string;
   title: string;
   status: TicketStatus;
   priority: TicketPriority;
@@ -37,6 +41,8 @@ export interface SubtaskSummary {
 
 export interface TicketListResponse {
   id: number;
+  /** 화면에 보여 주는 번호 (WAY-12). 주소와 요청에는 id 를 쓴다 */
+  key: string;
   projectId: number;
   projectName: string;
   milestoneId: number | null;
@@ -91,7 +97,7 @@ export interface KanbanColumn {
 }
 
 export interface TicketFilters {
-  /** 제목 일부 또는 티켓 ID */
+  /** 제목 일부 또는 티켓 번호 */
   search: string;
   status: TicketStatus[];
   priority: TicketPriority[];

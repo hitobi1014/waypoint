@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundException, InvalidInputException } from '../common/exception/business.exception.js';
-import type { LabelRow, MilestoneRow, TicketRow } from '../db/schema/index.js';
+import type { LabelRow, MilestoneRow, ProjectRow, TicketRow } from '../db/schema/index.js';
 import { TransactionManager } from '../db/transaction-manager.js';
 import { sortLabelsByName, toLabelResponse, type LabelResponse } from '../label/dto/label.response.js';
 import { LabelRepository } from '../label/label.repository.js';
@@ -10,6 +10,7 @@ import { MilestoneRepository } from '../milestone/milestone.repository.js';
 import { ExpService } from '../player/exp.service.js';
 import { ProjectRepository } from '../project/project.repository.js';
 import {
+  ticketKey,
   toSubtaskSummary,
   toTicketResponse,
   type TicketListResponse,
@@ -52,7 +53,7 @@ export class TicketService {
   /** @param userId 로그인한 사용자. DONE 으로 만들 때 EXP 이력의 주인이다 */
   createTicket(request: CreateTicketRequest, userId: number): Promise<TicketResponse> {
     return this.transactions.run(async () => {
-      await this.requireProject(request.projectId);
+      const project = await this.requireProject(request.projectId);
 
       // 서브태스크로 생성하는 경우 부모 검증
       const parent =
@@ -95,7 +96,7 @@ export class TicketService {
       if (saved.status === 'DONE') await this.exp.syncTicket(saved, userId);
 
       // 새로 만든 티켓은 서브태스크를 가질 수 없으므로 subtasks 는 조회 없이 빈 목록
-      return toTicketResponse(saved, this.toLabelResponses(labels), parent?.title ?? null);
+      return toTicketResponse(saved, project.key, this.toLabelResponses(labels), parent?.title ?? null);
     });
   }
 
@@ -126,9 +127,9 @@ export class TicketService {
             label,
           ]),
         );
-        const projectNames = new Map(
+        const projectById = new Map(
           (await this.projects.findActiveByIds([...new Set(tickets.map((ticket) => ticket.projectId))])).map(
-            (project) => [project.id, project.name],
+            (project) => [project.id, project],
           ),
         );
         // 삭제된 마일스톤은 조회되지 않아 제목이 null 이 된다
@@ -155,12 +156,13 @@ export class TicketService {
         return tickets.map((ticket): TicketListResponse => {
           const labels = (labelIdsByTicket.get(ticket.id) ?? []).flatMap((id) => labelById.get(id) ?? []);
           const parent = ticket.parentTicketId === null ? undefined : byId.get(ticket.parentTicketId);
-          const projectName = projectNames.get(ticket.projectId);
-          if (projectName === undefined) throw EntityNotFoundException.project(ticket.projectId);
+          const project = projectById.get(ticket.projectId);
+          if (project === undefined) throw EntityNotFoundException.project(ticket.projectId);
           return {
             id: ticket.id,
+            key: ticketKey(project.key, ticket),
             projectId: ticket.projectId,
-            projectName,
+            projectName: project.name,
             milestoneId: ticket.milestoneId,
             title: ticket.title,
             status: ticket.status,
@@ -183,14 +185,32 @@ export class TicketService {
     );
   }
 
+  /** 티켓 ID 별 번호(`WAY-12`). 없는 티켓과 삭제된 프로젝트의 티켓은 결과에 없다 */
+  getTicketKeys(ids: readonly number[]): Promise<Map<number, string>> {
+    return this.transactions.run(
+      async () => {
+        const tickets = await this.tickets.findByIds(ids);
+        const projects = await this.projects.findActiveByIds([...new Set(tickets.map((ticket) => ticket.projectId))]);
+        const keyByProject = new Map(projects.map((project) => [project.id, project.key]));
+        return new Map(
+          tickets.flatMap((ticket) => {
+            const projectKey = keyByProject.get(ticket.projectId);
+            return projectKey === undefined ? [] : [[ticket.id, ticketKey(projectKey, ticket)] as const];
+          }),
+        );
+      },
+      { readOnly: true },
+    );
+  }
+
   getTicket(ticketId: number): Promise<TicketResponse> {
     return this.transactions.run(
       async () => {
         const ticket = await this.requireTicket(ticketId);
-        await this.requireProject(ticket.projectId);
+        const project = await this.requireProject(ticket.projectId);
         const labelIds = await this.ticketLabels.findLabelIdsByTicketId(ticketId);
         const labels = await this.labels.findByIds(labelIds);
-        return this.toDetailResponse(ticket, this.toLabelResponses(labels));
+        return this.toDetailResponse(ticket, project.key, this.toLabelResponses(labels));
       },
       { readOnly: true },
     );
@@ -206,7 +226,7 @@ export class TicketService {
       const ticket = await this.tickets.findByIdForUpdate(ticketId);
       if (!ticket) throw EntityNotFoundException.ticket(ticketId);
       // 티켓의 프로젝트 이동은 지원하지 않으므로 검증 기준은 요청이 아니라 티켓이 속한 projectId 다
-      await this.requireProject(ticket.projectId);
+      const project = await this.requireProject(ticket.projectId);
 
       if (ticket.parentTicketId !== null) {
         const parent = await this.requireTicket(ticket.parentTicketId);
@@ -245,7 +265,7 @@ export class TicketService {
       const updated = (await this.tickets.findById(ticketId))!;
       // 지급액과 제목은 이번 요청의 값으로 정해야 하므로 모든 필드를 바꾼 뒤에 호출한다
       if (request.status !== ticket.status) await this.exp.syncTicket(updated, userId);
-      return this.toDetailResponse(updated, this.toLabelResponses(labels));
+      return this.toDetailResponse(updated, project.key, this.toLabelResponses(labels));
     });
   }
 
@@ -306,13 +326,19 @@ export class TicketService {
    * 상세/수정 응답. 서브태스크 관련 필드(부모 제목, 자식 목록)를 여기서 한 번에 채운다.
    * 서브태스크는 부모 제목을 조회하고 subtasks 는 빈 배열, 일반 티켓은 자식 목록을 위치순으로 조회한다.
    */
-  private async toDetailResponse(ticket: TicketRow, labels: LabelResponse[]): Promise<TicketResponse> {
+  private async toDetailResponse(
+    ticket: TicketRow,
+    projectKey: string,
+    labels: LabelResponse[],
+  ): Promise<TicketResponse> {
     if (ticket.parentTicketId !== null) {
       const parent = await this.tickets.findById(ticket.parentTicketId);
-      return toTicketResponse(ticket, labels, parent?.title ?? null);
+      return toTicketResponse(ticket, projectKey, labels, parent?.title ?? null);
     }
-    const subtasks = (await this.tickets.findSubtasks(ticket.id)).map(toSubtaskSummary);
-    return toTicketResponse(ticket, labels, null, subtasks);
+    const subtasks = (await this.tickets.findSubtasks(ticket.id)).map((subtask) =>
+      toSubtaskSummary(subtask, projectKey),
+    );
+    return toTicketResponse(ticket, projectKey, labels, null, subtasks);
   }
 
   /** 일반 티켓의 마감일보다 늦은 서브태스크를 같은 마감일로 당긴다. 서브태스크는 자식이 없고, 마감일이 없으면 기준이 없다 */
@@ -327,8 +353,10 @@ export class TicketService {
     return ticket;
   }
 
-  private async requireProject(id: number): Promise<void> {
-    if (!(await this.projects.findActiveById(id))) throw EntityNotFoundException.project(id);
+  private async requireProject(id: number): Promise<ProjectRow> {
+    const project = await this.projects.findActiveById(id);
+    if (!project) throw EntityNotFoundException.project(id);
+    return project;
   }
 
   private async requireParent(parentTicketId: number, projectId: number): Promise<TicketRow> {

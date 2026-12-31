@@ -88,7 +88,7 @@ export const TicketFormPage = ({
                 <span aria-hidden="true">/</span>
                 <span className="text-foreground">
                   {isEdit && initialData
-                    ? `#${initialData.id} 수정`
+                    ? `${initialData.key} 수정`
                     : parentTicket
                       ? '새 서브태스크'
                       : '새 티켓'}
