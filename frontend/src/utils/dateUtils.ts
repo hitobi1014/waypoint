@@ -49,6 +49,37 @@ export const formatDateRange = (
 export const toApiDate = (value: Date | null | undefined): string | null =>
   value ? format(value, 'yyyy-MM-dd') : null;
 
+const TYPED_DATE_PATTERNS = [
+  /^(\d{4}|\d{2})(\d{2})(\d{2})$/,
+  /^(\d{4}|\d{2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?$/,
+  /^(\d{4}|\d{2})년\s*(\d{1,2})월\s*(\d{1,2})일$/,
+];
+
+/**
+ * 직접 입력한 날짜를 로컬 날짜로 변환한다. 두 자리 연도는 2000년대로 본다.
+ * 입력 중이거나 없는 날짜면 undefined.
+ * @example
+ * parseTypedDate('260130')     // 2026-01-30
+ * parseTypedDate('20260130')   // 2026-01-30
+ * parseTypedDate('2026.1.30')  // 2026-01-30
+ * parseTypedDate('260231')     // undefined
+ */
+export const parseTypedDate = (text: string): Date | undefined => {
+  const trimmed = text.trim();
+  for (const pattern of TYPED_DATE_PATTERNS) {
+    const match = pattern.exec(trimmed);
+    if (!match) continue;
+    const [, year, month, day] = match;
+    const fullYear = year.length === 2 ? `20${year}` : year;
+    if (Number(fullYear) < 1900) return undefined;
+    const date = parseISO(
+      `${fullYear}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`,
+    );
+    return isValid(date) ? date : undefined;
+  }
+  return undefined;
+};
+
 /**
  * ISO 날짜(yyyy-MM-dd)가 오늘보다 이전인지 판별한다. (오늘 / 미래 / 값 없음 → false)
  */

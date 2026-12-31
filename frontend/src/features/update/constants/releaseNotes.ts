@@ -13,6 +13,16 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.7.1',
+    date: '2027-01-01',
+    changes: [
+      {
+        type: 'improved',
+        text: '모든 날짜 입력란에 260130처럼 숫자만 적어도 2026-01-30으로 바뀝니다.',
+      },
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-31',
     changes: [
