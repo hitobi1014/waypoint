@@ -13,32 +13,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { format, isValid, parseISO } from 'date-fns';
-import { ko } from 'date-fns/locale';
+import { parseTypedDate, toApiDate } from '@/utils/dateUtils.ts';
 
-function formatDate(date: Date | undefined) {
-  if (!date) {
-    return '';
-  }
-
-  return format(date, 'PPP', { locale: ko });
-}
-
-/**
- * 입력 문자열을 로컬 날짜로 변환한다.
- * - `new Date('yyyy-MM-dd')`는 UTC 자정으로 해석되어 달력 선택값(로컬 00:00)과 어긋나므로 parseISO를 먼저 사용한다.
- */
-function parseInputDate(text: string): Date {
-  const iso = parseISO(text);
-  return isValid(iso) ? iso : new Date(text);
-}
-
-function isValidDate(date: Date | undefined) {
-  if (!date) {
-    return false;
-  }
-  return !isNaN(date.getTime());
-}
+// 입력란에는 항상 yyyy-MM-dd로 보여준다
+const formatDate = (date: Date | undefined) => toApiDate(date) ?? '';
 
 interface DatePickerProps {
   value?: Date;
@@ -80,16 +58,22 @@ export function CustomDatePicker({
         placeholder="날짜 선택"
         disabled={disabled}
         onChange={(e) => {
-          const newDate = parseInputDate(e.target.value);
-          setInputValue(e.target.value);
-          if (e.target.value === '') {
+          const text = e.target.value;
+          setInputValue(text);
+          if (text.trim() === '') {
             onChange?.(undefined);
-          } else if (isValidDate(newDate)) {
+            return;
+          }
+          const newDate = parseTypedDate(text);
+          if (newDate) {
             onChange?.(newDate);
             setMonth(newDate);
           }
         }}
+        // 입력을 마치면 실제로 저장될 값으로 맞춘다 (260130 → 2026-01-30, 날짜가 아니면 이전 값)
+        onBlur={() => setInputValue(formatDate(date))}
         onKeyDown={(e) => {
+          if (e.key === 'Enter') setInputValue(formatDate(date));
           if (e.key === 'ArrowDown') {
             e.preventDefault();
             setOpen(true);
