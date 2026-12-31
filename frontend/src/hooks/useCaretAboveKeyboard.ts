@@ -3,7 +3,7 @@ import { useIsMobile } from '@/hooks/useMediaQuery.ts';
 import { getCaretRect } from '@/lib/caretRect.ts';
 
 // 주소창이 접히고 펴지는 정도의 높이 변화는 키보드로 보지 않는다
-const MIN_KEYBOARD_HEIGHT = 150;
+export const MIN_KEYBOARD_HEIGHT = 150;
 // 커서 줄과 스크롤 영역 끝 사이의 간격
 const GAP = 24;
 

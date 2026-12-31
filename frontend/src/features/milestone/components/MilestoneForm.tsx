@@ -14,6 +14,8 @@ import { parseISO } from 'date-fns';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toApiDate } from '@/utils/dateUtils.ts';
+import { FormBottomBar } from '@/components/FormBottomBar.tsx';
+import { MarkdownAssistProvider } from '@/components/markdown/assist/MarkdownAssistProvider.tsx';
 import { toast } from '@/components/ui/toast.tsx';
 import { Field, FieldGroup } from '@/components/ui/field.tsx';
 import { CustomFieldLabel } from '@/components/CustomFieldLabel.tsx';
@@ -125,88 +127,90 @@ export const MilestoneForm = ({
 
   return (
     // 컨테이너 쿼리(@4xl)는 자손에만 적용되므로 패딩은 안쪽 div 에 둔다
-    <div className="@container h-full">
-      <form
-        ref={formRef}
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="flex h-full flex-col @4xl:block @4xl:h-auto"
-      >
-        {/* 이 영역만 스크롤한다. 하단 바가 스크롤 영역 밖에 있어야 입력 중인 줄이 바에 가려지지 않는다 */}
-        <div className="min-h-0 flex-1 scroll-pb-6 overflow-auto overscroll-contain p-4 @4xl:overflow-visible @4xl:p-8">
-          <ProjectHeader
-            backLabel={mode === 'edit' ? '마일스톤 상세' : '마일스톤 목록'}
-            backTo={backPath}
-            title={mode === 'create' ? '새 마일스톤' : '마일스톤 수정'}
-            actions={
-              // 모바일에서는 하단 고정 바에 버튼을 둔다
-              <div className="hidden @4xl:flex">
-                <MilestoneFormButtons
-                  mode={mode}
-                  isSubmitting={isSubmitting}
-                  onCancel={() => navigate(backPath)}
-                />
-              </div>
-            }
-          />
-          {/* 모바일: 타이틀 → 설정 → 설명 순서로 한 열 / PC: 왼쪽 타이틀·설명, 오른쪽 설정 */}
-          <main className="mt-6 grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_350px] @4xl:items-start">
-            <PixelPanel
-              title="타이틀"
-              className="@4xl:col-start-1 @4xl:row-start-1"
-            >
-              <MilestoneTitleField form={form} />
-            </PixelPanel>
+    <MarkdownAssistProvider>
+      <div className="@container h-full">
+        <form
+          ref={formRef}
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex h-full flex-col @4xl:block @4xl:h-auto"
+        >
+          {/* 이 영역만 스크롤한다. 하단 바가 스크롤 영역 밖에 있어야 입력 중인 줄이 바에 가려지지 않는다 */}
+          <div className="min-h-0 flex-1 scroll-pb-6 overflow-auto overscroll-contain p-4 @4xl:overflow-visible @4xl:p-8">
+            <ProjectHeader
+              backLabel={mode === 'edit' ? '마일스톤 상세' : '마일스톤 목록'}
+              backTo={backPath}
+              title={mode === 'create' ? '새 마일스톤' : '마일스톤 수정'}
+              actions={
+                // 모바일에서는 하단 고정 바에 버튼을 둔다
+                <div className="hidden @4xl:flex">
+                  <MilestoneFormButtons
+                    mode={mode}
+                    isSubmitting={isSubmitting}
+                    onCancel={() => navigate(backPath)}
+                  />
+                </div>
+              }
+            />
+            {/* 모바일: 타이틀 → 설정 → 설명 순서로 한 열 / PC: 왼쪽 타이틀·설명, 오른쪽 설정 */}
+            <main className="mt-6 grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_350px] @4xl:items-start">
+              <PixelPanel
+                title="타이틀"
+                className="@4xl:col-start-1 @4xl:row-start-1"
+              >
+                <MilestoneTitleField form={form} />
+              </PixelPanel>
 
-            <PixelPanel
-              title="설정"
-              className="@4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1"
-            >
-              <FieldGroup>
-                {mode === 'edit' && (
-                  <Field>
-                    <CustomFieldLabel htmlFor="milestone-status">
-                      상태
-                    </CustomFieldLabel>
-                    <Controller
-                      name="status"
-                      control={form.control}
-                      render={({ field }) => (
-                        <MilestoneStatusField
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        />
-                      )}
-                    />
-                  </Field>
-                )}
-                <MilestoneDateFields
-                  control={form.control}
-                  startDateError={errors.startDate}
-                  dueDateError={errors.dueDate}
-                  projectStartDate={projectStartDate}
-                  projectDueDate={projectDueDate}
-                />
-              </FieldGroup>
-            </PixelPanel>
+              <PixelPanel
+                title="설정"
+                className="@4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1"
+              >
+                <FieldGroup>
+                  {mode === 'edit' && (
+                    <Field>
+                      <CustomFieldLabel htmlFor="milestone-status">
+                        상태
+                      </CustomFieldLabel>
+                      <Controller
+                        name="status"
+                        control={form.control}
+                        render={({ field }) => (
+                          <MilestoneStatusField
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          />
+                        )}
+                      />
+                    </Field>
+                  )}
+                  <MilestoneDateFields
+                    control={form.control}
+                    startDateError={errors.startDate}
+                    dueDateError={errors.dueDate}
+                    projectStartDate={projectStartDate}
+                    projectDueDate={projectDueDate}
+                  />
+                </FieldGroup>
+              </PixelPanel>
 
-            <PixelPanel
-              title="설명"
-              className="@4xl:col-start-1 @4xl:row-start-2"
-            >
-              <MilestoneDescriptionField form={form} />
-            </PixelPanel>
-          </main>
-        </div>
+              <PixelPanel
+                title="설명"
+                className="@4xl:col-start-1 @4xl:row-start-2"
+              >
+                <MilestoneDescriptionField form={form} />
+              </PixelPanel>
+            </main>
+          </div>
 
-        <div className="bg-card border-px-line shrink-0 border-t-2 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] @4xl:hidden">
-          <MilestoneFormButtons
-            mode={mode}
-            isSubmitting={isSubmitting}
-            onCancel={() => navigate(backPath)}
-            stretch
-          />
-        </div>
-      </form>
-    </div>
+          <FormBottomBar isSubmitting={isSubmitting} className="@4xl:hidden">
+            <MilestoneFormButtons
+              mode={mode}
+              isSubmitting={isSubmitting}
+              onCancel={() => navigate(backPath)}
+              stretch
+            />
+          </FormBottomBar>
+        </form>
+      </div>
+    </MarkdownAssistProvider>
   );
 };

@@ -1,11 +1,13 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import { Placeholder } from '@tiptap/extensions';
 import { cn } from '@/lib/utils.ts';
+import { useAssist } from '../assist/assistTarget';
 import { markdownExtensions } from './extensions';
 import { parseMarkdown, serializeMarkdown } from './markdownCodec';
 import { MarkdownPaste } from './markdownPaste';
 import { createEditorProps } from './editorProps';
+import { createRichTarget } from './richTarget';
 
 interface RichMarkdownEditorProps {
   value: string;
@@ -81,6 +83,25 @@ export default function RichMarkdownEditor({
   useLayoutEffect(() => {
     editor?.setEditable(!disabled, false);
   }, [editor, disabled]);
+
+  // 입력하는 동안 폼 하단의 서식 버튼에 연결한다
+  const assist = useAssist();
+  const setTarget = assist?.setTarget;
+  const clearTarget = assist?.clearTarget;
+  useEffect(() => {
+    if (!editor || !setTarget || !clearTarget) return;
+    const target = createRichTarget(editor);
+    const handleFocus = () => setTarget(target);
+    const handleBlur = ({ event }: { event: FocusEvent }) =>
+      clearTarget(target, event.relatedTarget);
+    editor.on('focus', handleFocus);
+    editor.on('blur', handleBlur);
+    return () => {
+      editor.off('focus', handleFocus);
+      editor.off('blur', handleBlur);
+      clearTarget(target);
+    };
+  }, [editor, setTarget, clearTarget]);
 
   // 임시 저장 복원처럼 바깥에서 값이 바뀌면 다시 읽는다
   useLayoutEffect(() => {
