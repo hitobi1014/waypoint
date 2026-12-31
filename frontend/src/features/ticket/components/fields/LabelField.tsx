@@ -62,7 +62,7 @@ export const LabelField = ({ value, onChange, options }: LabelFieldProps) => {
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger
           ref={triggerRef}
