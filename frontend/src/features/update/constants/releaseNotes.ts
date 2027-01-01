@@ -13,6 +13,16 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.10.0',
+    date: '2027-01-02',
+    changes: [
+      {
+        type: 'added',
+        text: '티켓 페이지에서 F를 누르면 검색창으로 이동합니다. 기존의 /도 그대로 쓸 수 있습니다.',
+      },
+    ],
+  },
+  {
     version: '1.9.0',
     date: '2027-01-02',
     changes: [

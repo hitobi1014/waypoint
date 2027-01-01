@@ -71,7 +71,7 @@ export const ShortcutSheet = ({
               <dl>
                 {rows.map(({ label, keys }) => (
                   <div
-                    key={label}
+                    key={`${label} ${keys.join(' ')}`}
                     className="border-px-line flex min-h-10 items-center justify-between gap-3 border-b-2"
                   >
                     <dt>{label}</dt>

@@ -13,18 +13,15 @@ export const TicketSearchInput = ({
   onChange,
 }: TicketSearchInputProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const focusInput = () => inputRef.current?.focus();
   usePageShortcuts([
-    {
-      code: 'Slash',
-      keyText: '/',
-      label: '티켓 검색',
-      action: () => inputRef.current?.focus(),
-    },
+    { code: 'KeyF', keyText: 'F', label: '티켓 검색', action: focusInput },
+    { code: 'Slash', keyText: '/', label: '티켓 검색', action: focusInput },
   ]);
 
   const clear = () => {
     onChange('');
-    inputRef.current?.focus();
+    focusInput();
   };
 
   return (
