@@ -58,7 +58,7 @@ export interface TicketListResponse {
   updatedAt: string;
   subtaskCount: number;
   doneSubtaskCount: number;
-  // 캘린더 view용, 부모 티켓 id, title
+  // 서브태스크일 때만 있다: 부모 티켓 id, title
   parentTicketId: number | null;
   parentTicketTitle: string | null;
   parentTicketDueDate: string | null; // 'yyyy-MM-dd', 서브태스크 드롭 제한용

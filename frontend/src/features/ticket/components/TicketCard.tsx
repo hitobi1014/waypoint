@@ -15,6 +15,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip.tsx';
 import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
+import { ParentTicketName } from '@/features/ticket/components/ParentTicketName.tsx';
 import { IdBadge } from '@/components/IdBadge.tsx';
 import { useOverflowCount } from '@/features/ticket/hooks/useOverflowCount.ts';
 import { LabelDotBadge } from '@/features/label/components/LabelDotBadge.tsx';
@@ -87,6 +88,7 @@ export const TicketCard = ({
           <div className="flex min-w-0 flex-col gap-2">
             <IdBadge value={ticket.key} />
             <h4 className="line-clamp-2">{ticket.title}</h4>
+            <ParentTicketName title={ticket.parentTicketTitle} />
           </div>
           <TicketActionsMenu
             currentStatus={ticket.status}

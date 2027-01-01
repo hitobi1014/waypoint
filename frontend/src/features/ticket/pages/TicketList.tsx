@@ -20,6 +20,10 @@ import { Button } from '@/components/ui/button';
 import { PixelState } from '@/components/pixel/PixelState.tsx';
 import { TicketFilters } from '@/features/ticket/components/TicketFilters.tsx';
 import { filterTickets } from '@/features/ticket/utils/filterTickets.ts';
+import {
+  getVisibleTickets,
+  placeSubtasksUnderParent,
+} from '@/features/ticket/utils/subtaskTickets.ts';
 import { searchTickets } from '@/features/ticket/utils/searchTickets.ts';
 
 const TicketList = () => {
@@ -31,11 +35,16 @@ const TicketList = () => {
     isError,
     refetch,
   } = useTickets(projectId);
-  const { viewMode } = useTicketUIStore();
+  const { viewMode, showSubtasks } = useTicketUIStore();
   const isMobile = useIsMobile();
   const { filters, setFilters } = useTicketFilterStore();
 
-  const searchedTickets = searchTickets(tickets, filters.search);
+  const isSearching = filters.search.trim() !== '';
+  // 검색은 스위치가 꺼져 있어도 서브태스크까지 찾는다
+  const searchedTickets = searchTickets(
+    getVisibleTickets(tickets, showSubtasks || isSearching),
+    filters.search,
+  );
   const filterTicketList = filterTickets(
     searchedTickets,
     filters.status,
@@ -71,7 +80,7 @@ const TicketList = () => {
       );
 
     // 빈 칸반 열이나 빈 표 대신, 검색 때문에 비었다는 것을 알린다
-    if (!isLoading && filters.search.trim() && filterTicketList.length === 0)
+    if (!isLoading && isSearching && filterTicketList.length === 0)
       return <PixelState state="empty" title="검색 결과가 없습니다." />;
 
     if (viewMode === 'board') {
@@ -89,7 +98,7 @@ const TicketList = () => {
       return (
         <TicketCardList
           isLoading={isLoading}
-          tickets={filterTicketList}
+          tickets={placeSubtasksUnderParent(filterTicketList)}
           onTicketClick={(ticket) => openDetail(ticket.id)}
           onDelete={setDeleteTarget}
         />
@@ -98,7 +107,7 @@ const TicketList = () => {
     return (
       <TicketTable
         isLoading={isLoading}
-        tickets={filterTicketList}
+        tickets={placeSubtasksUnderParent(filterTicketList)}
         onTicketClick={(ticket) => openDetail(ticket.id)}
         onDelete={setDeleteTarget}
       />

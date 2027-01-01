@@ -12,6 +12,7 @@ import { TicketActionsMenu } from '@/features/ticket/components/TicketActionsMen
 import { formatDisplayDate, formatDisplayDateTime } from '@/utils/dateUtils.ts';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { SubtaskProgress } from '@/features/ticket/components/SubtaskProgress.tsx';
+import { ParentTicketName } from '@/features/ticket/components/ParentTicketName.tsx';
 import { IdBadge } from '@/components/IdBadge.tsx';
 import { TicketLabelCell } from '@/features/ticket/components/table/TicketLabelCell.tsx';
 import { EmptyTicketTable } from '@/features/ticket/components/table/EmptyTicketTable.tsx';
@@ -85,6 +86,7 @@ export const TicketTable = ({
                     done={ticket.doneSubtaskCount}
                   />
                 </div>
+                <ParentTicketName title={ticket.parentTicketTitle} />
               </TableCell>
               <TableCell>
                 <PixelBadge status={ticket.status} />

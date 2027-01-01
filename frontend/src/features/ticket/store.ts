@@ -10,6 +10,9 @@ type TicketViewMode = 'board' | 'list';
 interface TicketUIStore {
   viewMode: TicketViewMode;
   setViewMode: (mode: TicketViewMode) => void;
+  /** 목록에 서브태스크도 보여줄지. 검색 중에는 이 값과 상관없이 보여준다 */
+  showSubtasks: boolean;
+  setShowSubtasks: (showSubtasks: boolean) => void;
   /** 마지막으로 본 프로젝트. undefined 는 '전체 프로젝트' */
   lastProjectId?: number;
   setLastProjectId: (projectId?: number) => void;
@@ -20,6 +23,8 @@ export const useTicketUIStore = create<TicketUIStore>()(
     (set) => ({
       viewMode: 'board',
       setViewMode: (mode) => set(() => ({ viewMode: mode })),
+      showSubtasks: false,
+      setShowSubtasks: (showSubtasks) => set({ showSubtasks }),
       setLastProjectId: (projectId) => set({ lastProjectId: projectId }),
     }),
     { name: 'ticket-ui-store' },
