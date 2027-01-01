@@ -40,7 +40,7 @@ export const TicketFormPage = ({
 }: TicketFormPageProps) => {
   const navigate = useNavigate();
   const isEdit = mode === 'edit';
-  const { form, onSubmit } = useTicketForm({
+  const { form, onSubmit, syncDefaultDueDate } = useTicketForm({
     mode,
     initialData,
     projectId,
@@ -116,6 +116,7 @@ export const TicketFormPage = ({
               <PixelPanel title="속성" {...FLAT_ON_MOBILE}>
                 <TicketMetaFields
                   isProjectDisabled={isEdit || !!parentTicket}
+                  onMilestoneChange={syncDefaultDueDate}
                 />
               </PixelPanel>
             </div>
