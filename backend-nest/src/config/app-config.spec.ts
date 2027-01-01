@@ -31,6 +31,12 @@ describe('loadConfig', () => {
     expect(config.TEST_LOGIN_ENABLED).toBe(false);
   });
 
+  it('의견 프록시 비밀값은 비워 두거나 32자 이상으로 지정한다', () => {
+    expect(loadConfig({ ...BASE, FEEDBACK_PROXY_SECRET: '' }).FEEDBACK_PROXY_SECRET).toBeUndefined();
+    expect(loadConfig({ ...BASE, FEEDBACK_PROXY_SECRET: 's'.repeat(32) }).FEEDBACK_PROXY_SECRET).toBe('s'.repeat(32));
+    expect(() => loadConfig({ ...BASE, FEEDBACK_PROXY_SECRET: 'short' })).toThrow('FEEDBACK_PROXY_SECRET');
+  });
+
   it('R2 는 비워 두거나 네 값을 모두 지정한다', () => {
     expect(loadConfig({ ...BASE, R2_ENDPOINT: '', R2_BUCKET: '' }).R2_BUCKET).toBeUndefined();
     const r2 = {

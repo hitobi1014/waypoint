@@ -5,6 +5,22 @@
     "deploymentEnabled": { "**": false, "main": true }
   },
   "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
+  "routes": [
+    {
+      "src": "^/api/feedback$",
+      "methods": ["POST"],
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-feedback-proxy-secret" },
+          "args": "$FEEDBACK_PROXY_SECRET",
+          "env": ["FEEDBACK_PROXY_SECRET"]
+        }
+      ],
+      "continue": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",

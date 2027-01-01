@@ -25,6 +25,7 @@ Node 24(LTS, `.nvmrc`) 와 pnpm 이 필요하다. 로컬도 배포 환경(Cloud 
 | `DB_STATEMENT_TIMEOUT_MS` | `30000` | 쿼리 하나의 제한 시간. 넘으면 DB 가 중단시킨다 |
 | `LOG_LEVEL` | `info` | pino 로그 레벨. `debug` 이면 실행한 SQL(파라미터 제외)도 남긴다 |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | (없음) | 의견 사진을 두는 Cloudflare R2. 모두 지정하거나 모두 비운다 |
+| `FEEDBACK_PROXY_SECRET` | (없음) | 지정하면 Vercel 이 붙인 이 값이 없는 의견 접수를 거절한다 (32자 이상, Vercel 과 같은 값) |
 
 잘못된 값이면 서버가 뜨기 전에 어떤 값이 문제인지 알려주며 종료한다. 새 설정은 `src/config/app-config.ts` 스키마에 추가한다.
 
@@ -86,6 +87,7 @@ pnpm typecheck:compare          # 비교 스크립트 타입 검사
   - 본문: `accessKey`, `id`(앱이 만든 UUID), `type`(`BUG`/`IMPROVEMENT`), `content`(1000자)는 필수. `screen`, `appVersion`, `osVersion`, `device`(각 100자), `replyEmail`, `photo`(JPEG base64, 원본 2MB)는 선택. 이 경로만 본문 4MB 까지 받는다.
   - 같은 `id` 로 다시 보내면 한 건만 남는다. 응답의 `photoSaved` 가 false 면 의견은 저장됐고 사진만 실패한 것이다 (같은 `id` 로 다시 보내면 사진을 저장한다).
   - 제한: 보낸 곳(IP)마다 1시간 10건, 프로젝트마다 하루 200건. 넘으면 429 `TOO_MANY_FEEDBACKS`. IP 는 날짜별 HMAC 으로만 저장한다.
+  - 직접 호출 차단: Vercel 이 `x-feedback-proxy-secret` 헤더를 붙이고(`frontend/vercel.json`), 운영 서버는 이 값이 `FEEDBACK_PROXY_SECRET` 과 다르면 본문을 읽기 전에 403 `FEEDBACK_NOT_ACCEPTED`. Cloud Run 주소로 직접 부르며 IP 를 꾸며 내는 것을 막는다. 같은 `id` 재전송까지 포함한 호출 횟수는 Vercel 방화벽 규칙이 제한한다. 등록 순서는 `docs/cloud-run.md` 7절.
 - 관리(로그인): `GET|PUT /api/projects/{id}/feedback-channel`, `POST …/feedback-channel/key`(재발급), `GET /api/feedback?projectId=&status=&before=`, `GET /api/feedback/counts?projectId=`, `GET /api/feedback/new-counts`(프로젝트별 새 의견 수, 알림용), `GET /api/feedback/{id}`, `GET /api/feedback/{id}/photo`, `PATCH /api/feedback/{id}/status`, `POST /api/feedback/{id}/ticket`, `DELETE /api/feedback/{id}`.
 - 사진은 비공개 R2 버킷의 `feedback/{프로젝트 id}/{의견 id}.jpg`. `R2_*` 를 비우면 의견만 받는다.
 - 보관 1년: 의견은 새 의견을 받을 때 지난 것을 지우고, 사진은 R2 수명 규칙이 지운다.

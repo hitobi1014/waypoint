@@ -5,6 +5,8 @@ import {
   Get,
   Header,
   HttpCode,
+  Inject,
+  Logger,
   Param,
   Patch,
   Post,
@@ -17,8 +19,10 @@ import type { Request } from 'express';
 import { CurrentUser, Public } from '../auth/decorators.js';
 import type { UserPrincipal } from '../auth/user-principal.js';
 import { ValidationMessages } from '../common/constant/validation-limits.js';
+import { assertFeedbackProxy } from '../common/http/feedback-intake.js';
 import { RawResponse } from '../common/interceptor/api-response.interceptor.js';
 import { IntParamPipe, OptionalPositiveIntPipe } from '../common/validation/param.pipes.js';
+import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import type { FeedbackStatus } from '../db/schema/index.js';
 import type {
   FeedbackCountsResponse,
@@ -44,14 +48,17 @@ const projectIdQuery = () => new IntParamPipe(ValidationMessages.PROJECT_ID_POSI
 
 /**
  * 앱은 Vercel(프론트 주소)을 거쳐 들어온다. `req.ip` 는 Vercel 의 주소라 모든 사용자가 같아 보일 수 있으므로
- * Vercel 이 적어 준 사용자 주소를 먼저 쓴다. 직접 호출하며 꾸며 낼 수 있지만, 그래도 프로젝트별 하루 제한은 피하지 못한다.
+ * Vercel 이 적어 준 사용자 주소를 먼저 쓴다. 직접 호출하면 꾸며 낼 수 있으므로 운영에서는 `FEEDBACK_PROXY_SECRET` 으로 직접 호출을 막는다.
  */
 const senderIp = (req: Request): string => req.get('x-vercel-forwarded-for') ?? req.ip ?? 'unknown';
 
 @ApiTags('feedback')
 @Controller('api/feedback')
 export class FeedbackController {
+  private readonly logger = new Logger(FeedbackController.name);
+
   constructor(
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly intake: FeedbackIntakeService,
     private readonly feedback: FeedbackService,
   ) {}
@@ -63,6 +70,11 @@ export class FeedbackController {
     @Body({ schema: submitFeedbackSchema }) request: SubmitFeedbackRequest,
     @Req() req: Request,
   ): Promise<SubmitFeedbackResponse> {
+    // 미들웨어는 정확한 경로만 본다. `/api/feedback/` 처럼 라우터만 같게 보는 경로로 피하지 못하게 여기서도 확인한다
+    assertFeedbackProxy(req, this.config.FEEDBACK_PROXY_SECRET);
+    if (this.config.FEEDBACK_PROXY_SECRET && !req.get('x-vercel-forwarded-for')) {
+      this.logger.warn('Vercel 이 사용자 주소를 넘기지 않아 여러 사용자가 횟수 제한을 함께 씁니다');
+    }
     return this.intake.submit(request, senderIp(req));
   }
 

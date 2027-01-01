@@ -131,6 +131,7 @@ gcloud iam workload-identity-pools providers describe waypoint --location=global
 | Variable | `TEST_LOGIN_USERNAME` | 테스트 계정 ID | (넣지 않는다) |
 | Variable | `OAUTH_CLIENT_ID`, `OAUTH_REDIRECT_URI` | (넣지 않는다) | GitHub OAuth 앱의 Client ID, `<운영 프론트 주소>/api/auth/github/callback` |
 | Variable | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` | (선택, 비우면 의견 사진을 저장하지 않는다) | R2 주소(`https://<계정 ID>.r2.cloudflarestorage.com`), 버킷 이름, API 토큰의 Access Key ID |
+| Variable | `FEEDBACK_PROXY_ENABLED` | (넣지 않는다. Vercel 을 거치지 않는다) | `true`. 아래 "의견 도배 막기"의 순서대로 켠다 |
 | Secret | `FLYWAY_URL` | `jdbc:postgresql://<Session pooler 호스트>:5432/postgres?sslmode=require` (스테이징 프로젝트) | 같은 형식 (운영 프로젝트) |
 | Secret | `DB_USER`, `DB_PASSWORD` | Session pooler의 사용자(`postgres.<ref>`), 비밀번호 | 운영 프로젝트의 것 |
 
@@ -147,6 +148,35 @@ gcloud iam workload-identity-pools providers describe waypoint --location=global
    gcloud secrets add-iam-policy-binding pms-r2-secret-access-key --member=serviceAccount:$RUNTIME --role=roles/secretmanager.secretAccessor
    ```
 4. **시크릿을 만든 다음에** 위 표의 `R2_*` Variable 세 개를 넣는다. `R2_BUCKET`이 비어 있으면 배포는 R2 설정을 모두 건너뛴다.
+
+### 의견 도배 막기 (운영)
+
+Vercel 이 의견 접수 요청에 비밀 헤더를 붙이고, 서버는 그 값이 없는 직접 호출을 거절한다. **순서가 바뀌면 앱의 의견도 거절되므로** 아래 차례를 지킨다.
+
+1. 비밀값을 만든다: `openssl rand -hex 32`
+2. Vercel 프로젝트 → Settings → Environment Variables 에 `FEEDBACK_PROXY_SECRET` 을 넣는다 (Production, Sensitive).
+3. 같은 값을 Secret Manager 에 넣는다.
+
+   ```bash
+   # 새 터미널이면 앞 단계의 변수가 비어 있으므로 다시 정한다
+   export PROJECT_ID=<프로젝트 ID> REGION=asia-northeast3
+   RUNTIME=pms-runtime@$PROJECT_ID.iam.gserviceaccount.com
+
+   read -s V; printf %s "$V" | gcloud secrets create pms-feedback-proxy-secret --data-file=-; unset V
+   gcloud secrets add-iam-policy-binding pms-feedback-proxy-secret --member=serviceAccount:$RUNTIME --role=roles/secretmanager.secretAccessor
+   ```
+4. `frontend/vercel.json` 의 헤더 설정이 들어간 프론트를 배포한다 (main 병합). 2번을 나중에 했다면 Vercel 에서 다시 배포한다.
+5. GitHub `production` 환경에 Variable `FEEDBACK_PROXY_ENABLED=true` 를 넣고, Actions → backend-nest → Run workflow (target: production).
+6. 확인한다. 앱에서 의견을 하나 보내면 저장되고, 직접 호출은 403 이어야 한다. 앱의 의견이 거절되면 5번의 Variable 을 지우고 다시 배포한다.
+
+   ```bash
+   URL=$(gcloud run services describe pms-backend --region $REGION --format='value(status.url)')
+   curl -s -X POST -H 'Content-Type: application/json' -d '{}' $URL/api/feedback                              # 403 FEEDBACK_NOT_ACCEPTED
+   curl -s -X POST -H 'Content-Type: application/json' -d '{}' <운영 프론트 주소>/api/feedback                # 400 INVALID_INPUT (헤더가 붙었다)
+   ```
+
+   앱에서 보낸 뒤 Cloud Run 로그에 "Vercel 이 사용자 주소를 넘기지 않아"가 있으면 1시간 10건 제한을 여러 사용자가 함께 쓰는 것이므로 `senderIp` 를 고친다.
+7. Vercel 프로젝트 → Firewall → Configure → New Rule: Request Path 가 `/api/feedback` 과 같고 Method 가 `POST` 이면 Rate Limit (Fixed Window, 600초에 20번, IP 기준, 429). Review Changes → Publish 해야 적용된다. Hobby 는 횟수 제한 규칙을 하나만 쓸 수 있고, Pro 는 사용량만큼 요금이 붙는다.
 
 ## 8. 배포와 확인
 
