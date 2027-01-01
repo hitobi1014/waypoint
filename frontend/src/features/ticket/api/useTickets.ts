@@ -10,12 +10,13 @@ import { api } from '@/lib/api.ts';
 import { invalidatePlayer } from '@/features/player/api/playerQueries.ts';
 import type { TicketStatus } from '@/features/ticket/constants/ticketStatus.ts';
 
+// 서브태스크까지 함께 받는다. 일반 티켓만 쓰는 화면은 getMainTickets 로 거른다
 export const useTickets = (projectId?: number) => {
   return useQuery<TicketListResponse[]>({
     queryKey: ['tickets', projectId],
     queryFn: async () => {
       return api.get<TicketListResponse[]>('/tickets', {
-        params: projectId ? { projectId } : undefined,
+        params: { projectId, includeSubtasks: true },
       });
     },
   });

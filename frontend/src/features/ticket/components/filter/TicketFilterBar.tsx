@@ -7,6 +7,7 @@ import type {
   TicketFilters,
   TicketListResponse,
 } from '@/features/ticket/types.ts';
+import { SubtaskToggle } from '@/features/ticket/components/filter/SubtaskToggle.tsx';
 import { useMemo } from 'react';
 import { PixelIcon } from '@/components/pixel/PixelIcon.tsx';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +40,8 @@ export const TicketFilterBar = ({
   const activeCount =
     value.status.length + value.priority.length + value.label.length;
 
+  const isSearching = value.search.trim() !== '';
+
   const filters = (
     <>
       <MultiSelectFilter
@@ -68,7 +71,10 @@ export const TicketFilterBar = ({
   return (
     <>
       {/* 데스크톱: 필터를 한 줄로 나열 */}
-      <div className="max-md:hidden">{filters}</div>
+      <div className="flex items-center gap-4 max-md:hidden">
+        <div>{filters}</div>
+        <SubtaskToggle isSearching={isSearching} />
+      </div>
 
       {/* 모바일: 버튼 하나로 모아 바텀 시트에서 선택 */}
       <Sheet>
@@ -86,7 +92,10 @@ export const TicketFilterBar = ({
           <SheetHeader>
             <SheetTitle>필터</SheetTitle>
           </SheetHeader>
-          <div className="flex flex-wrap gap-2 px-4 pb-4">{filters}</div>
+          <div className="flex flex-wrap gap-2 px-4">{filters}</div>
+          <div className="px-4 pb-4">
+            <SubtaskToggle isSearching={isSearching} />
+          </div>
         </SheetContent>
       </Sheet>
     </>

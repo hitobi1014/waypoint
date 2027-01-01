@@ -13,6 +13,16 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.9.0',
+    date: '2027-01-02',
+    changes: [
+      {
+        type: 'added',
+        text: '티켓 칸반과 리스트에서 검색하면 서브태스크도 함께 찾습니다. 평소에도 보고 싶으면 필터 옆의 서브태스크 표시를 켜세요. 완료한 서브태스크는 나오지 않습니다.',
+      },
+    ],
+  },
+  {
     version: '1.8.1',
     date: '2027-01-02',
     changes: [

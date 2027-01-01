@@ -10,6 +10,7 @@ import {
   TICKET_STATUS_CONFIG,
   TICKET_STATUS_VALUES,
 } from '@/features/ticket/constants/ticketStatus.ts';
+import { placeSubtasksUnderParent } from '@/features/ticket/utils/subtaskTickets.ts';
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
 import { useProjectIdParam } from '@/features/ticket/hooks/useProjectIdParam.ts';
 import { useStatusUpdateTicket } from '@/features/ticket/api/useTickets.ts';
@@ -55,7 +56,9 @@ export const KanbanBoard = ({
     return TICKET_STATUS_VALUES.map((status) => ({
       status,
       label: TICKET_STATUS_CONFIG[status].label,
-      tickets: tickets.filter((ticket) => ticket.status === status),
+      tickets: placeSubtasksUnderParent(
+        tickets.filter((ticket) => ticket.status === status),
+      ),
     }));
   }, [tickets]);
 
@@ -92,7 +95,16 @@ export const KanbanBoard = ({
     updateStatus.mutate(
       { ticketId, status: newStatus },
       {
-        onSuccess: () => void showGain?.(),
+        onSuccess: () => {
+          void showGain?.();
+          // 끝난 서브태스크는 목록에서 바로 사라지므로 왜 없어졌는지 알린다
+          if (newStatus === 'DONE' && ticket.parentTicketId != null)
+            toast.add({
+              type: 'success',
+              title: '서브태스크를 완료했습니다',
+              description: '완료한 서브태스크는 목록에서 숨깁니다.',
+            });
+        },
         onError: (error) =>
           toast.add({
             type: 'error',
