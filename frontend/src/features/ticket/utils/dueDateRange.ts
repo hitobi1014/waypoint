@@ -1,4 +1,11 @@
-import { isValid, max as maxDate, parseISO, startOfDay } from 'date-fns';
+import {
+  addDays,
+  isValid,
+  max as maxDate,
+  min as minDate,
+  parseISO,
+  startOfDay,
+} from 'date-fns';
 import type { Milestone } from '@/features/milestone/types.ts';
 
 export interface DueDateRange {
@@ -32,4 +39,29 @@ export const getDueDateRange = (
     minDate: start ? maxDate([today, start]) : today,
     maxDate: end,
   };
+};
+
+const DEFAULT_DUE_DAYS = 2;
+
+/**
+ * 새 티켓에 미리 채울 마감일: 오늘 + 2일.
+ * - 마일스톤 기간을 벗어나면 기간 안의 가장 가까운 날
+ * - 서브태스크는 부모 마감일을 넘지 않는다 (백엔드가 거절한다)
+ * - 고를 수 있는 날이 없으면 (마일스톤이나 부모 마감일이 이미 지남) null
+ */
+export const getDefaultDueDate = (
+  milestone?: Pick<Milestone, 'startDate' | 'dueDate'> | null,
+  parentDueDate?: string | null,
+): Date | null => {
+  const range = getDueDateRange(milestone);
+  const limits = [range.maxDate, parse(parentDueDate)].filter(
+    (date) => date !== undefined,
+  );
+  const preferred = maxDate([
+    addDays(startOfDay(new Date()), DEFAULT_DUE_DAYS),
+    range.minDate,
+  ]);
+  const dueDate = minDate([preferred, ...limits]);
+
+  return dueDate < range.minDate ? null : dueDate;
 };

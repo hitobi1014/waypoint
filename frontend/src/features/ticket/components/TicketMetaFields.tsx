@@ -20,11 +20,13 @@ import type { TicketFormValues } from '@/features/ticket/schemas/ticketSchema.ts
 interface TicketMetaFieldsProps {
   /** 프로젝트를 바꿀 수 없으면 선택란 대신 맨 아래에 이름만 보여준다 */
   isProjectDisabled?: boolean;
+  onMilestoneChange?: (milestoneId: number | null) => void;
 }
 
 // 폼 우측: 속성 성격의 필드. 자주 바꾸는 상태와 우선순위를 앞에 둔다
 export const TicketMetaFields = ({
   isProjectDisabled,
+  onMilestoneChange,
 }: TicketMetaFieldsProps) => {
   const {
     register,
@@ -93,7 +95,8 @@ export const TicketMetaFields = ({
                 // 마일스톤이 바뀌면 달력 초기 월을 새 범위 기준으로 다시 계산
                 key={milestoneId ?? 'none'}
                 value={field.value ?? undefined}
-                onChange={field.onChange}
+                // undefined 를 넘기면 폼이 기본값으로 되돌려 마감일을 지울 수 없다
+                onChange={(date) => field.onChange(date ?? null)}
                 minDate={minDate}
                 maxDate={maxDate}
               />
@@ -128,7 +131,10 @@ export const TicketMetaFields = ({
             <MilestoneIdField
               projectId={projectId}
               value={field.value}
-              onValueChange={field.onChange}
+              onValueChange={(value) => {
+                field.onChange(value);
+                onMilestoneChange?.(value);
+              }}
               hideDone
             />
           )}

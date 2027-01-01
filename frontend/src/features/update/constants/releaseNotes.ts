@@ -13,6 +13,16 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: [ReleaseNote, ...ReleaseNote[]] = [
   {
+    version: '1.8.1',
+    date: '2027-01-02',
+    changes: [
+      {
+        type: 'improved',
+        text: '새 티켓과 서브태스크를 만들 때 마감일이 오늘부터 2일 뒤로 채워집니다. 마일스톤 기간이나 부모 티켓의 마감일을 넘으면 그 안의 날짜로 맞추고, 직접 바꾸거나 지울 수 있습니다.',
+      },
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2027-01-01',
     changes: [
