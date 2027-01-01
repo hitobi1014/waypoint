@@ -80,9 +80,11 @@ export default defineConfig({
       workbox: {
         // 앱 셸(JS/CSS/HTML/아이콘/폰트)만 미리 캐시한다
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,ico}'],
+        globIgnores: ['dodoripyo/**'],
         // 라우트 이동은 index.html 로 처리하되 /api 는 제외한다 (로그인 리다이렉트 /api/auth/github 포함)
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        // /dodoripyo 는 앱과 별개인 공개 정적 페이지(개인정보처리방침)다
+        navigateFallbackDenylist: [/^\/api\//, /^\/dodoripyo\//],
         // /api 는 어떤 캐시도 쓰지 않고 항상 네트워크로 보낸다 (오래된 데이터 방지)
         runtimeCaching: [
           {
