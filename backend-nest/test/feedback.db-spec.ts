@@ -199,6 +199,47 @@ describe('의견함 API', () => {
     });
   });
 
+  describe('프록시 확인', () => {
+    const SECRET = 'proxy-secret-'.repeat(3);
+    const TOKEN = 'a'.repeat(43);
+    let guarded: AuthApp;
+    beforeAll(async () => {
+      guarded = await createAuthApp(t, { FEEDBACK_PROXY_SECRET: SECRET }, clock, [FeedbackModule, TicketModule]);
+    });
+    afterAll(() => guarded.close());
+
+    const send = (headers: Record<string, string>, path = '/api/feedback', body: object = {}) =>
+      guarded.browser().post(path, {
+        body: { accessKey, id: randomUUID(), type: 'BUG', content: '내용', ...body },
+        headers: { 'X-Vercel-Forwarded-For': '203.0.113.1', ...headers },
+      });
+
+    it('Vercel 이 붙인 비밀값이 있어야 받는다', async () => {
+      expect((await send({ 'X-Feedback-Proxy-Secret': SECRET })).status).toBe(201);
+      const rejected: Array<Record<string, string>> = [{}, { 'X-Feedback-Proxy-Secret': 'wrong' }];
+      for (const headers of rejected) {
+        const res = await send(headers);
+        expect(res.status).toBe(403);
+        expect(res.body.error.code).toBe('FEEDBACK_NOT_ACCEPTED');
+      }
+      expect((await list()).items).toHaveLength(1);
+    });
+
+    it('본문을 읽기 전에 거절한다', async () => {
+      expect((await send({}, '/api/feedback', { photo: 'A'.repeat(4_200_000) })).status).toBe(403);
+    });
+
+    it('라우터가 같은 경로로 보는 주소로도 피하지 못한다', async () => {
+      // CSRF 토큰은 쿠키와 헤더를 같은 값으로 꾸며 낼 수 있다
+      const forged = { Cookie: `XSRF-TOKEN=${TOKEN}`, 'X-XSRF-TOKEN': TOKEN };
+      for (const path of ['/api/feedback/', '/API/feedback']) {
+        const res = await send(forged, path);
+        expect(res.body.error?.code, path).toBe('FEEDBACK_NOT_ACCEPTED');
+      }
+      expect((await list()).items).toHaveLength(0);
+    });
+  });
+
   describe('횟수 제한', () => {
     it('한 곳에서 1시간에 10건까지. 재전송은 세지 않고, 다른 곳과 1시간 뒤에는 받는다', async () => {
       const id = randomUUID();

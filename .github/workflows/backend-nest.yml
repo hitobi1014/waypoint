@@ -127,6 +127,7 @@ jobs:
           R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
           R2_BUCKET: ${{ vars.R2_BUCKET }}
           R2_ACCESS_KEY_ID: ${{ vars.R2_ACCESS_KEY_ID }}
+          FEEDBACK_PROXY_ENABLED: ${{ vars.FEEDBACK_PROXY_ENABLED }}
         run: |
           common="DB_SSL=require,DB_POOL_SIZE=5,TRUST_PROXY=1,LOG_LEVEL=info,SESSION_COOKIE_SECURE=true,FRONTEND_URL=${FRONTEND_URL},ALLOWED_GITHUB_IDS=${ALLOWED_GITHUB_IDS},API_KEY_SHA256=${API_KEY_SHA256}"
           if [ "$TARGET" = "production" ]; then
@@ -142,6 +143,10 @@ jobs:
             if [ "$TARGET" != "production" ]; then r2_secret="pms-staging-r2-secret-access-key"; fi
             env_vars="${env_vars},R2_ENDPOINT=${R2_ENDPOINT},R2_BUCKET=${R2_BUCKET},R2_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID}"
             secrets="${secrets},R2_SECRET_ACCESS_KEY=${r2_secret}:latest"
+          fi
+          # Vercel 을 거치지 않은 의견 접수를 막는다. Vercel 에 같은 값을 먼저 등록한 환경에서만 켠다
+          if [ "$FEEDBACK_PROXY_ENABLED" = "true" ]; then
+            secrets="${secrets},FEEDBACK_PROXY_SECRET=pms-feedback-proxy-secret:latest"
           fi
           # 서비스를 처음 만들 때는 --no-traffic 을 쓸 수 없다 (넘겨받을 이전 리비전도 없다)
           existing=$(gcloud run services list --region "$REGION" --filter="metadata.name=${SERVICE}" --format='value(metadata.name)')

@@ -87,6 +87,12 @@ const envSchema = z
     R2_BUCKET: z.preprocess(emptyAsUndefined, z.string().optional()),
     R2_ACCESS_KEY_ID: z.preprocess(emptyAsUndefined, z.string().optional()),
     R2_SECRET_ACCESS_KEY: z.preprocess(emptyAsUndefined, z.string().optional()),
+
+    /**
+     * Vercel 이 의견 접수 요청에 붙이는 비밀값. 지정하면 이 값이 없는 직접 호출을 거절한다.
+     * Vercel 의 같은 이름 환경변수와 값이 같아야 한다. 비우면 확인하지 않는다.
+     */
+    FEEDBACK_PROXY_SECRET: z.preprocess(emptyAsUndefined, z.string().min(32, '32자 이상이어야 합니다').optional()),
   })
   .superRefine((env, ctx) => {
     const missing = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });

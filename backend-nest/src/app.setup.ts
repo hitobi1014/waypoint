@@ -3,7 +3,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { Logger } from 'nestjs-pino';
-import { isFeedbackIntake } from './common/http/feedback-intake.js';
+import { assertFeedbackProxy, isFeedbackIntake } from './common/http/feedback-intake.js';
 import { AppSchemaValidationPipe } from './common/validation/schema-validation.pipe.js';
 import { isLocalOrDev, type AppConfig } from './config/app-config.js';
 
@@ -34,6 +34,11 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY);
 
+  // 프록시를 거치지 않은 의견은 최대 4MB 인 본문을 읽기 전에 거절한다
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    if (isFeedbackIntake(req)) assertFeedbackProxy(req, config.FEEDBACK_PROXY_SECRET);
+    next();
+  });
   app.use(requireJsonBody);
   // 먼저 맞는 파서가 본문을 읽으면 다음 파서는 건너뛴다
   app.useBodyParser('json', {

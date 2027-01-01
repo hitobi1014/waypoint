@@ -1,9 +1,10 @@
 import { Inject, Injectable, type NestMiddleware } from '@nestjs/common';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { BusinessException } from '../common/exception/business.exception.js';
 import { ErrorCode } from '../common/exception/error-code.js';
 import { isFeedbackIntake } from '../common/http/feedback-intake.js';
+import { safeEqual } from '../common/http/safe-equal.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { ApiKeyService } from './api-key.service.js';
 import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from './auth.constants.js';
@@ -11,12 +12,6 @@ import { readCookie, setCookie } from './cookies.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
 const TOKEN_FORMAT = /^[A-Za-z0-9_-]{32,128}$/;
-
-const safeEqual = (a: string, b: string): boolean => {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-};
 
 /**
  * CSRF 방어 (double submit cookie).
