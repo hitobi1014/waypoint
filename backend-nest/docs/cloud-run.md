@@ -158,6 +158,10 @@ Vercel 이 의견 접수 요청에 비밀 헤더를 붙이고, 서버는 그 값
 3. 같은 값을 Secret Manager 에 넣는다.
 
    ```bash
+   # 새 터미널이면 앞 단계의 변수가 비어 있으므로 다시 정한다
+   export PROJECT_ID=<프로젝트 ID> REGION=asia-northeast3
+   RUNTIME=pms-runtime@$PROJECT_ID.iam.gserviceaccount.com
+
    read -s V; printf %s "$V" | gcloud secrets create pms-feedback-proxy-secret --data-file=-; unset V
    gcloud secrets add-iam-policy-binding pms-feedback-proxy-secret --member=serviceAccount:$RUNTIME --role=roles/secretmanager.secretAccessor
    ```
